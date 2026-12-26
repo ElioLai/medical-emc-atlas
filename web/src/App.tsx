@@ -87,8 +87,8 @@ export default function App() {
             activeSceneId={activeSceneId}
             initialModeId={pendingLabModeId}
             onClearInitialMode={handleClearPendingLabMode}
-            onSelectScene={(sid) => {
-              setPendingLabModeId(null);
+            onSelectScene={(sid, mid) => {
+              setPendingLabModeId(mid ?? null);
               setActiveSceneId(sid);
             }}
             onOpenTestItem={handleOpenTestItem}

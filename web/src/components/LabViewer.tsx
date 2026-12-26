@@ -23,7 +23,7 @@ interface LabViewerProps {
   activeSceneId: string;
   initialModeId: string | null;
   onClearInitialMode: () => void;
-  onSelectScene: (sceneId: string) => void;
+  onSelectScene: (sceneId: string, modeId?: string) => void;
   onOpenTestItem: (testId: string) => void;
 }
 
@@ -225,16 +225,56 @@ export function LabViewer({
   const cycleAxis = () =>
     setCoilAxis((a) => (a === 'Z' ? 'X' : a === 'X' ? 'Y' : 'Z'));
 
+  const quickTestLinks: { label: string; sceneId: string; modeId: string }[] = [
+    { label: 'RE 低频 30M–1G', sceneId: 'chamber-3m', modeId: 're' },
+    { label: 'RE 高频 1–6G 喇叭', sceneId: 'chamber-3m', modeId: 're-hf' },
+    { label: 'RS 辐射抗扰', sceneId: 'chamber-3m', modeId: 'rs' },
+    { label: '无线近场 28V/m', sceneId: 'chamber-3m', modeId: 'prox' },
+    { label: 'ESD 静电放电', sceneId: 'esd-bench', modeId: 'contact' },
+    { label: 'CE 传导发射', sceneId: 'ce-power-bench', modeId: 'ce' },
+    { label: '谐波 / 闪烁', sceneId: 'ce-power-bench', modeId: 'power' },
+    { label: 'EFT 脉冲群', sceneId: 'conducted-immunity-bench', modeId: 'eft' },
+    { label: 'Surge 浪涌', sceneId: 'conducted-immunity-bench', modeId: 'surge' },
+    { label: 'CS 传导抗扰', sceneId: 'conducted-immunity-bench', modeId: 'cs' },
+    { label: 'Dips 电压暂降', sceneId: 'conducted-immunity-bench', modeId: 'dips' },
+    { label: 'PFMF 工频磁场', sceneId: 'magnetic-lab', modeId: 'pfmf' },
+    { label: 'Ed4.1 近场磁场', sceneId: 'magnetic-lab', modeId: 'prox-mag' },
+  ];
+
   return (
     <section aria-labelledby="lab-heading">
       <div className="section-header">
         <div>
           <h1 id="lab-heading">3D 互动 EMC 实验室（全 13 项覆盖）</h1>
           <p className="section-desc">
-            完整涵盖辐射发射/抗扰度、无线近场、静电放电、传导发射/谐波闪烁、脉冲群/浪涌/传导抗扰/电压暂降及工频/近场磁场。支持一键切换{' '}
+            完整涵盖辐射低频/1–6 GHz 喇叭高频、辐射抗扰度、无线近场、静电放电、传导发射/谐波闪烁、脉冲群/浪涌/传导抗扰/电压暂降及工频/近场磁场。支持一键切换{' '}
             <strong>台式 ↔ 落地式</strong> 布置与 <strong>L1 → L2 → L3</strong> 分层教学。
           </p>
         </div>
+      </div>
+
+      {/* Quick 1-click directory of ALL EMC test items so nothing looks hidden */}
+      <div className="quick-test-bar" role="group" aria-label="全部 EMC 测试项目一键直达">
+        <span className="quick-test-label">全部测试直达：</span>
+        {quickTestLinks.map((item) => {
+          const isActive = config.id === item.sceneId && modeId === item.modeId;
+          return (
+            <button
+              key={`${item.sceneId}-${item.modeId}`}
+              type="button"
+              className={`quick-test-pill ${isActive ? 'active' : ''}`}
+              onClick={() => {
+                if (config.id === item.sceneId) {
+                  setModeId(item.modeId);
+                } else {
+                  onSelectScene(item.sceneId, item.modeId);
+                }
+              }}
+            >
+              {item.label}
+            </button>
+          );
+        })}
       </div>
 
       {/* Scene Switcher + Tabletop/Floor-Standing + Tier Selector */}

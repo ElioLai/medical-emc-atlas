@@ -341,23 +341,140 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
   tagComponent(antennaBody, 'antenna');
   antennaHolder.add(antennaBody);
 
-  // 8. Animated Wave Visualization (RE emission rings vs RS wavefronts + UFA calibration grid)
+  // 7B. Double-Ridged Horn Antenna (1–6 GHz · GB 4824—2025, fixed height, no 1–4 m scan!)
+  const hornAntennaBody = new THREE.Group();
+  const hornMat = new THREE.MeshStandardMaterial({
+    color: 0xc28a3a,
+    metalness: 0.78,
+    roughness: 0.24,
+    side: THREE.DoubleSide,
+  });
+  const hornWaveguideMat = new THREE.MeshStandardMaterial({
+    color: 0x334155,
+    metalness: 0.65,
+    roughness: 0.35,
+  });
+
+  // Rear mounting boom to mast carriage
+  const hornBoom = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.018, 0.018, 0.42, 12),
+    boomMat
+  );
+  hornBoom.rotation.z = Math.PI / 2;
+  hornBoom.position.set(0.14, 0, 0);
+  hornAntennaBody.add(hornBoom);
+
+  // Rectangular waveguide feed chamber
+  const feedBox = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.12, 0.14), hornWaveguideMat);
+  feedBox.position.set(-0.08, 0, 0);
+  hornAntennaBody.add(feedBox);
+
+  // Flared pyramidal open horn aperture facing -X (toward EUT)
+  const hornFlare = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.24, 0.09, 0.34, 4, 1, true),
+    hornMat
+  );
+  hornFlare.rotation.z = Math.PI / 2; // Open wide mouth faces -X
+  hornFlare.rotation.x = Math.PI / 4; // Square aperture aligned cleanly with Y/Z
+  hornFlare.position.set(-0.33, 0, 0);
+  hornAntennaBody.add(hornFlare);
+
+  // Aperture rim frame
+  const apertureRim = new THREE.LineSegments(
+    new THREE.EdgesGeometry(new THREE.BoxGeometry(0.015, 0.34, 0.34)),
+    new THREE.LineBasicMaterial({ color: 0xf59e0b })
+  );
+  apertureRim.position.set(-0.5, 0, 0);
+  hornAntennaBody.add(apertureRim);
+
+  // Dual internal ridges inside the horn (defining feature of Double-Ridged Horn!)
+  const ridgeMat = new THREE.MeshStandardMaterial({
+    color: 0xfbbf24,
+    metalness: 0.85,
+    roughness: 0.2,
+  });
+  for (const side of [-1, 1]) {
+    const ridge = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.02, 0.07), ridgeMat);
+    ridge.position.set(-0.33, side * 0.09, 0);
+    ridge.rotation.z = side * 0.34;
+    hornAntennaBody.add(ridge);
+  }
+
+  hornAntennaBody.visible = false;
+  tagComponent(hornAntennaBody, 'antenna');
+  antennaHolder.add(hornAntennaBody);
+
+  // 8. Animated Wave Visualization:
+  //    RE: Omnidirectional spherical water-ripple wave shells + metallic floor mirror reflection ripples!
   const reWavesGroup = new THREE.Group();
-  const reRings: THREE.Mesh[] = [];
-  for (let i = 0; i < 3; i++) {
-    const ring = new THREE.Mesh(
-      new THREE.TorusGeometry(0.3, 0.012, 8, 36),
+  const reDirectShells: THREE.Mesh[] = [];
+  const reWaterRipples: THREE.Mesh[] = [];
+  for (let i = 0; i < 4; i++) {
+    // Upper/mid spherical wavefront shell expanding omnidirectionally from EUT
+    const shell = new THREE.Mesh(
+      new THREE.SphereGeometry(1, 28, 16, 0, Math.PI * 2, 0, Math.PI * 0.62),
       new THREE.MeshBasicMaterial({
         color: 0x0ea5e9,
         transparent: true,
-        opacity: 0.55,
+        opacity: 0.16,
+        side: THREE.DoubleSide,
+        depthWrite: false,
       })
     );
-    ring.rotation.y = Math.PI / 2;
-    ring.position.set(-1.3, 1.02, 0);
-    reWavesGroup.add(ring);
-    reRings.push(ring);
+    shell.position.set(-1.5, 1.05, 0);
+    reWavesGroup.add(shell);
+    reDirectShells.push(shell);
+
+    // Crisp horizontal water-ripple contour ring expanding outward in 360°
+    const ripple = new THREE.Mesh(
+      new THREE.TorusGeometry(1, 0.014, 8, 56),
+      new THREE.MeshBasicMaterial({
+        color: 0x0284c7,
+        transparent: true,
+        opacity: 0.52,
+      })
+    );
+    ripple.rotation.x = Math.PI / 2;
+    ripple.position.set(-1.5, 1.05, 0);
+    reWavesGroup.add(ripple);
+    reWaterRipples.push(ripple);
   }
+
+  // Ground-plane mirror reflection ripples (visible in RE 30 MHz–1 GHz bare metal floor; hidden in 1–6 GHz with absorbers!)
+  const reReflectGroup = new THREE.Group();
+  const floorReflectRipples: THREE.Mesh[] = [];
+  const upwardReflectShells: THREE.Mesh[] = [];
+  for (let i = 0; i < 3; i++) {
+    // Expanding orange ripple across metallic ground plane
+    const fRipple = new THREE.Mesh(
+      new THREE.TorusGeometry(1, 0.015, 8, 56),
+      new THREE.MeshBasicMaterial({
+        color: 0xf97316,
+        transparent: true,
+        opacity: 0.5,
+      })
+    );
+    fRipple.rotation.x = Math.PI / 2;
+    fRipple.position.set(-1.5, 0.02, 0);
+    reReflectGroup.add(fRipple);
+    floorReflectRipples.push(fRipple);
+
+    // Upward-propagating reflected wavefront dome rising from floor reflection zone toward scanning antenna
+    const upShell = new THREE.Mesh(
+      new THREE.SphereGeometry(1, 24, 14, 0, Math.PI * 2, 0, Math.PI * 0.45),
+      new THREE.MeshBasicMaterial({
+        color: 0xf97316,
+        transparent: true,
+        opacity: 0.14,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      })
+    );
+    upShell.position.set(-0.55, 0.02, 0);
+    reReflectGroup.add(upShell);
+    upwardReflectShells.push(upShell);
+  }
+  reWavesGroup.add(reReflectGroup);
   root.add(reWavesGroup);
 
   const rsWavesGroup = new THREE.Group();
@@ -524,6 +641,15 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
   proxDistLabel.visible = false;
   l2Group.add(proxDistLabel);
 
+  const reHfLabel = createLabelSprite('1–6 GHz 喇叭天线 · 固定高度（不升降）+ 地面铺吸波块', {
+    fg: '#b45309',
+    border: '#d97706',
+    scale: 0.72,
+  });
+  reHfLabel.position.set(0.35, 2.15, 0);
+  reHfLabel.visible = false;
+  l2Group.add(reHfLabel);
+
   // Animation clock state
   let elapsed = 0;
 
@@ -536,6 +662,7 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
         elapsed += dt;
       }
 
+      const isReHf = state.modeId === 're-hf';
       const isRS = state.modeId === 'rs';
       const isProx = state.modeId === 'prox';
       const isFloor = state.eutMount === 'floor';
@@ -544,66 +671,108 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
       eutGroup.visible = !isFloor;
       floorCabinetGroup.visible = isFloor;
 
+      // Auto-swap between Biconilog (30 MHz–1 GHz) and Double-Ridged Horn Antenna (1–6 GHz)
+      antennaBody.visible = !isReHf;
+      hornAntennaBody.visible = isReHf;
+
       reWavesGroup.visible = !isRS && !isProx;
+      // Floor reflection ripples ONLY occur in low-frequency RE when bare metal floor is exposed!
+      reReflectGroup.visible = !isReHf && !isRS && !isProx;
       rsWavesGroup.visible = isRS || isProx;
       ufaPlane.visible = isRS;
       ufaBorder.visible = isRS;
-      rsFloorAbsorberGroup.visible = isRS || isProx;
+      // Floor absorbers deployed in RS, Wireless Proximity, and RE 1–6 GHz (GB 4824-2025 free-space)!
+      rsFloorAbsorberGroup.visible = isRS || isProx || isReHf;
 
       // Difficulty overlays
       l2Group.visible = state.tier === 'l2' || state.tier === 'l3';
-      reScanCallout.visible = !isRS && !isProx;
+      reScanCallout.visible = !isReHf && !isRS && !isProx;
+      reHfLabel.visible = isReHf;
       rsUfaCallout.visible = isRS;
       proxDistLabel.visible = isProx;
-      l3Group.visible = state.tier === 'l3' && !isRS && !isProx;
+      l3Group.visible = state.tier === 'l3' && !isReHf && !isRS && !isProx;
 
-      // Slide antenna closer (0.3 m spacing) in Wireless Proximity mode vs 3.0 m in RE/RS!
+      // Slide antenna closer (0.3 m spacing) in Wireless Proximity mode vs 3.0 m in RE/RE-HF/RS!
       const targetAntX = isProx ? -0.58 : 1.5;
       antennaHolder.position.x += (targetAntX - antennaHolder.position.x) * Math.min(1, dt * 5);
       mastGroup.position.x += (targetAntX - mastGroup.position.x) * Math.min(1, dt * 5);
 
-      // Polarization rotation around boom X-axis
+      // Polarization rotation around boom X-axis (applies to BOTH Biconilog and Horn!)
       const targetRotX = state.polarization === 'V' ? Math.PI / 2 : 0;
       antennaBody.rotation.x += (targetRotX - antennaBody.rotation.x) * Math.min(1, dt * 8);
+      hornAntennaBody.rotation.x += (targetRotX - hornAntennaBody.rotation.x) * Math.min(1, dt * 8);
 
       let antennaHeight = 1.55;
       let turntableDeg = 0;
       const proxFreqList = ['385 MHz · 27 V/m', '930 MHz · 28 V/m', '2450 MHz · 28 V/m', '5785 MHz · 9 V/m'];
 
       if (!isRS && !isProx) {
-        // RE mode: smooth 1.0m -> 4.0m height scan + continuous 360 deg turntable rotation
-        antennaHeight = 2.5 - 1.5 * Math.cos(elapsed * 0.72);
+        const eutY = isFloor ? 1.24 : 1.05;
+        // RE Low Freq (30 MHz–1 GHz): 1.0m–4.0m height scan; RE High Freq (1–6 GHz Horn): fixed height aligned with EUT!
+        antennaHeight = isReHf ? eutY : 2.5 - 1.5 * Math.cos(elapsed * 0.72);
         const angleRad = (elapsed * 0.45) % (Math.PI * 2);
         turntableRoot.rotation.y = angleRad;
         turntableDeg = Math.round(((angleRad * 180) / Math.PI) % 360);
 
-        const eutY = isFloor ? 1.24 : 1.05;
-        reRings.forEach((ring, i) => {
-          const prog = (elapsed * 0.65 + i / 3) % 1;
-          ring.position.x = -1.25 + prog * 2.4;
-          ring.position.y = eutY + prog * (antennaHeight - eutY);
-          const s = 0.45 + prog * 1.6;
-          ring.scale.set(s, s, s);
-          (ring.material as THREE.MeshBasicMaterial).opacity = (1 - prog) * 0.6;
+        // Omnidirectional spherical water-ripple wavefronts expanding outward in 360° from EUT
+        const waveSpeed = isReHf ? 0.85 : 0.55;
+        reDirectShells.forEach((shell, i) => {
+          const prog = (elapsed * waveSpeed + i / reDirectShells.length) % 1;
+          const radius = 0.25 + prog * 3.35;
+          shell.position.set(-1.5, eutY, 0);
+          shell.scale.set(radius, radius, radius);
+          const mat = shell.material as THREE.MeshBasicMaterial;
+          mat.color.setHex(isReHf ? 0x06b6d4 : 0x0ea5e9);
+          mat.opacity = Math.sin(prog * Math.PI) * 0.16;
         });
 
-        // Update L3 dual-path interference rays dynamically with antenna height
-        const h1 = eutY;
-        const h2 = antennaHeight;
-        const x1 = -1.3;
-        const x2 = 1.2;
-        const xRefl = x1 + ((x2 - x1) * h1) / (h1 + h2);
-        const dPos = directGeo.attributes.position as THREE.BufferAttribute;
-        dPos.setXYZ(0, x1, h1, 0);
-        dPos.setXYZ(1, x2, h2, 0);
-        dPos.needsUpdate = true;
+        reWaterRipples.forEach((ripple, i) => {
+          const prog = (elapsed * waveSpeed + i / reWaterRipples.length) % 1;
+          const radius = 0.25 + prog * 3.35;
+          ripple.position.set(-1.5, eutY, 0);
+          ripple.scale.set(radius, radius, 1);
+          const mat = ripple.material as THREE.MeshBasicMaterial;
+          mat.color.setHex(isReHf ? 0x0891b2 : 0x0284c7);
+          mat.opacity = (1 - prog) * 0.58;
+        });
 
-        const rPos = reflectGeo.attributes.position as THREE.BufferAttribute;
-        rPos.setXYZ(0, x1, h1, 0);
-        rPos.setXYZ(1, xRefl, 0.02, 0);
-        rPos.setXYZ(2, x2, h2, 0);
-        rPos.needsUpdate = true;
-        directLabel.position.set(0, (h1 + h2) / 2 + 0.22, 0);
+        // Ground-plane mirror reflection ripples & upward reflected domes (low-freq 30 MHz–1 GHz only)
+        if (!isReHf) {
+          const xRefl = -1.5 + (2.7 * eutY) / (eutY + antennaHeight);
+          floorReflectRipples.forEach((fRipple, i) => {
+            const prog = (elapsed * 0.55 + i / floorReflectRipples.length + 0.28) % 1;
+            const radius = 0.2 + prog * 2.9;
+            fRipple.position.set(-1.5, 0.022, 0);
+            fRipple.scale.set(radius, radius, 1);
+            (fRipple.material as THREE.MeshBasicMaterial).opacity = (1 - prog) * 0.52;
+          });
+
+          upwardReflectShells.forEach((upShell, i) => {
+            const prog = (elapsed * 0.55 + i / upwardReflectShells.length + 0.35) % 1;
+            const radius = 0.22 + prog * 2.55;
+            upShell.position.set(xRefl, 0.02, 0);
+            upShell.scale.set(radius, radius, radius);
+            (upShell.material as THREE.MeshBasicMaterial).opacity = Math.sin(prog * Math.PI) * 0.15;
+          });
+
+          // Update L3 dual-path interference rays dynamically with antenna height
+          const h1 = eutY;
+          const h2 = antennaHeight;
+          const x1 = -1.3;
+          const x2 = 1.2;
+          const xReflRay = x1 + ((x2 - x1) * h1) / (h1 + h2);
+          const dPos = directGeo.attributes.position as THREE.BufferAttribute;
+          dPos.setXYZ(0, x1, h1, 0);
+          dPos.setXYZ(1, x2, h2, 0);
+          dPos.needsUpdate = true;
+
+          const rPos = reflectGeo.attributes.position as THREE.BufferAttribute;
+          rPos.setXYZ(0, x1, h1, 0);
+          rPos.setXYZ(1, xReflRay, 0.02, 0);
+          rPos.setXYZ(2, x2, h2, 0);
+          rPos.needsUpdate = true;
+          directLabel.position.set(0, (h1 + h2) / 2 + 0.22, 0);
+        }
       } else {
         // RS or Wireless Proximity mode: step 0/90/180/270 deg
         antennaHeight = isProx ? (isFloor ? 1.22 : 1.05) : 1.55;
@@ -625,8 +794,8 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
         });
       }
 
-      antennaHolder.position.y = antennaHeight;
-      carriage.position.y = antennaHeight;
+      antennaHolder.position.y += (antennaHeight - antennaHolder.position.y) * Math.min(1, dt * 8);
+      carriage.position.y = antennaHolder.position.y;
 
       if (isProx) {
         const pf = proxFreqList[Math.floor(elapsed / 2.6) % proxFreqList.length];
@@ -638,10 +807,19 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
         };
       }
 
+      if (isReHf) {
+        return {
+          primaryLabel: '1–6 GHz 转台 / 形态',
+          primaryValue: `${turntableDeg}° · ${isFloor ? '落地式 0.1 m' : '台式 0.8 m'}`,
+          secondaryLabel: '双脊喇叭天线（固定不升降）',
+          secondaryValue: `${antennaHeight.toFixed(2)} m · ${state.polarization === 'H' ? '水平 H' : '垂直 V'}`,
+        };
+      }
+
       return {
         primaryLabel: isRS ? '照射面 / 形态' : '转台方位 / 形态',
         primaryValue: `${turntableDeg}° · ${isFloor ? '落地式 0.1 m' : '台式 0.8 m'}`,
-        secondaryLabel: isRS ? 'UFA 均匀域中心' : '天线高度 / 极化',
+        secondaryLabel: isRS ? 'UFA 均匀域中心' : '复合天线扫高 / 极化',
         secondaryValue: `${antennaHeight.toFixed(2)} m · ${state.polarization === 'H' ? '水平 H' : '垂直 V'}`,
       };
     },
