@@ -1,0 +1,92 @@
+:root {
+  /* Palette: Swiss Medical Precision Lab (High Legibility, Warm Neutral Surfaces) */
+  --bg-canvas: #f5f7fa;
+  --bg-surface: #ffffff;
+  --bg-subtle: #eef2f6;
+  --bg-elevated: #ffffff;
+
+  --ink-primary: #0f172a;
+  --ink-secondary: #334155;
+  --ink-muted: #64748b;
+
+  --border-hairline: #dde3ec;
+  --border-strong: #c5cfdc;
+
+  /* Primary clinical teal & deep cobalt */
+  --accent: #0b6e7f;
+  --accent-hover: #095866;
+  --accent-soft: #e7f4f6;
+  --accent-cobalt: #164e63;
+
+  /* Semantic tokens */
+  --verified-fg: #046c4e;
+  --verified-bg: #ecfdf5;
+  --verified-border: #a7f3d0;
+
+  --draft-fg: #9a5b08;
+  --draft-bg: #fffbeb;
+  --draft-border: #fde68a;
+
+  --emission-fg: #075985;
+  --emission-bg: #f0f9ff;
+  --emission-border: #bae6fd;
+
+  --immunity-fg: #0f766e;
+  --immunity-bg: #f0fdfa;
+  --immunity-border: #99f6e4;
+
+  --warn-bg: #fffbf0;
+  --warn-border: #f5d08a;
+  --warn-fg: #854d0e;
+
+  /* Typography */
+  --font-sans: 'Noto Sans SC', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Spacing & Radius */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --shadow-sm: 0 1px 2px rgb(15 23 42 / 0.05), 0 1px 1px rgb(15 23 42 / 0.03);
+  --shadow-md: 0 6px 20px rgb(15 23 42 / 0.07), 0 2px 6px rgb(15 23 42 / 0.04);
+  --shadow-lg: 0 18px 44px rgb(15 23 42 / 0.16);
+
+  --container-max: 1320px;
+  --header-h: 64px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  color: var(--ink-primary);
+  background: var(--bg-canvas);
+  line-height: 1.6;
+}
+
+button,
+input,
+select {
+  font-family: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

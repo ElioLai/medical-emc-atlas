@@ -1,0 +1,671 @@
+{
+  "schemaVersion": "1.0.0",
+  "updatedAt": "2026-12-26",
+  "items": [
+    {
+      "id": "re",
+      "code": "RE",
+      "nameZh": "射频辐射发射",
+      "nameEn": "Radiated RF Emissions",
+      "category": "emission",
+      "baseStandardId": "gb4824-2013",
+      "labSceneId": "chamber-3m",
+      "synonyms": [
+        "RE",
+        "辐射发射",
+        "射频骚扰",
+        "GB 4824",
+        "CISPR 11",
+        "30 MHz",
+        "1 GHz",
+        "半电波暗室",
+        "表1"
+      ],
+      "oneLiner": "限制医疗设备自身向空间发射的无线电波，避免干扰附近的监护仪、心电图机或医院通信系统。",
+      "yy9706": {
+        "allOrSplit": "all",
+        "generalLevel": "按 GB 4824 划分为 1 组 / 2 组，A 类 / B 类",
+        "lifeSupportLevel": "同左（发射不区分生命支持，按预期使用场所分 A/B 类）",
+        "nonLifeSupportLevel": "同左（直接接家用公共低压电网须满足 B 类）",
+        "clause": "表 1（第 4–6 行）/ 第 5.2.2.1 c) 条",
+        "sourceRef": "YY 9706.102—2021 印刷第 12 页（PDF 第 19 页）",
+        "reviewStatus": "verified"
+      },
+      "iecEd41": {
+        "level": "CISPR 11:2015+A1+A2（家庭护理环境通常要求 B 类；专业医疗环境按组别选 A/B 类）",
+        "clause": "Clause 7.1",
+        "sourceRef": "16_Example_Report_IEC60601-1-2_Ed4.1 p.14（待补原版核定）",
+        "reviewStatus": "draft"
+      },
+      "conditions": [
+        "1 组：仅为设备内部功能（如开关电源、时钟、微处理器）产生或使用射频能量。",
+        "2 组：为完成预期医疗功能刻意产生电磁辐射（如高频电刀、MRI、短波治疗仪）。",
+        "B 类：适合所有设施，包括家用设施和直接连接到家用住宅公共低压供电网的设施；A 类：仅适合非家用且不直接连家用住宅公共低压供电网的设施。"
+      ],
+      "exceptions": [
+        "若 A 类设备需在家用设施使用，表 1 第 10 行要求附加明确警示（仅由专业医护使用，可能干扰附近设备，需采取重新调整方向或屏蔽等缓解措施）。",
+        "专用标准（YY 9706.2xx）如有特定发射限值或宽限，按第 1.3.2 条优先于 YY 9706.102。",
+        "ME 系统内的非医用电气设备，按附录 G（图 G.1，印刷第 72 页）满足三项条件时可免予重复试验。"
+      ],
+      "learn": {
+        "level1": "把医疗设备放在半电波暗室的转台上，转台 360° 慢慢旋转，3 米外天线从 1 米升到 4 米并切换水平/垂直方向，像“空间扫描仪”一样寻找设备漏出最强的电磁波峰值。",
+        "level2": "台式设备置于 0.8 m 高非导电木桌，常规测试距离 3 m（或 10 m）；天线需做 1–4 m 高度扫描并分别测水平（H）与垂直（V）极化，接收机先用峰值（PK）快扫，超标点再用准峰值（QP）复测。",
+        "level3": "半电波暗室墙面和顶面贴吸波尖劈消除墙壁反射，但**保留金属反射地板**以模拟真实开阔场（OATS）。直达波与地面反射波在空间形成相长/相消干涉，因此必须通过 1–4 m 扫高捕获最大合成场强。高频噪声常通过外接电源线或患者导联作为“等效偶极子天线”辐射出去，整改重点是共模扼流圈、完整参考地与机箱缝隙连续搭接。"
+      },
+      "labModeId": "re"
+    },
+    {
+      "id": "ce",
+      "code": "CE",
+      "nameZh": "射频传导发射",
+      "nameEn": "Conducted RF Emissions",
+      "category": "emission",
+      "baseStandardId": "gb4824-2013",
+      "labSceneId": "ce-power-bench",
+      "synonyms": [
+        "CE",
+        "传导发射",
+        "电源端子骚扰电压",
+        "LISN",
+        "AMN",
+        "GB 4824",
+        "CISPR 11",
+        "150 kHz",
+        "30 MHz"
+      ],
+      "oneLiner": "限制设备通过交流电源线把高频开关噪声“倒灌”进医院供电网，防止沿供电线路串扰同回路其他医疗仪器。",
+      "yy9706": {
+        "allOrSplit": "all",
+        "generalLevel": "按 GB 4824（1 组/2 组，A 类/B 类）电源端子骚扰电压限值",
+        "lifeSupportLevel": "同左（150 kHz–30 MHz）",
+        "nonLifeSupportLevel": "同左（150 kHz–30 MHz）",
+        "clause": "表 1 / 第 5.2.2.1 c) 条（引用 GB 4824、GB/T 6113.102）",
+        "sourceRef": "YY 9706.102—2021 印刷第 1、12 页（PDF 第 8、19 页）",
+        "reviewStatus": "verified"
+      },
+      "iecEd41": {
+        "level": "CISPR 11:2015+A1+A2 Terminal disturbance voltages",
+        "clause": "Clause 7.1",
+        "sourceRef": "16_Example_Report_IEC60601-1-2_Ed4.1 p.14（待补原版核定）",
+        "reviewStatus": "draft"
+      },
+      "conditions": [
+        "适用于直接或通过外部电源适配器接入交流网电源的 ME 设备和 ME 系统。",
+        "需通过人工电源网络（AMN / LISN，引用 GB/T 6113.102）隔离电网背景噪声并提供稳定的 50 Ω 射频测量阻抗。"
+      ],
+      "exceptions": [
+        "纯内部电池供电、且测试期间无法连接外部充电器/网电源工作的设备，电源端传导发射通常不适用（需在测试计划中说明运行模式）。",
+        "若设备属 GB 4343.1（家用电器类）或 GB/T 17743（照明类）且不与其他设备互连，见表 1 第 12–13 行与图 2 流程。"
+      ],
+      "learn": {
+        "level1": "设备插电工作时，电源线就像一条“高速排水管”，传导发射测试就是在这根管子上接一个专用滤网+检测口（LISN），测设备有没有往医院电网里排高频“杂音”。",
+        "level2": "频段为 150 kHz–30 MHz（比辐射发射的 30 MHz 以上刚好衔接）；使用 LISN 同时测火线（L）和零线（N），读数与限值同时关注准峰值（QP）和平均值（AV）。",
+        "level3": "150 kHz–30 MHz 波长长达 10 m–2000 m，远大于设备本体，能量主要以传导方式沿导线传播。噪声分为差模（L-N 往返，靠 X 电容与差模电感抑制）和共模（L/N 同向经寄生电容入地返回，靠共模扼流圈与 Y 电容抑制——但医疗设备受 GB 9706.1 漏电流严格限制，Y 电容容值不可随意增大！）。"
+      },
+      "labModeId": "ce"
+    },
+    {
+      "id": "harmonics",
+      "code": "Harmonics",
+      "nameZh": "谐波电流发射",
+      "nameEn": "Harmonic Current Emissions",
+      "category": "emission",
+      "baseStandardId": "gb17625-1-2012",
+      "labSceneId": "ce-power-bench",
+      "synonyms": [
+        "Harmonics",
+        "谐波",
+        "GB 17625.1",
+        "IEC 61000-3-2",
+        "16 A",
+        "PFC",
+        "表1"
+      ],
+      "oneLiner": "限制交流供电设备的开关电源把正弦电网电流“抽成尖峰脉冲”，防止中线过热与电网波形畸变。",
+      "yy9706": {
+        "allOrSplit": "all",
+        "generalLevel": "GB 17625.1（A、B、C、D 类或不适用）",
+        "lifeSupportLevel": "每相输入电流 ≤ 16 A 适用",
+        "nonLifeSupportLevel": "每相输入电流 ≤ 16 A 适用",
+        "clause": "表 1（第 7 行）/ 第 2 章",
+        "sourceRef": "YY 9706.102—2021 印刷第 2、12 页（PDF 第 9、19 页）",
+        "reviewStatus": "verified"
+      },
+      "iecEd41": {
+        "level": "IEC 61000-3-2（每相 ≤ 16 A 接入公用低压网）",
+        "clause": "Clause 7.2.1",
+        "sourceRef": "16_Example_Report_IEC60601-1-2_Ed4.1 p.14（待补原版核定）",
+        "reviewStatus": "draft"
+      },
+      "conditions": [
+        "适用于接入公用低压供电系统、且每相额定输入电流 ≤ 16 A 的交流供电 ME 设备。",
+        "多数常规医疗设备归为 A 类；具备特定输入功率波形特征的设备可能涉及 D 类。"
+      ],
+      "exceptions": [
+        "每相输入电流 > 16 A 的大型医疗设备（如部分 CT/MRI 主机）超出 GB 17625.1 适用范围。",
+        "纯电池供电或额定有功功率极低（依据 GB 17625.1 功率门槛，如 ≤ 75 W 特定情形）时可评估免测或“不适用”（见表 1 图 1 流程）。"
+      ],
+      "learn": {
+        "level1": "交流电原本是平滑的 50 Hz 正弦波，整流电源只在波峰瞬间抢电，会产生 150 Hz、250 Hz 等高次“杂波电流”，谐波测试就是查这股电流有没有超标。",
+        "level2": "通过纯净程控交流电源供电，测量 2 次至 40 次谐波电流幅值并按设备类别比对限值。",
+        "level3": "高功率医疗电源（通常 > 75 W）需增加主动式功率因数校正（APFC）电路，使输入电流跟随电压正弦波形，从根源降低奇次谐波（尤其是 3 次、5 次、7 次）。"
+      },
+      "labModeId": "power"
+    },
+    {
+      "id": "flicker",
+      "code": "Flicker",
+      "nameZh": "电压波动与闪烁",
+      "nameEn": "Voltage Fluctuations & Flicker",
+      "category": "emission",
+      "baseStandardId": "gb17625-2-2007",
+      "labSceneId": "ce-power-bench",
+      "synonyms": [
+        "Flicker",
+        "闪烁",
+        "电压波动",
+        "GB/T 17625.2",
+        "IEC 61000-3-3",
+        "Pst",
+        "Plt",
+        "表1"
+      ],
+      "oneLiner": "限制医疗设备间歇启停大功率负载时引起供电电压忽高忽低，避免同电网手术灯/照明闪烁。",
+      "yy9706": {
+        "allOrSplit": "all",
+        "generalLevel": "GB/T 17625.2（符合或不适用）",
+        "lifeSupportLevel": "每相额定电流 ≤ 16 A 且无条件接入公用低压网",
+        "nonLifeSupportLevel": "同左",
+        "clause": "表 1（第 8 行）/ 第 2 章",
+        "sourceRef": "YY 9706.102—2021 印刷第 2、12 页（PDF 第 9、19 页）",
+        "reviewStatus": "verified"
+      },
+      "iecEd41": {
+        "level": "IEC 61000-3-3:2013",
+        "clause": "Clause 7.2.2",
+        "sourceRef": "16_Example_Report_IEC60601-1-2_Ed4.1 p.14（待补原版核定）",
+        "reviewStatus": "draft"
+      },
+      "conditions": [
+        "适用于每相额定输入电流 ≤ 16 A、无条件接入公用低压供电系统的交流供电设备。",
+        "含周期性加热器、压缩机、泵、高频脉冲发射负载的设备最容易触发波动超标。"
+      ],
+      "exceptions": [
+        "功率恒定、极少切换且无显著浪涌电流的小功率设备，有时可通过电路分析说明不易产生显著电压变化。",
+        "纯电池供电或每相 > 16 A 设备不适用 GB/T 17625.2。"
+      ],
+      "learn": {
+        "level1": "家里电吹风或空调一开，灯泡闪一下——闪烁测试就是检查医疗设备开关或加热时，会不会让医院同电路的灯光和电源跟着晃动。",
+        "level2": "考核短期闪烁值 Pst、长期闪烁值 Plt、最大相对电压变化 dmax 与稳态相对变化 dc 等指标。",
+        "level3": "设备输入端引入 NTC/继电器软启动抑制上电冲击电流，加热控制改用过零触发或平滑 PWM 调功而非大功率机械通断，可有效通过闪烁测试。"
+      },
+      "labModeId": "power"
+    },
+    {
+      "id": "esd",
+      "code": "ESD",
+      "nameZh": "静电放电抗扰度",
+      "nameEn": "Electrostatic Discharge Immunity",
+      "category": "immunity",
+      "baseStandardId": "gbt17626-2-2018",
+      "labSceneId": "esd-bench",
+      "synonyms": [
+        "ESD",
+        "静电",
+        "静电放电",
+        "GB/T 17626.2",
+        "IEC 61000-4-2",
+        "接触放电",
+        "空气放电",
+        "HCP",
+        "VCP",
+        "470k",
+        "表2"
+      ],
+      "oneLiner": "模拟干燥医院环境里医护人员或推车带静电触碰设备外壳、按键与接口时，设备能否保持安全与基本性能。",
+      "yy9706": {
+        "allOrSplit": "all",
+        "generalLevel": "±6 kV 接触放电 / ±8 kV 空气放电",
+        "lifeSupportLevel": "±6 kV 接触 / ±8 kV 空气（所有 ME 设备统一）",
+        "nonLifeSupportLevel": "±6 kV 接触 / ±8 kV 空气（所有 ME 设备统一）",
+        "clause": "表 2 / 第 5.2.2.1 f) 条（引用 GB/T 17626.2—2018）",
+        "sourceRef": "YY 9706.102—2021 印刷第 15 页（PDF 第 22 页）",
+        "reviewStatus": "verified"
+      },
+      "iecEd41": {
+        "level": "±8 kV 接触放电 / ±2, ±4, ±8, ±15 kV 空气放电（显著加严！）",
+        "clause": "Clause 8.9",
+        "sourceRef": "16_Example_Report_IEC60601-1-2_Ed4.1 p.14, p.43（待补原版核定）",
+        "reviewStatus": "draft"
+      },
+      "conditions": [
+        "接触放电（尖头电极）用于可触及导电表面以及水平耦合板（HCP）/ 垂直耦合板（VCP）间接放电。",
+        "空气放电（圆头电极 φ8±1 mm）用于绝缘外壳、按键缝隙、显示屏边缘等无法实施接触放电的部位。",
+        "台式设备置于 0.8±0.08 m 非导电木桌上的 HCP（1.6×0.8 m）上方，垫 0.5±0.05 mm 绝缘支撑；HCP/VCP 经两端各 470 kΩ 电阻电缆接 GRP（GB/T 17626.2—2018 第 7.2 节）。"
+      ],
+      "exceptions": [
+        "落地式设备不使用木桌和 HCP，改为用 0.05 m–0.15 m 绝缘支撑与 GRP 隔离（GB/T 17626.2—2018 第 7.2.3 节，图 5）。",
+        "如果设备过大导致无法与 HCP 四边保持 ≥ 0.1 m 距离，须并排加一块相同 HCP（间距 0.3±0.02 m，各自经带电阻电缆接 GRP，第 7.2.2 节）。",
+        "表 2 指南提示：若地面用合成材料覆盖，相对湿度应至少 30%；若实际符合电平低于标准电平，须在随附文件说明环境控制措施。"
+      ],
+      "learn": {
+        "level1": "拿一把“静电枪”对着医疗设备的金属外壳、按键缝隙和旁边的金属耦合板“啪啪”放电，看屏幕会不会花屏、死机、误报警或重启。",
+        "level2": "发生器等效 150 pF 储能电容 + 330 Ω 放电电阻；接触放电先打金属点和 HCP/VCP（间接耦合），空气放电打绝缘缝隙。记住关键尺寸：桌高 0.8 m、绝缘垫 0.5 mm、距耦合板边 ≥ 0.1 m、回流线 2 m。",
+        "level3": "ESD 脉冲峰值电流高达 15–30 A，但上升沿仅 0.7–1 ns（频谱直达 GHz 级！）。即便没有直接击中芯片，瞬态大 di/dt 也会通过空间电磁场耦合进内部敏感走线。HCP/VCP 串联两个 470 kΩ 电阻的精妙之处在于：既让电荷能缓慢泄放不累积，又防止放电瞬间直接对地短路而失去对邻近金属物体放电的瞬态场模拟效应。"
+      },
+      "labModeId": "contact"
+    },
+    {
+      "id": "rs",
+      "code": "RS",
+      "nameZh": "射频电磁场辐射抗扰度",
+      "nameEn": "Radiated RF EM Field Immunity",
+      "category": "immunity",
+      "baseStandardId": "gbt17626-3-2016",
+      "labSceneId": "chamber-3m",
+      "synonyms": [
+        "RS",
+        "辐射抗扰度",
+        "射频辐射",
+        "GB/T 17626.3",
+        "IEC 61000-4-3",
+        "10 V/m",
+        "3 V/m",
+        "2 Hz",
+        "表3",
+        "表4",
+        "表9"
+      ],
+      "oneLiner": "用大功率天线在暗室里向医疗设备“发射电磁波”，检验设备在周边对讲机、基站与无线设备照射下是否稳如泰山。",
+      "yy9706": {
+        "allOrSplit": "split",
+        "generalLevel": "生命支持 10 V/m vs 非生命支持 3 V/m（80 MHz–2.5 GHz，80% AM）",
+        "lifeSupportLevel": "10 V/m（80 MHz–2.5 GHz），隔离距离公式：80–800 MHz d=[12/E₁]√P；800 MHz–2.5 GHz d=[23/E₁]√P",
+        "nonLifeSupportLevel": "3 V/m（80 MHz–2.5 GHz），隔离距离公式：80–800 MHz d=[3.5/E₁]√P；800 MHz–2.5 GHz d=[7/E₁]√P",
+        "clause": "表 3、表 4、表 9、第 6.2.3.2 条、图 A.1",
+        "sourceRef": "YY 9706.102—2021 印刷第 16–17、27、55 页（PDF 第 23–24、34、62 页）",
+        "reviewStatus": "verified"
+      },
+      "iecEd41": {
+        "level": "80 MHz–2.7 GHz（上限扩至 2.7 GHz）；家庭护理 10 V/m / 专业医疗 3 V/m（报告实例 80–2700 MHz @ 10 V/m）",
+        "clause": "Clause 8.9",
+        "sourceRef": "16_Example_Report_IEC60601-1-2_Ed4.1 p.46–47（待补原版核定）",
+        "reviewStatus": "draft"
+      },
+      "conditions": [
+        "调制要求（表 9，印刷第 27 页）：80% AM 幅度调制；控制/监视/测量生理参数的设备使用 2 Hz 调制（生理模拟/工作频率须 <1 Hz 或 >3 Hz），且不必附加 1 kHz 测试；其他所有设备使用 1 kHz。",
+        "驻留时间与步进（6.2.3.2 d)）：步进 ≤ 1% 基频；2 Hz 调制时最小驻留 ≥ 3 s，1 kHz 调制时 ≥ 1 s（且不少于最慢响应功能所需时间）。",
+        "电缆与均匀域布置（图 A.1，印刷第 55 页）：均匀域（UFA）1.5 m × 1.5 m，桌高 0.8 m，电缆露出 1 m（超出部分扎成 0.3–0.4 m 低感应束），生理信号模拟器距桌边 0.1 m 并用光纤引出。"
+      ],
+      "exceptions": [
+        "若设备规定仅用于屏蔽场所（如 MRI 室等），可按表 7 / 表 8（第 5.2.2.3 d) 条）适用特定说明。",
+        "便携式/台式设备通常照射 0°、90°、180°、270° 四个侧面（顶面/底面如技术上不可行需在报告说明理由）。",
+        "在 80 MHz 和 800 MHz 交界频点，推荐隔离距离采用较高频段的公式（表 3/4 注 1）。"
+      ],
+      "learn": {
+        "level1": "和辐射发射相反：这次是实验室的发射天线主动对着转台上的医疗设备“打微波信号”，依次照射设备的前、后、左、右四个面，横竖极化各来一遍，看监护波形会不会乱跳。",
+        "level2": "先空场校准 1.5 m × 1.5 m 均匀域（UFA），再把设备放到 0.8 m 绝缘桌、3 m 测距处；特别注意医疗设备如果是生理参数监测（如 ECG、血氧），调制频率必须用 2 Hz（对应人体心率/呼吸敏感频带）且驻留至少 3 秒！",
+        "level3": "80 MHz 以上频段波长进入分米/厘米级，设备外壳缝隙、导联线和 PCB 走线会高效耦合射频能量，经过运放或半导体 PN 结的非线性“包络检波”解调出 2 Hz/1 kHz 低频干扰，直接混入微弱生理电信号（μV–mV 级）。整改核心是在模拟前端紧靠输入端加高共模抑制 RC/LC 射频滤波与屏蔽导联。"
+      },
+      "labModeId": "rs"
+    },
+    {
+      "id": "wireless-proximity",
+      "code": "RF Prox",
+      "nameZh": "无线通信设备近场辐射抗扰度",
+      "nameEn": "Proximity Fields from RF Wireless Equipment",
+      "category": "immunity",
+      "baseStandardId": "iec60601-1-2-ed41",
+      "labSceneId": "chamber-3m",
+      "synonyms": [
+        "Table 9",
+        "无线近场",
+        "手机干扰",
+        "对讲机",
+        "385 MHz",
+        "2450 MHz",
+        "28 V/m",
+        "8.10",
+        "Ed 4.1"
+      ],
+      "oneLiner": "IEC 60601-1-2 Ed 4.0/4.1 新增重头戏：模拟手机、对讲机、Wi-Fi 贴近医疗设备仅 30 cm 时的超高场强（最高 28 V/m）脉冲干扰。",
+      "yy9706": {
+        "allOrSplit": "all",
+        "generalLevel": "YY 9706.102—2021 无独立近场表（仅通过表 3–6 推荐隔离距离管理）",
+        "lifeSupportLevel": "本版未包含（因采标 IEC 2007 Ed 3.0）",
+        "nonLifeSupportLevel": "本版未包含（因采标 IEC 2007 Ed 3.0）",
+        "clause": "无直接对应（替代思路见表 5 / 表 6 隔离距离）",
+        "sourceRef": "YY 9706.102—2021 封面与目次（PDF 第 1–3 页）",
+        "reviewStatus": "verified"
+      },
+      "iecEd41": {
+        "level": "离散频点脉冲调制：385 MHz (27 V/m)、450/810/870/930/1720/1845/1970/2450 MHz (28 V/m)、710/745/780/5240/5500/5785 MHz (9 V/m)",
+        "clause": "Clause 8.10 / Table 9",
+        "sourceRef": "16_Example_Report_IEC60601-1-2_Ed4.1 p.14, p.49–50（待补原版核定）",
+        "reviewStatus": "draft"
+      },
+      "conditions": [
+        "针对出口欧美（FDA / EU MDR）或按 IEC 60601-1-2 Ed 4.0 / 4.1 评估的医疗器械必测。",
+        "覆盖 TETRA、GSM/LTE 蜂窝通信、蓝牙/Wi-Fi 2.4 GHz 与 5 GHz 等典型贴身无线频段，采用脉冲调制（Pulse）模拟真实数字通信突发包。"
+      ],
+      "exceptions": [
+        "传统 RS 测距为 3 m，而本项默认按 0.3 m 最小隔离距离换算高场强（9–28 V/m）；若设备确需更小距离或更高场强，应在风险管理中说明。",
+        "国内目前仅注册 YY 9706.102—2021 时虽非强制，但有出海计划或高风险监护类产品强烈建议在研发期按 28 V/m 摸底，避免后期二次改板。"
+      ],
+      "learn": {
+        "level1": "医院里人人都带手机和 Wi-Fi，不可能总离设备 3 米远——这项测试直接把 28 V/m 的超强“模拟手机/对讲机信号”贴近设备照射，考验抗极端干扰能力。",
+        "level2": "在 15 个典型无线通信离散频点（385 MHz 至 5.785 GHz）做水平与垂直双极化脉冲调制照射，驻留时间通常 ≥ 3 s。",
+        "level3": "相比连续正弦 AM 调制，脉冲调制（如 18 Hz / 217 Hz 占空比突发）更容易在音频、传感器放大器和电源反馈环路里产生整流偏移。28 V/m 的场强能量密度是 3 V/m 的约 87 倍，是出口医疗器械最容易“翻车”的项目之一。"
+      },
+      "labModeId": "prox"
+    },
+    {
+      "id": "eft",
+      "code": "EFT",
+      "nameZh": "电快速瞬变脉冲群抗扰度",
+      "nameEn": "Electrical Fast Transient / Burst",
+      "category": "immunity",
+      "baseStandardId": "gbt17626-4-2018",
+      "labSceneId": "conducted-immunity-bench",
+      "synonyms": [
+        "EFT",
+        "EFT/B",
+        "脉冲群",
+        "电快速瞬变",
+        "GB/T 17626.4",
+        "IEC 61000-4-4",
+        "CDN",
+        "耦合夹",
+        "表2"
+      ],
+      "oneLiner": "模拟医院配电箱继电器、电机或开关切换时产生的连续高频“毛刺脉冲串”，考验电源和信号线的抗死机能力。",
+      "yy9706": {
+        "allOrSplit": "all",
+        "generalLevel": "±2 kV 对电源线 / ±1 kV 对输入/输出线",
+        "lifeSupportLevel": "±2 kV 电源线 / ±1 kV I/O 线",
+        "nonLifeSupportLevel": "±2 kV 电源线 / ±1 kV I/O 线",
+        "clause": "表 2 / 第 5.2.2.1 f) 条（注日期引用 GB/T 17626.4—2018）",
+        "sourceRef": "YY 9706.102—2021 前言第 III 页、印刷第 15 页（PDF 第 4、22 页）",
+        "reviewStatus": "verified"
+      },
+      "iecEd41": {
+        "level": "±2 kV 电源线（CDN）/ ±1 kV SIP/SOP 信号线（耦合夹，100 kHz 重复频率）",
+        "clause": "Clause 8.9",
+        "sourceRef": "16_Example_Report_IEC60601-1-2_Ed4.1 p.14, p.52（待补原版核定）",
+        "reviewStatus": "draft"
+      },
+      "conditions": [
+        "电源线通过耦合去耦网络（CDN）注入；长度超过 3 m（具体门槛以标准细则为准）的信号/互连线（SIP/SOP）通过容性耦合夹注入。",
+        "需分别施加正、负极性脉冲群。"
+      ],
+      "exceptions": [
+        "纯内部电池供电且无外部长信号互连电缆的设备，EFT 适用端口会大幅缩减。",
+        "患者耦合电缆的注入与判定需结合具体应用部分隔离设计与标准第 6.2.4 条规定。"
+      ],
+      "learn": {
+        "level1": "如果说浪涌是“一记重拳”，EFT 就是“每秒几千上万下的高频连环快拳”，虽然单次能量不大，但极容易把 MCU、通信总线或复位脚打乱套。",
+        "level2": "单个脉冲 5/50 ns（5 ns 极快上升沿），以 5 kHz 或 100 kHz 组成脉冲串反复轰击电源与信号端口。",
+        "level3": "因为上升沿极陡（5 ns），EFT 本质是宽频带共模高频干扰，能轻易越过普通低频滤波电容。整改关键是电源入口加高频特性好的共模电感、信号线加磁珠/共模滤波与良好屏蔽层 360° 端接，以及 PCB 上看门狗/复位走线远离接口边缘。"
+      },
+      "labModeId": "eft"
+    },
+    {
+      "id": "surge",
+      "code": "Surge",
+      "nameZh": "浪涌（冲击）抗扰度",
+      "nameEn": "Surge Immunity",
+      "category": "immunity",
+      "baseStandardId": "gbt17626-5-2008",
+      "labSceneId": "conducted-immunity-bench",
+      "synonyms": [
+        "Surge",
+        "浪涌",
+        "雷击",
+        "冲击",
+        "GB/T 17626.5",
+        "IEC 61000-4-5",
+        "压敏电阻",
+        "TVS",
+        "表2"
+      ],
+      "oneLiner": "模拟雷击感应或医院电网大功率开关切换引起的“高能量高压重击”，考验医疗设备电源防烧毁能力。",
+      "yy9706": {
+        "allOrSplit": "all",
+        "generalLevel": "±1 kV 线对线（差模）/ ±2 kV 线对地（共模）",
+        "lifeSupportLevel": "±1 kV 线对线 / ±2 kV 线对地",
+        "nonLifeSupportLevel": "±1 kV 线对线 / ±2 kV 线对地",
+        "clause": "表 2 / 第 5.2.2.1 f) 条（引用 GB/T 17626.5—2008）",
+        "sourceRef": "YY 9706.102—2021 印刷第 15 页（PDF 第 22 页）",
+        "reviewStatus": "verified"
+      },
+      "iecEd41": {
+        "level": "±0.5, ±1 kV 线对线 / ±0.5, ±1, ±2 kV 线对地（相位角 0°, 90°, 180°, 270°）",
+        "clause": "Clause 8.9",
+        "sourceRef": "16_Example_Report_IEC60601-1-2_Ed4.1 p.14, p.54（待补原版核定）",
+        "reviewStatus": "draft"
+      },
+      "conditions": [
+        "主要施加于交流网电源输入端口，需在交流电压 0°、90°、180°、270° 四个相位角分别施加正、负极性冲击。",
+        "线对线（L-N）模拟差模冲击（源阻抗 2 Ω），线对地（L-PE / N-PE）模拟共模冲击（源阻抗 12 Ω）。"
+      ],
+      "exceptions": [
+        "无保护接地（II 类双绝缘结构）的设备通常只施加线对线（±1 kV），不施加线对保护地（需确认绝缘与端口结构）。",
+        "纯内部电池供电且不可接市电运行时不适用电源口浪涌。"
+      ],
+      "learn": {
+        "level1": "浪涌就像电网里突然劈过来一道“微缩闪电”，持续时间比静电长几万倍、能量大得多，没防护好会直接把电源保险丝、整流桥或芯片炸坏。",
+        "level2": "标准组合波为 1.2/50 μs 开路电压波与 8/20 μs 短路电流波；医疗交流电源口通常要求差模 ±1 kV、共模 ±2 kV。",
+        "level3": "医疗电源浪涌防护的经典难点在于**安规与 EMC 的平衡**：线对地加压敏电阻（MOV）虽然泄放强，但必须满足 GB 9706.1 的 2×MOPP 绝缘耐压与极低漏电流要求，因此线对地常采用 MOV 串联气体放电管（GDT）或选用高耐压医用级电源模块。"
+      },
+      "labModeId": "surge"
+    },
+    {
+      "id": "cs",
+      "code": "CS",
+      "nameZh": "射频场感应的传导抗扰度",
+      "nameEn": "Conducted RF Immunity",
+      "category": "immunity",
+      "baseStandardId": "gbt17626-6-2017",
+      "labSceneId": "conducted-immunity-bench",
+      "synonyms": [
+        "CS",
+        "传导抗扰度",
+        "射频传导",
+        "GB/T 17626.6",
+        "IEC 61000-4-6",
+        "150 kHz",
+        "80 MHz",
+        "ISM",
+        "10 V",
+        "3 V",
+        "表3",
+        "表4"
+      ],
+      "oneLiner": "在 150 kHz–80 MHz 频段（波长很长、电缆充当天线），直接往电源线和长信号线上注入射频干扰，检验设备抗干扰能力。",
+      "yy9706": {
+        "allOrSplit": "split",
+        "generalLevel": "生命支持：3 V（除 ISM）/ 10 V（ISM 频带）；非生命支持：3 V（150 kHz–80 MHz）",
+        "lifeSupportLevel": "3 V（有效值）150 kHz–80 MHz（除 ISM）；10 V（有效值）ISM 频带（6.765–6.795 / 13.553–13.567 / 26.957–27.283 / 40.66–40.70 MHz）",
+        "nonLifeSupportLevel": "3 V（有效值）150 kHz–80 MHz",
+        "clause": "表 3、表 4（注日期引用 GB/T 17626.6—2017）",
+        "sourceRef": "YY 9706.102—2021 印刷第 16–17 页（PDF 第 23–24 页）",
+        "reviewStatus": "verified"
+      },
+      "iecEd41": {
+        "level": "0.15–80 MHz 常规 3 V（有效值），ISM / 业余无线电频带（尤其家庭护理环境）加严至 6 V（报告实例 Mains CDN-M3 @ 3 V）",
+        "clause": "Clause 8.9",
+        "sourceRef": "16_Example_Report_IEC60601-1-2_Ed4.1 p.14, p.56（待补原版核定）",
+        "reviewStatus": "draft"
+      },
+      "conditions": [
+        "频段 150 kHz–80 MHz 与辐射抗扰度 RS（80 MHz 起）无缝衔接。",
+        "生命支持设备在 4 个工科医（ISM）频带需承受 10 V（有效值）高电平（表 3 脚注 a）。",
+        "同 RS 一样，生理参数监测/控制设备调制频率须遵循表 9（2 Hz 80% AM）。"
+      ],
+      "exceptions": [
+        "电缆总长度较短（小于标准适用门槛）且无有效耦合回路的端口，需结合图 A.2（最大尺寸示意）与第 6.2.6.1 条评估是否免测。",
+        "表 3/表 4 中的推荐隔离距离公式在 150 kHz–80 MHz 频段与符合电平 V₁ / V₂ 挂钩。"
+      ],
+      "learn": {
+        "level1": "80 MHz 以下电磁波波长超过 3.75 米，暗室天线照不动小设备，但电源线和患者导联就像“天然收音机天线”把干扰吸进来，所以实验室干脆用耦合器直接把干扰信号灌进线缆里测。",
+        "level2": "使用 CDN（电源线优先）或电磁钳/电流注入钳（多芯信号线/患者电缆）注入 150 kHz–80 MHz 的 80% AM 调制信号，同时对其他未测端口做去耦处理避免形成假回路。",
+        "level3": "CS 注入的是低频至高频共模射频电流，通过线缆屏蔽层或芯线进入机箱后转化为板内差模噪声。整改重点是在接口入口 1 cm 内设置共模扼流圈 + 滤波网络，并保证患者模拟前端对共模射频有足够的低通衰减。"
+      },
+      "labModeId": "cs"
+    },
+    {
+      "id": "pfmf",
+      "code": "PFMF",
+      "nameZh": "工频磁场抗扰度",
+      "nameEn": "Power Frequency Magnetic Field Immunity",
+      "category": "immunity",
+      "baseStandardId": "gbt17626-8-2006",
+      "labSceneId": "magnetic-lab",
+      "synonyms": [
+        "PFMF",
+        "工频磁场",
+        "50 Hz",
+        "60 Hz",
+        "GB/T 17626.8",
+        "IEC 61000-4-8",
+        "3 A/m",
+        "30 A/m",
+        "表2"
+      ],
+      "oneLiner": "把设备放进大型方框感应线圈中心，用 50/60 Hz 工频磁场从 X/Y/Z 三个方向包围，检验磁敏器件会不会误动作。",
+      "yy9706": {
+        "allOrSplit": "all",
+        "generalLevel": "3 A/m（50 Hz / 60 Hz）",
+        "lifeSupportLevel": "3 A/m（所有 ME 设备统一）",
+        "nonLifeSupportLevel": "3 A/m（所有 ME 设备统一）",
+        "clause": "表 2 / 第 5.2.2.1 f) 条（引用 GB/T 17626.8—2006）",
+        "sourceRef": "YY 9706.102—2021 印刷第 15 页（PDF 第 22 页）",
+        "reviewStatus": "verified"
+      },
+      "iecEd41": {
+        "level": "30 A/m（50 Hz / 60 Hz，X/Y/Z 三轴向，比 YY 9706.102 高 10 倍！）",
+        "clause": "Clause 8.9",
+        "sourceRef": "16_Example_Report_IEC60601-1-2_Ed4.1 p.14, p.58（待补原版核定）",
+        "reviewStatus": "draft"
+      },
+      "conditions": [
+        "在设备的 X、Y、Z 三个正交方向分别施加 50 Hz（及/或 60 Hz）稳定工频磁场。",
+        "特别关注含霍尔开关、干簧管、磁编码器、电子束管、电感式传感器与微弱模拟放大回路的医疗器械。"
+      ],
+      "exceptions": [
+        "若设备经电路审查完全不含磁敏感元件，在部分标准评估体系下可评估适用性，但医疗合规注册时通常仍建议直接实测留档以减少审评问询。",
+        "对比差异极大：中国现行 3 A/m 较易通过，而 IEC Ed 4.1 的 30 A/m 经常让使用霍尔传感器的输液泵、呼吸机阀门误触发！"
+      ],
+      "learn": {
+        "level1": "医院配电室、变压器、大电流母排周围都有 50 Hz 磁场；工频磁场测试就是把设备放进一个 1 米见方的大线圈里，上下左右前后各“磁化”一遍，看霍尔开关或传感器会不会错判。",
+        "level2": "使用 1 m × 1 m 感应线圈，依次旋转设备或线圈完成 X/Y/Z 三轴测试；中国 YY 9706.102—2021 为 3 A/m，国际 Ed 4.1 为 30 A/m。",
+        "level3": "50 Hz 低频磁场穿透力极强，普通薄铝/铜金属机箱几乎挡不住！必须改用高磁导率材料（如坡莫合金/硅钢）局部磁屏蔽、缩小模拟信号环路面积（双绞线）或提高霍尔器件动作阈值。"
+      },
+      "labModeId": "pfmf"
+    },
+    {
+      "id": "dips",
+      "code": "Dips",
+      "nameZh": "电压暂降、短时中断与电压变化",
+      "nameEn": "Voltage Dips & Short Interruptions",
+      "category": "immunity",
+      "baseStandardId": "gbt17626-11-2008",
+      "labSceneId": "conducted-immunity-bench",
+      "synonyms": [
+        "Dips",
+        "电压暂降",
+        "短时中断",
+        "跌落",
+        "GB/T 17626.11",
+        "IEC 61000-4-11",
+        "UT",
+        "表2",
+        "表10",
+        "表11"
+      ],
+      "oneLiner": "模拟医院市电瞬间闪断（半个周波到 5 秒），检验医疗设备会不会崩溃、丢数据或未报警就静默停机。",
+      "yy9706": {
+        "allOrSplit": "all",
+        "generalLevel": "暂降：<5% UT 0.5周期 / 40% UT 5周期 / 70% UT 25周期；中断：<5% UT 5 s",
+        "lifeSupportLevel": "所有生命支持设备须在表 10 全部暂降上保持基本安全与基本性能；表 11（5 s 中断）若偏离须提供报警（6.2.7.1）",
+        "nonLifeSupportLevel": "≤ 1 kVA 同左；> 1 kVA 且 ≤ 16 A/相允许安全偏离并可手动恢复；> 16 A/相免予表 10 试验（6.2.7.1 a)）",
+        "clause": "表 2、表 10、表 11 / 第 6.2.7.1 条",
+        "sourceRef": "YY 9706.102—2021 印刷第 15、33 页（PDF 第 22、40 页）",
+        "reviewStatus": "verified"
+      },
+      "iecEd41": {
+        "level": "0% UT 0.5 周期（8 个相位角）/ 0% UT 1 周期 / 70% UT 25/30 周期 / 0% UT 250/300 周期中断；宽电压范围（差值 > 25%）须高低压双测",
+        "clause": "Clause 8.9",
+        "sourceRef": "16_Example_Report_IEC60601-1-2_Ed4.1 p.14, p.59–60（待补原版核定）",
+        "reviewStatus": "draft"
+      },
+      "conditions": [
+        "UT 指施加试验电压前的交流网电源电压；每种暂降/中断通常重复 3 次，间隔 10 s。",
+        "生命支持设备或需要电源中断时连续运行的设备，表 2 指南推荐采用不间断电源（UPS）或内置电池供电。"
+      ],
+      "exceptions": [
+        "【核心边界 6.2.7.1 a)，印刷第 33 页】：额定输入功率 > 1 kVA 且每相 ≤ 16 A 的非生命支持设备，只要保持安全、无组件损坏且操作者干预可恢复，允许在表 10 上偏离 6.2.1.10；每相 > 16 A 的非生命支持设备免予表 10 试验！",
+        "【核心边界 6.2.7.1 b)，印刷第 33 页】：表 11（5 s 中断）允许偏离，但生命支持设备若偏离，必须提供符合标准的报警以表明预期运行终止或中断。",
+        "宽输入电压设备（如 100–240 V，差值超过最高额定电压 25%）需分别在最低和最高标称电压下考核（IEC Ed 4.1 报告 p.59）。"
+      ],
+      "learn": {
+        "level1": "模拟医院大设备启动或市电切备用发电机时的瞬间“闪停”，看医疗设备撑不撑得过 10 毫秒到 0.5 秒的掉电，断电 5 秒时能不能安全停机或无缝切电池。",
+        "level2": "关注两个关键点：一是区分「暂降（表 10）」与「5 秒中断（表 11）」的不同判定准则；二是看清设备功率/电流（1 kVA / 16 A）与是否生命支持，不同组合豁免边界完全不同。",
+        "level3": "0.5 周期（10 ms @ 50 Hz）和 1 周期（20 ms）掉电靠开关电源母线大电解电容的保持时间（Hold-up Time）硬扛；70% UT 25 周期（0.5 秒）在最低输入电压（如 100 VAC）下对电源带载能力考验最大。生命支持类通常配备双电源/内置后备电池+掉电报警电路。"
+      },
+      "labModeId": "dips"
+    },
+    {
+      "id": "proximity-mag",
+      "code": "Prox Mag",
+      "nameZh": "近场磁场抗扰度（Ed 4.1 新增）",
+      "nameEn": "Proximity Magnetic Fields Immunity",
+      "category": "immunity",
+      "baseStandardId": "iec61000-4-39-2017",
+      "labSceneId": "magnetic-lab",
+      "synonyms": [
+        "61000-4-39",
+        "17626.39",
+        "近场磁场",
+        "RFID",
+        "13.56 MHz",
+        "134.2 kHz",
+        "30 kHz",
+        "65 A/m",
+        "8.11",
+        "Ed 4.1"
+      ],
+      "oneLiner": "IEC 60601-1-2 Ed 4.1 重磅新增：用小型发射环贴近设备 50 mm，模拟医院 RFID 读卡器、防盗门禁与无线充电器产生的强交变磁场。",
+      "yy9706": {
+        "allOrSplit": "all",
+        "generalLevel": "YY 9706.102—2021 未包含此项",
+        "lifeSupportLevel": "本版未包含（待未来换版跟进 IEC Ed 4.1 / GB/T 17626.39）",
+        "nonLifeSupportLevel": "本版未包含",
+        "clause": "无对应条款",
+        "sourceRef": "YY 9706.102—2021 封面与第 2 章（PDF 第 1、8–9 页）",
+        "reviewStatus": "verified"
+      },
+      "iecEd41": {
+        "level": "30 kHz (CW, 8 A/m) · 134.2 kHz (脉冲 2.1 kHz, 65 A/m) · 13.56 MHz (脉冲 50 kHz, 7.5 A/m)，距离 50 ± 3 mm",
+        "clause": "Clause 8.11（引用 IEC 61000-4-39:2017）",
+        "sourceRef": "14_AbsoluteEMC p.1 & 16_Example_Report p.14, p.62（待补原版核定）",
+        "reviewStatus": "draft"
+      },
+      "conditions": [
+        "出口欧美按 IEC 60601-1-2 Ed 4.1 申报时需评估并测试。",
+        "三个频点分别对应典型干扰源：30 kHz（电磁炉/无线供电）、134.2 kHz（低频动物/耗材 RFID）、13.56 MHz（高频 NFC / 医疗耗材与病患腕带 RFID）。",
+        "测试窗口最大 80 mm × 80 mm，发射环距受试表面 (50 ± 3) mm。"
+      ],
+      "exceptions": [
+        "30 kHz（8 A/m）主要针对家庭护理环境（如家用电磁炉），专业医疗机构环境有条件可评估适用性。",
+        "仅对存在磁敏元件或磁耦合敏感窗口的部位进行扫描评估，无需像远场 RS 那样全暗室均匀域覆盖。"
+      ],
+      "learn": {
+        "level1": "现代医院到处都是刷卡门禁、RFID 耗材识别和无线充电，它们会产生很强的近距离交变磁场；测试员会拿一个圆环线圈离医疗机壳仅 5 厘米逐点扫描，看设备会不会误判或重启。",
+        "level2": "记住三个核心频点与高场强：30 kHz（8 A/m 连续波）、134.2 kHz（65 A/m 脉冲）、13.56 MHz（7.5 A/m 脉冲），测试距离严格控制在 50 ± 3 mm。",
+        "level3": "134.2 kHz 高达 65 A/m 的脉冲磁场会在内部电感、变压器、电源反馈光耦附近以及大面积未绞合的传感器回路中感应出可观电动势。降低回路面积、选屏蔽型功率电感与缩短敏感模拟走线是核心对策。"
+      },
+      "labModeId": "prox-mag"
+    }
+  ]
+}

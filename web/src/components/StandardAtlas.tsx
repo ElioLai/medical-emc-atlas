@@ -1,0 +1,197 @@
+import { useState } from 'react';
+import { ArrowRight, CheckCircle2, Clock, Layers } from 'lucide-react';
+import { LAYERS, RELATIONS, STANDARDS, STANDARD_MAP, TEST_ITEMS } from '../data/registry';
+
+interface StandardAtlasProps {
+  onOpenTestItem: (testId: string) => void;
+}
+
+export function StandardAtlas({ onOpenTestItem }: StandardAtlasProps) {
+  const [selectedId, setSelectedId] = useState<string>('yy9706-102-2021');
+  const selectedStd = STANDARD_MAP.get(selectedId) ?? STANDARDS[0];
+
+  const relatedEdges = RELATIONS.filter(
+    (r) => r.from === selectedStd.id || r.to === selectedStd.id
+  );
+  const relatedIds = new Set<string>(
+    relatedEdges.flatMap((r) => [r.from, r.to]).filter((id) => id !== selectedStd.id)
+  );
+
+  const linkedTests = TEST_ITEMS.filter(
+    (t) =>
+      t.baseStandardId === selectedStd.id ||
+      selectedStd.id === 'yy9706-102-2021' ||
+      selectedStd.id === 'iec60601-1-2-ed41'
+  );
+
+  return (
+    <section aria-labelledby="atlas-heading">
+      <div className="section-header">
+        <div>
+          <h1 id="atlas-heading">医疗 EMC 跨标准层级全景图</h1>
+          <p className="section-desc">
+            理清「通用安全总纲 → EMC 并列标准 → 环境补充标准 → 发射/抗扰度基础方法标准」的引用脉络。点击任意标准卡片，自动高亮其上下游关联标准。
+          </p>
+        </div>
+      </div>
+
+      <div className="atlas-layout">
+        <div className="atlas-layers">
+          {LAYERS.map((layer) => {
+            const nodes = STANDARDS.filter((s) => s.layer === layer.id);
+            return (
+              <div key={layer.id} className="layer-band">
+                <div className="layer-band-head">
+                  <span className="layer-band-title">
+                    <Layers
+                      size={14}
+                      aria-hidden="true"
+                      style={{ verticalAlign: '-2px', marginRight: 6, color: 'var(--accent)' }}
+                    />
+                    {layer.label}
+                  </span>
+                  <span className="layer-band-desc">{layer.description}</span>
+                </div>
+
+                <div className="node-grid">
+                  {nodes.map((std) => {
+                    const isSelected = std.id === selectedStd.id;
+                    const isRelated = relatedIds.has(std.id);
+                    return (
+                      <button
+                        key={std.id}
+                        type="button"
+                        className={`std-node ${isSelected ? 'selected' : ''} ${
+                          isRelated ? 'related' : ''
+                        }`}
+                        onClick={() => setSelectedId(std.id)}
+                      >
+                        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}>
+                          <span className="std-node-code">{std.code}</span>
+                          <span
+                            className={`badge ${
+                              std.reviewStatus === 'verified' ? 'badge-verified' : 'badge-draft'
+                            }`}
+                            style={{ fontSize: '0.68rem', padding: '0.1rem 0.4rem' }}
+                          >
+                            {std.region}
+                          </span>
+                        </div>
+                        <span className="std-node-name">{std.shortName}</span>
+                        <span className="std-node-iec">{std.baseIec}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Right: Selected Standard Detail Inspector */}
+        <aside className="lab-inspector" aria-label="标准详情与关联引用">
+          <div>
+            <div className="inspector-head">
+              <span className="badge badge-neutral">{selectedStd.statusLabel}</span>
+              <span
+                className={`badge ${
+                  selectedStd.reviewStatus === 'verified' ? 'badge-verified' : 'badge-draft'
+                }`}
+              >
+                {selectedStd.reviewStatus === 'verified' ? (
+                  <>
+                    <CheckCircle2 size={12} aria-hidden="true" /> 已核对原文
+                  </>
+                ) : (
+                  <>
+                    <Clock size={12} aria-hidden="true" /> 待补/待核原版
+                  </>
+                )}
+              </span>
+            </div>
+            <h2 className="inspector-title mono">{selectedStd.code}</h2>
+            <p style={{ margin: '0.3rem 0 0', fontSize: '0.84rem', color: 'var(--ink-secondary)' }}>
+              {selectedStd.title}
+            </p>
+          </div>
+
+          <div className="tier-callout">
+            <div>{selectedStd.summary}</div>
+            <div style={{ marginTop: '0.55rem', fontSize: '0.82rem', color: 'var(--accent)' }}>
+              <strong>关键提醒：</strong>
+              {selectedStd.keyNote}
+            </div>
+          </div>
+
+          <div className="dimension-list">
+            <div className="dimension-row">
+              <strong>采标 / 对应国际标准</strong>
+              <p className="mono">{selectedStd.baseIec}</p>
+            </div>
+            <div className="dimension-row">
+              <strong>发布 / 实施日期</strong>
+              <p className="mono">
+                发布 {selectedStd.publishDate} → 实施 {selectedStd.effectiveDate}
+              </p>
+            </div>
+            <div className="dimension-row">
+              <strong>私有 Drive 源文件索引</strong>
+              <p className="mono" style={{ wordBreak: 'break-all' }}>
+                {selectedStd.driveRef}
+              </p>
+            </div>
+          </div>
+
+          {relatedEdges.length > 0 && (
+            <div>
+              <div style={{ fontSize: '0.83rem', fontWeight: 700, marginBottom: '0.45rem', color: 'var(--ink-secondary)' }}>
+                跨标准关联关系（{relatedEdges.length} 条）
+              </div>
+              <div className="dimension-list">
+                {relatedEdges.map((edge, i) => {
+                  const otherId = edge.from === selectedStd.id ? edge.to : edge.from;
+                  const other = STANDARD_MAP.get(otherId);
+                  return (
+                    <button
+                      key={i}
+                      type="button"
+                      className="dimension-row"
+                      style={{ textAlign: 'left', width: '100%' }}
+                      onClick={() => setSelectedId(otherId)}
+                    >
+                      <strong style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                        <span className="mono">{other?.code}</span>
+                        <ArrowRight size={13} aria-hidden="true" />
+                      </strong>
+                      <p>{edge.label}</p>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {linkedTests.length > 0 && selectedStd.layer.startsWith('basic') && (
+            <div>
+              <div style={{ fontSize: '0.83rem', fontWeight: 700, marginBottom: '0.45rem', color: 'var(--ink-secondary)' }}>
+                直接关联测试项
+              </div>
+              <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+                {linkedTests.map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    className="icon-btn primary"
+                    onClick={() => onOpenTestItem(t.id)}
+                  >
+                    {t.code} · {t.nameZh} →
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </aside>
+      </div>
+    </section>
+  );
+}
