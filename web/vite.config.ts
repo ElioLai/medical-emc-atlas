@@ -6,6 +6,7 @@ import path from 'node:path';
 const isSingleFile = process.env.SINGLE_FILE === 'true';
 
 export default defineConfig({
+  base: process.env.BASE_PATH || '/',
   plugins: [react(), ...(isSingleFile ? [viteSingleFile()] : [])],
   resolve: {
     alias: {
