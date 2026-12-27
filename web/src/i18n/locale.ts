@@ -1,6 +1,7 @@
 import { createContext, useContext } from 'react';
 import content from './content.en.json';
 import ui from './interface.en.json';
+import { lanEnglish } from '../data/ceLan';
 
 const messages: Record<string, string> = content;
 const interfaceText: Record<string, string> = ui;
@@ -9,6 +10,7 @@ const original = (text: string) => text;
 // Exact matches only. If a source entry changes, show the current source
 // instead of silently serving an obsolete translation.
 export function englishText(text: string) {
+  if (Object.hasOwn(lanEnglish, text)) return lanEnglish[text];
   if (Object.hasOwn(interfaceText, text)) return interfaceText[text];
   return Object.hasOwn(messages, text) ? messages[text] : text;
 }

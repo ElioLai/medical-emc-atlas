@@ -59,7 +59,7 @@ export function finishNetwork(body: Part, panel: Part, kind: 'LISN' | 'CDN') {
 }
 
 export function finishClamp(trough: Part) {
-  const { tile, coat, rect, screw, socket, badge } = atlas(512, 96);
+  const { tile, coat, rect, screw, badge } = atlas(512, 96);
   const lid = tile([0, 0, 432, 56], () => {
     rect(0, 0, 432, 56, '#486c88', '#355873', '#21435b');
     rect(5, 11, 422, 35, '#b77946', '#f8d4a1', '#d5955a');
@@ -88,7 +88,8 @@ export function finishClamp(trough: Part) {
   const end = tile([432, 0, 80, 56], () => {
     rect(0, 0, 80, 56, '#40647f', '#23445b', '#6d8293');
     rect(0, 12, 80, 5, equipment.amber);
-    socket(40, 28, 14);
+    // The HV port is a physical connector on the rear edge of this lid.
+    for (const x of [10, 70]) screw(x, 32, 4);
   });
   trough.userData.focusBody = 'wide';
   trough.castShadow = true;

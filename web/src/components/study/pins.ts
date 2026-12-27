@@ -24,6 +24,10 @@ const locations: Record<PartId, Pin> = {
   'ce-source': [[0.28, 0.38, -0.25], 34, 0.53],
   'ce-receiver': [[1.15, 0.86, 0.16], -40, 0.84],
   'ce-wall': [[0.1, 1.44, -0.82], -44, 0.48],
+  'lan-eut': [[-1.03, 0.458, -0.25], -68, 0.015, [-1.03, 0.36, -0.25]],
+  'lan-aan': [[0, 0.22, -0.25], -56, 0.49],
+  'lan-ae': [[1.31, 0.56, -0.25], -46, 0.87, [1.31, 0.26, -0.25]],
+  'lan-rx': [[0.91, 0.35, 1.19], 52, 0.82],
   'ci-eut': [[0.45, 0.38, 0], -43, 0.8, [0.45, 1.26, 0]],
   'ci-cdn': [[0, 0.17, 0], -43, 0.46],
   'ci-grp': [[0.78, 0.012, 0.75], 40, 0.78],
@@ -35,6 +39,8 @@ const locations: Record<PartId, Pin> = {
 };
 // Fan out callouts around the gun and coupling plates instead of covering the target.
 const offsets: Partial<Record<PartId, number>> = {
+  'lan-eut': 54,
+  'lan-rx': 48,
   table: -89,
   'esd-eut': -104,
   'esd-vcp': 100,

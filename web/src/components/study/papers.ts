@@ -1,6 +1,14 @@
 import type { Mode, Paper } from './model';
 
 export const papers: Record<Mode, Paper> = {
+  'ce-lan': {
+    short: ['网口测量依据', 'LAN reference'],
+    label: ['IEC 官方目录', 'IEC catalogue'],
+    title: ['CISPR 11:2024 · 有线网络端口', 'CISPR 11:2024 · Wired network ports'],
+    url: 'https://webstore.iec.ch/en/publication/66118',
+    finding: ['第七版引入有线网络端口的传导骚扰限值。端口定义见 3.1.34，试验场地限值见表 7。', 'The seventh edition introduces conducted disturbance limits for wired network ports. See 3.1.34 for the definition and Table 7 for test-site limits.'],
+    limits: ['目录说明版本变化。具体方法需结合 CISPR 32 表 C.1 和附录 D 核对。', 'The catalogue describes the edition change. Check Table C.1 and Annex D of CISPR 32 for the method.'],
+  },
   re: {
     short: ['ADI 实测', 'ADI case'],
     label: ['AN-0971 · 图 19', 'AN-0971 · Fig. 19'],

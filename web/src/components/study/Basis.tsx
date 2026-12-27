@@ -5,6 +5,7 @@ import { type Mode, type PartId, tests, pick } from './model';
 import { topics } from './topics';
 import { insights } from './insights';
 import { reveal } from '../eft/readerTools';
+import { LanGuide } from '../lan/LanGuide';
 
 const catalogs: Record<string, string> = {
   'GB/T 17626.3-2023': 'https://std.samr.gov.cn/gb/search/gbDetailedCNF?id=0DF2F72AE296403DE06397BE0A0A87C4',
@@ -36,6 +37,9 @@ const format = (s: string) => (s.startsWith('GB') || s.startsWith('YY') ? s.repl
 export function Basis({ mode, part, openRule }: { mode: Mode; part: PartId; openRule: () => void }) {
   const { tr, english } = useLocale(),
     t = pick(english);
+  if (mode === 'ce-lan') {
+    return <LanGuide partNote={t(insights[mode][part]!.boundary)} openRule={openRule} />;
+  }
   const item = TEST_ITEMS.find((i) => i.id === tests[mode])!;
   const topic = topics[mode];
   const code = STANDARD_MAP.get(item.baseStandardId)!.code.replace('—', '-');

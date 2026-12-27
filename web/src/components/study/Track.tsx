@@ -5,6 +5,10 @@ import type { LabTelemetry } from '../labs/sceneTypes';
 import { type Mode, type Text, pick, tests, type Test, type Translator } from './model';
 
 const pairs: Partial<Record<Test, [Mode, ...Text][]>> = {
+  ce: [
+    ['ce', '电源口', 'Mains'],
+    ['ce-lan', '网口', 'LAN'],
+  ],
   re: [
     ['re', '低频', 'Lower'],
     ['re-hf', '高频', 'Upper'],
@@ -45,6 +49,9 @@ function status(mode: Mode, t: Translator, h?: LabTelemetry): string {
               : mode === 'air'
                 ? t(['显示边框', 'Bezel'])
                 : t(['直接接触', 'Direct']);
+    case 'ce-lan':
+      if (h?.diagramPhase === 'link') return t(['对端通信', 'Link traffic']);
+      return phase === 'sample' ? t(['RF 取样', 'RF sample']) : t(['网口共模', 'CM noise']);
     case 'ce':
       return phase === 'sample'
         ? t(['取样与回流', 'Sample and return'])

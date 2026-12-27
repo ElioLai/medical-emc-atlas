@@ -20,6 +20,7 @@ export function createLabCamera(
   controls.minDistance = 0.35;
   const chamber = lab === 'chamber-3m';
   const conducted = lab === 'conducted-immunity-bench';
+  const lan = lab === 'ce-lan';
   let portrait = false;
   controls.maxDistance = chamber ? 26 : 11;
   controls.maxPolarAngle = Math.PI / 2 - 0.035;
@@ -91,8 +92,8 @@ export function createLabCamera(
 
   function resize() {
     // Longer lenses fit the base plate and keep the front corners in proportion.
-    const span = portrait ? 1.28 : chamber ? 1.57 : conducted ? 1.76 : 1.41;
-    const lens = portrait ? 1.1 : chamber ? 2.16 : 1.45;
+    const span = portrait ? 1.28 : chamber ? 1.57 : conducted ? 1.76 : lan ? 1.63 : 1.41;
+    const lens = portrait ? 1.1 : chamber ? 2.16 : lan ? 1.59 : 1.45;
     camera.zoom = lens * Math.min(1, camera.aspect / span);
     camera.updateProjectionMatrix();
   }

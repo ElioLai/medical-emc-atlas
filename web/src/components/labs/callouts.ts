@@ -78,6 +78,11 @@ export function createCallouts(scene: THREE.Scene, host: HTMLElement, choose?: (
         const full=tr(tag.node.userData.callout.text);
         tag.text.textContent = w<495 || h<240 ? tr(tag.node.userData.shortLabel) : full;
         tag.text.setAttribute('aria-label',full);
+      } else if (tag.node.userData.callout.compactText) {
+        const { text, compactText } = tag.node.userData.callout;
+        tag.text.textContent = localize(w < 620 || h < 265 ? compactText : text);
+        tag.text.title = localize(text);
+        tag.text.setAttribute('aria-label', localize(text));
       }
       tag.w = tag.text.offsetWidth;
       tag.h = tag.text.offsetHeight;
@@ -125,7 +130,9 @@ export function createCallouts(scene: THREE.Scene, host: HTMLElement, choose?: (
         leader.hidden = true;
         continue;
       }
-      let x = Math.round(clamp(px - w / 2, 6, width - w - 6));
+      const align = node.userData.callout.align;
+      const left = align === 'end' ? px - w - 6 : align === 'start' ? px + 6 : px - w / 2;
+      let x = Math.round(clamp(left, 6, width - w - 6));
       // Short viewports fan out labels, retaining each leader at its true anchor.
       const part=node.userData.readerPart;
       if(part && (width<495 || height<240)) {

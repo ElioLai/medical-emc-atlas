@@ -2,6 +2,7 @@ import { useLocale } from '../i18n/locale';
 import { useStudyChoice } from '../useStudyChoice';
 import { ArrowLeft, ArrowRight, CheckCircle2, Clock, Layers } from 'lucide-react';
 import { LAYERS, RELATIONS, STANDARDS, STANDARD_MAP, TEST_ITEMS } from '../data/registry';
+import { LanNotice } from './lan/LanGuide';
 
 interface StandardAtlasProps {
   onOpenTestItem: (testId: string) => void;
@@ -101,6 +102,9 @@ export function StandardAtlas({ onOpenTestItem }: StandardAtlasProps) {
                         </div>
                         <span className="std-node-name">{tr(std.shortName)}</span>
                         <span className="std-node-iec">{std.baseIec}</span>
+                        {std.id === 'gb4824-2013' && <span className="std-node-iec lan-edition">
+                          {english ? '2025 · LAN supplement' : '2025 版 · 网口补充'}
+                        </span>}
                       </button>
                     );
                   })}
@@ -140,6 +144,10 @@ export function StandardAtlas({ onOpenTestItem }: StandardAtlasProps) {
             </p>
           </div>
 
+          {selectedStd.id === 'gb4824-2013' && <button type="button" className="lan-std-link" onClick={()=>onOpenTestItem('ce-lan')}>
+            <b>{english ? '2025 edition · Wired LAN →' : '2025 版补充 · 有线网络端口 →'}</b>
+            <LanNotice />
+          </button>}
           <div className="tier-callout">
             <div>{tr(selectedStd.summary)}</div>
             <div style={{ marginTop: '0.55rem', fontSize: '0.82rem', color: 'var(--accent)' }}>

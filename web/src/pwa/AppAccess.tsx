@@ -3,13 +3,14 @@ import { CheckCircle2, CloudOff, Download, HardDrive, RefreshCw, X } from 'lucid
 import { version } from '../../package.json';
 import brand from '../brand.png';
 import { DATA_UPDATED_AT } from '../data/registry';
+import { lanDate } from '../data/ceLan';
 import { useLocale } from '../i18n/locale';
 import { useInstall } from './useInstall';
 import { useOffline } from './useOffline';
 import './access.css';
 
 export function AppAccess() {
-  const { tr } = useLocale();
+  const { tr, english } = useLocale();
   const dialog = useRef<HTMLDialogElement>(null);
   const { installed, canPrompt, install } = useInstall();
   const { online, cached, phase, check, apply } = useOffline();
@@ -59,6 +60,7 @@ export function AppAccess() {
                 : cached ? tr('本机已保存双语查表、标准全景和全部 3D 实验室。')
                 : tr('请保持联网，等到显示「离线可用」后再断网。')}</p>
               <small>{tr('数据更新于')} {DATA_UPDATED_AT}</small>
+              <small>{english ? 'LAN supplement' : '网口补充'} {lanDate}</small>
             </div>
           </div>
           {phase !== 'unsupported' && (

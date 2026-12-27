@@ -12,6 +12,7 @@ function diagramKey(mode: string, detail: boolean, phase?: string) {
     case 'contact':
     case 'air': return ['放电位置', detail ? '分布耦合与枪线回流' : ''];
     case 'ce': return ['电源线骚扰', detail ? '共模回流' : '', '接收机取样'];
+    case 'ce-lan': return ['网线共模骚扰', '对端通信', '接收机取样'];
     case 'power': return ['交流供电'];
     case 'eft': return [phase ?? '交替耦合', detail ? '共模回流' : ''];
     case 'surge': return ['浪涌施加路径'];

@@ -37,6 +37,7 @@ const steps: Record<Mode, [Step, Step, Step]> = {
     [CircuitBoard, '敏感输入', 'Input'],
   ],
   ce: [unit, [Boxes, '人工电源网络', 'LISN'], [ChartNoAxesColumn, '接收机', 'Receiver']],
+  'ce-lan': [[Cable, '网口', 'EUT LAN'], [Boxes, 'AAN 取样', 'AAN tap'], [ChartNoAxesColumn, '接收机', 'Receiver']],
   harmonics: [
     [Activity, '电源电压', 'Voltage'],
     [CircuitBoard, '整流充电', 'Rectifier'],
@@ -75,7 +76,9 @@ export function Flow({ mode, part, t }: { mode: Mode; part: PartId; t: Translato
         [Monitor, '金属表面', 'Metal face'],
         [Cable, '放电回路', 'Return'],
       ]
-    : steps[mode];
+    : mode === 'ce-lan' && part === 'lan-ae'
+      ? [[Monitor, '辅助设备', 'Link partner'], [Boxes, 'AAN', 'AAN'], [Cable, '受试网口', 'EUT LAN']]
+      : steps[mode];
   return (
     <div className="study-flow" role="img" aria-label={route.map(([, a, c]) => t([a, c])).join(' → ')}>
       {route.map(([Icon, z, e], i) => (

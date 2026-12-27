@@ -1,9 +1,11 @@
 import { emissions } from './emissions';
+import { lanCases } from './lanCases';
 import { conducted } from './conducted';
 import { radiated } from './radiated';
 import { type Cases, type Test, type Mode, tests } from './model';
 
 export const cases: Record<Test, Cases> = { ...emissions, ...conducted, ...radiated };
+export const issuesFor = (mode: Mode) => mode === 'ce-lan' ? lanCases : cases[tests[mode]];
 export const firstIssue = (m: Mode) => (m === 're-hf' ? 3 : m === 'air' ? 1 : 0);
 
 // Certain findings refer to one specific setup. Change the demonstrated variant

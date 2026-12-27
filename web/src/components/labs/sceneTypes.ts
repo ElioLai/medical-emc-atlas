@@ -57,10 +57,16 @@ export function resolveComponentId(obj: THREE.Object3D | null): string | null {
   return null;
 }
 
+interface LabelLayout {
+  offsetY?: number;
+  align?: 'start' | 'end';
+  compactText?: string;
+}
+
 // A world anchor for screen-space text. The viewer projects it after rendering.
 export function createLabLabel(
   text: string,
-  options: { bg?: string; fg?: string; border?: string; offsetY?: number } = {}
+  options: LabelLayout & { bg?: string; fg?: string; border?: string } = {}
 ) {
   const anchor = new THREE.Object3D();
   anchor.userData.callout = { text, ...options };
@@ -74,7 +80,8 @@ export function createDimensionLine(
   label: string,
   color = 0x0b6e7f,
   labelOffset = new THREE.Vector3(0, 0.16, 0),
-  labelScale = 0.9
+  labelScale = 0.9,
+  layout?: LabelLayout
 ): THREE.Group {
   const group = new THREE.Group();
   const lineMat = new THREE.LineBasicMaterial({ color, depthTest: false });
@@ -94,7 +101,7 @@ export function createDimensionLine(
   }
 
   const mid = new THREE.Vector3().addVectors(start, end).multiplyScalar(0.5).add(labelOffset);
-  const anchor = createLabLabel(label);
+  const anchor = createLabLabel(label, layout);
   anchor.position.copy(mid);
   anchor.userData.callout.midpoint = mid.clone().sub(labelOffset);
   group.add(anchor);

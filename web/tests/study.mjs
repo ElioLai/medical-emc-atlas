@@ -6,6 +6,8 @@ import { modes, tests, partList, sections, startTime } from '../src/components/s
 import { conducted } from '../src/components/study/conducted.ts';
 import { radiated } from '../src/components/study/radiated.ts';
 import { emissions } from '../src/components/study/emissions.ts';
+import { lanCases } from '../src/components/study/lanCases.ts';
+import { lanBench } from '../src/data/ceLan.ts';
 import { topics } from '../src/components/study/topics.ts';
 import { insights } from '../src/components/study/insights.ts';
 import { papers } from '../src/components/study/papers.ts';
@@ -35,8 +37,8 @@ function pairFields(object, names) {
     text(pair[1], true);
   }
 }
-function checkComponents(id, parts) {
-  const lab = labs.get(items.find(item => item.id === id).labSceneId);
+function checkComponents(id, parts, mode = id) {
+  const lab = mode === 'ce-lan' ? lanBench : labs.get(items.find(item => item.id === id).labSceneId);
   const allowed = new Set(lab.components.map(c => c.id));
   assert.equal(new Set(parts).size, parts.length);
   for (const part of parts) assert(allowed.has(part), id + ' / ' + part);
@@ -47,7 +49,7 @@ let partCount = order.length;
 for (const mode of modes) {
   const table = partList(mode, 'tabletop');
   const floor = partList(mode, 'floor');
-  checkComponents(tests[mode], table);
+  checkComponents(tests[mode], table, mode);
   assert.deepEqual(new Set(table), new Set(Object.keys(insights[mode])));
   partCount += table.length;
   for (const part of table) {
@@ -60,7 +62,7 @@ for (const mode of modes) {
   pairFields(topics[mode], ['title', 'question', 'everyday', 'watch', 'distinction', 'rule', 'limit']);
   pairFields(papers[mode], ['short', 'label', 'title', 'finding', 'limits']);
   assert.equal(new URL(papers[mode].url).protocol, 'https:');
-  for (const issue of cases[tests[mode]]) {
+  for (const issue of mode === 'ce-lan' ? lanCases : cases[tests[mode]]) {
     assert(floor.includes(issue.pin) && table.includes(issue.pin), mode + ' / ' + issue.pin);
   }
 }
@@ -70,7 +72,7 @@ for (const model of Object.values(principles)) {
 }
 
 let branches = 0;
-for (const issues of Object.values(cases)) {
+for (const issues of [...Object.values(cases), lanCases]) {
   assert.equal(issues.length, 4);
   for (const issue of issues) {
     pairFields(issue, ['name', 'question', 'evidence']);
