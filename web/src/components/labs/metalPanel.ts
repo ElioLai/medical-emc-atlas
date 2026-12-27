@@ -3,7 +3,7 @@ import { atlas } from './surfaceAtlas';
 
 // The same finish is used on a whole sheet and on each panel of a tiled floor.
 // Seams, brush marks and flush fixings are visual cues only, never extra meshes.
-export function createMetalPanel() {
+export function createPanelTexture(fasteners = true) {
   const size = 192;
   const { map, ctx, rect, screw } = atlas(size, size);
   map.wrapS = map.wrapT = THREE.RepeatWrapping;
@@ -24,8 +24,14 @@ export function createMetalPanel() {
     ctx.lineWidth = 1;
     ctx.strokeRect(inset + 0.5, inset + 0.5, size - 2 * inset - 1, size - 2 * inset - 1);
   }
-  for (const x of [9, size - 9]) for (const y of [9, size - 9]) screw(x, y, 2.4);
+  if (fasteners) {
+    for (const x of [9, size - 9]) for (const y of [9, size - 9]) screw(x, y, 2.4);
+  }
+  return map;
+}
 
+export function createMetalPanel() {
+  const map = createPanelTexture();
   return (dimensions: [number, number, number], pitch?: number) => {
     const box = new THREE.BoxGeometry(...dimensions);
     const part = new THREE.Mesh(box, new THREE.MeshStandardMaterial({ map, metalness: 0.42, roughness: 0.46 }));

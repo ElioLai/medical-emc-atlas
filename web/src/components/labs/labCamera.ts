@@ -47,6 +47,7 @@ export function createLabCamera(
   function stop() { tween = undefined; }
   controls.addEventListener('start', stop);
   function onDown(e: PointerEvent) {
+    if (!controls.enabled) return;
     contacts.add(e.pointerId);
     tap = contacts.size === 1 && e.isPrimary && e.button === 0;
     down.set(e.clientX, e.clientY);

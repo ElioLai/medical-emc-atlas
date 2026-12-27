@@ -1,13 +1,14 @@
 {
   "name": "web",
   "private": true,
-  "version": "1.7.0",
+  "version": "1.8.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
     "start": "node server.mjs",
     "lint": "oxlint",
+    "test:hand": "node tests/hand.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

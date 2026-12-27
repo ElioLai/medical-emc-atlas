@@ -6,7 +6,7 @@ import { useLocale } from '../i18n/locale';
 export type Panel = 'test-directory' | 'lab-notes';
 
 interface PanelProps {
-  id: Panel;
+  id: Panel | 'hand-options' | 'hand-path';
   title: string;
   compact: boolean;
   topic?: string;
