@@ -1,6 +1,6 @@
 import { LanguageButton } from './LanguageButton';
 import { useLocale } from '../i18n/locale';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import {
   AlertTriangle,
   Box,
@@ -11,28 +11,43 @@ import {
   Search,
   X,
 } from 'lucide-react';
-import { STANDARD_MAP, searchTestItems } from '../data/registry';
-import type { TestItem } from '../types/emc';
+import { STANDARD_MAP, TEST_ITEMS, searchTestItems } from '../data/registry';
+import { useStudyChoice } from '../useStudyChoice';
 
 interface RulesMatrixProps {
-  initialItemId: string | null;
-  onClearInitialItem: () => void;
+  activeItemId: string | null;
+  onSelectItem: (id: string | null) => void;
   onJumpToLab: (labSceneId: string, labModeId?: string) => void;
 }
 
 type CategoryFilter = 'all' | 'emission' | 'immunity' | 'has-3d';
 type LearnTab = 'level1' | 'level2' | 'level3';
 
+function navigateTabs(event: KeyboardEvent<HTMLButtonElement>) {
+  const tabs = event.currentTarget.parentElement?.querySelectorAll('button');
+  if (!tabs) return;
+  const index = Array.from(tabs).indexOf(event.currentTarget);
+  const next = event.key === 'ArrowRight' ? (index + 1) % tabs.length
+    : event.key === 'ArrowLeft' ? (index + tabs.length - 1) % tabs.length
+    : event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : null;
+  if (next === null) return;
+  event.preventDefault();
+  tabs[next].focus();
+  tabs[next].click();
+}
+
 export function RulesMatrix({
-  initialItemId,
-  onClearInitialItem,
+  activeItemId,
+  onSelectItem,
   onJumpToLab,
 }: RulesMatrixProps) {
   const { tr, english } = useLocale();
   const [query, setQuery] = useState('');
-  const [filter, setFilter] = useState<CategoryFilter>('all');
-  const [activeItem, setActiveItem] = useState<TestItem | null>(null);
-  const [learnTab, setLearnTab] = useState<LearnTab>('level1');
+  const [filter, setFilter] = useStudyChoice<CategoryFilter>(
+    'filter', 'all', ['all', 'emission', 'immunity', 'has-3d']
+  );
+  const activeItem = TEST_ITEMS.find(item => item.id === activeItemId);
+  const [learnTab, setLearnTab] = useStudyChoice<LearnTab>('rule-tier', 'level1', ['level1', 'level2', 'level3']);
   const dialogRef = useRef<HTMLDialogElement | null>(null);
 
   const items = searchTestItems(query).filter((item) => {
@@ -41,17 +56,6 @@ export function RulesMatrix({
     if (filter === 'has-3d') return item.labSceneId !== null;
     return true;
   });
-
-  // Support external deep-link opening (e.g., jumping from 3D Lab or Atlas)
-  useEffect(() => {
-    if (!initialItemId) return;
-    const hit = searchTestItems('').find((x) => x.id === initialItemId);
-    if (hit) {
-      setActiveItem(hit);
-      setLearnTab('level1');
-    }
-    onClearInitialItem();
-  }, [initialItemId, onClearInitialItem]);
 
   // Native <dialog> showModal() lifecycle + light-dismiss fallback (Modern Web Guidance)
   useEffect(() => {
@@ -91,7 +95,7 @@ export function RulesMatrix({
     };
     const onClose = () => {
       dialog.returnValue = '';
-      setActiveItem(null);
+      onSelectItem(null);
     };
 
     dialog.addEventListener('pointerdown', onPointerDown);
@@ -102,7 +106,7 @@ export function RulesMatrix({
       dialog.removeEventListener('pointerup', onPointerUp);
       dialog.removeEventListener('close', onClose);
     };
-  }, []);
+  }, [onSelectItem]);
 
   const renderStatusBadge = (status: 'verified' | 'draft') =>
     status === 'verified' ? (
@@ -136,7 +140,7 @@ export function RulesMatrix({
             className="search-input"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={english ? 'Search tests or clauses · ESD, 17626.2' : '搜项目或条款 · ESD、17626.2、表3'}
+            placeholder={english ? 'Test or clause · ESD, 17626.2' : '项目或条款 · ESD、17626.2'}
             aria-label={tr("搜索医疗 EMC 测试项目与标准条款")}
           />
         </div>
@@ -208,7 +212,7 @@ export function RulesMatrix({
                   const baseStd = STANDARD_MAP.get(item.baseStandardId);
                   const showDetails = () => {
                     setLearnTab('level1');
-                    setActiveItem(item);
+                    onSelectItem(item.id);
                   };
                   return (
                     <tr key={item.id}>
@@ -310,9 +314,6 @@ export function RulesMatrix({
                 <h1 id="detail-dialog-title">
                   {!english && activeItem.nameZh + ' · '}{activeItem.nameEn}
                 </h1>
-                <p style={{ margin: '0.35rem 0 0', fontSize: '0.86rem', color: 'var(--ink-secondary)' }}>
-                  {tr(activeItem.oneLiner)}
-                </p>
               </div>
               <form method="dialog">
                 <LanguageButton />
@@ -328,6 +329,7 @@ export function RulesMatrix({
             </div>
 
             <div className="dialog-body">
+              <p className="detail-description">{tr(activeItem.oneLiner)}</p>
               {/* Dual-Track Parameter Comparison */}
               <div className="detail-section">
                 <h2>{tr("跨标准试验电平与原文出处")}</h2>
@@ -391,6 +393,9 @@ export function RulesMatrix({
                       role="tab"
                       className="tab-btn"
                       aria-selected={learnTab === key}
+                      aria-controls="learn-panel"
+                      tabIndex={learnTab === key ? 0 : -1}
+                      onKeyDown={navigateTabs}
                       onClick={() => setLearnTab(key)}
                     >
                       {label}
@@ -398,7 +403,9 @@ export function RulesMatrix({
                   ))}
                 </div>
                 <div
+                  id="learn-panel"
                   role="tabpanel"
+                  tabIndex={0}
                   aria-labelledby={`learn-tab-${learnTab}`}
                   className="tier-callout"
                 >
@@ -437,7 +444,6 @@ export function RulesMatrix({
                     onClick={() => {
                       const targetLab = activeItem.labSceneId!;
                       const targetMode = activeItem.labModeId;
-                      setActiveItem(null);
                       onJumpToLab(targetLab, targetMode);
                     }}
                   >

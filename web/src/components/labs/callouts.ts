@@ -9,6 +9,8 @@ interface Tag {
   leader: HTMLSpanElement;
   x: number;
   y: number;
+  ax: number;
+  ay: number;
   w: number;
   h: number;
 }
@@ -22,7 +24,16 @@ export function isShown(node: THREE.Object3D) {
 // never its world anchor, the measured line or either endpoint.
 export function createCallouts(scene: THREE.Scene, host: HTMLElement) {
   const tags: Tag[] = [];
+  // Project only the four existing floor corners for a soft contact shadow.
+  // Keep it separate from the animated canvas so the browser can reuse it.
+  const corners: THREE.Vector3[] = [];
   scene.traverse((node) => {
+    if (node.userData.ground) {
+      const { min, max } = new THREE.Box3().setFromObject(node);
+      for (const [x, z] of [[min.x, min.z], [max.x, min.z], [max.x, max.z], [min.x, max.z]]) {
+        corners.push(new THREE.Vector3(x, min.y, z));
+      }
+    }
     const data = node.userData.callout;
     if (!data) return;
     const text = document.createElement('span');
@@ -36,8 +47,12 @@ export function createCallouts(scene: THREE.Scene, host: HTMLElement) {
     leader.hidden = true;
     text.style.visibility = 'hidden';
     host.append(leader, text);
-    tags.push({ last: new THREE.Matrix4(), shown: false, node, text, leader, midpoint: data.midpoint, x: 0, y: 0, w: 0, h: 0 });
+    tags.push({ last: new THREE.Matrix4(), shown: false, node, text, leader, midpoint: data.midpoint,
+      x: 0, y: 0, ax: 0, ay: 0, w: 0, h: 0 });
   });
+  const shadow = document.createElement('div');
+  shadow.className = 'lab-shadow';
+  host.prepend(shadow);
   const point = new THREE.Vector3();
   const placed: Tag[] = [];
   const clamp = THREE.MathUtils.clamp;
@@ -48,6 +63,7 @@ export function createCallouts(scene: THREE.Scene, host: HTMLElement) {
 
   function resize(w: number, h: number) {
     dirty = true;
+    lastView.identity();
     width = w;
     height = h;
     for (const tag of tags) {
@@ -66,10 +82,19 @@ export function createCallouts(scene: THREE.Scene, host: HTMLElement) {
         dirty = true;
       }
     }
-    if (!dirty && camera.matrixWorld.equals(lastView)) return;
-    lastView.copy(camera.matrixWorld);
+    const moved = !camera.matrixWorld.equals(lastView);
+    if (!dirty && !moved) return;
+    if (moved) {
+      const polygon = corners.map(corner => {
+        point.copy(corner).project(camera);
+        return Math.abs(point.z) < 1 ? (point.x + 1) * 50 + '% ' + (1 - point.y) * 50 + '%' : '';
+      });
+      shadow.style.setProperty('--footprint', polygon.every(Boolean) ? 'polygon(' + polygon.join(',') + ')' : '');
+      lastView.copy(camera.matrixWorld);
+    }
     dirty = false;
     placed.length = 0;
+    let crowded = false;
     for (const tag of tags) {
       const { node, text, leader, midpoint, w, h } = tag;
       point.setFromMatrixPosition(node.matrixWorld).project(camera);
@@ -98,7 +123,23 @@ export function createCallouts(scene: THREE.Scene, host: HTMLElement) {
       }
       tag.x = x;
       tag.y = y;
+      tag.ax = ax;
+      tag.ay = ay;
+      if (cost === Infinity) crowded = true;
       placed.push(tag);
+    }
+    // In a short viewport, greedy placement can leave several gaps that are all
+    // too small for the last caption. Pack the visible rows in anchor order.
+    if (crowded) {
+      const room = height - placed.reduce((sum, tag) => sum + tag.h, 0);
+      const gap = clamp(Math.floor(room / (placed.length + 1)), 0, 5);
+      let top = Math.round((room - gap * (placed.length - 1)) / 2);
+      for (const tag of placed.sort((a, b) => a.ay - b.ay)) {
+        tag.y = top;
+        top += tag.h + gap;
+      }
+    }
+    for (const { text, leader, x, y, w, h, ax, ay } of placed) {
       text.style.visibility = 'visible';
       text.style.transform = 'translate(' + x + 'px,' + y + 'px)';
       const dx = clamp(ax, x + 5, x + w - 5) - ax;

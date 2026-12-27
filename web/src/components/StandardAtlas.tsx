@@ -1,6 +1,6 @@
 import { useLocale } from '../i18n/locale';
-import { useState } from 'react';
-import { ArrowRight, CheckCircle2, Clock, Layers } from 'lucide-react';
+import { useStudyChoice } from '../useStudyChoice';
+import { ArrowLeft, ArrowRight, CheckCircle2, Clock, Layers } from 'lucide-react';
 import { LAYERS, RELATIONS, STANDARDS, STANDARD_MAP, TEST_ITEMS } from '../data/registry';
 
 interface StandardAtlasProps {
@@ -9,8 +9,27 @@ interface StandardAtlasProps {
 
 export function StandardAtlas({ onOpenTestItem }: StandardAtlasProps) {
   const { tr, english } = useLocale();
-  const [selectedId, setSelectedId] = useState<string>('yy9706-102-2021');
+  const [selectedId, setSelectedId] = useStudyChoice('standard', 'yy9706-102-2021', STANDARDS.map(s => s.id));
   const selectedStd = STANDARD_MAP.get(selectedId) ?? STANDARDS[0];
+
+  const openStandard = (id: string) => {
+    setSelectedId(id);
+    requestAnimationFrame(() => {
+      const detail = document.getElementById('standard-detail');
+      if (!detail) return;
+      detail.scrollTop = 0;
+      if (window.matchMedia('(max-width: 960px)').matches) {
+        detail.focus({ preventScroll: true });
+        detail.scrollIntoView({ block: 'start' });
+      }
+    });
+  };
+
+  const backToList = () => {
+    const node = document.querySelector<HTMLButtonElement>('.std-node[aria-pressed=true]');
+    node?.focus({ preventScroll: true });
+    node?.scrollIntoView({ block: 'center' });
+  };
 
   const relatedEdges = RELATIONS.filter(
     (r) => r.from === selectedStd.id || r.to === selectedStd.id
@@ -67,16 +86,7 @@ export function StandardAtlas({ onOpenTestItem }: StandardAtlasProps) {
                           isRelated ? 'related' : ''
                         }`}
                         aria-pressed={isSelected}
-                        onClick={() => {
-                          setSelectedId(std.id);
-                          if (window.matchMedia('(max-width: 960px)').matches) {
-                            requestAnimationFrame(() => {
-                              const detail = document.getElementById('standard-detail');
-                              detail?.focus({ preventScroll: true });
-                              detail?.scrollIntoView({ block: 'start' });
-                            });
-                          }
-                        }}
+                        onClick={() => openStandard(std.id)}
                       >
                         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}>
                           <span className="std-node-code">{std.code}</span>
@@ -102,6 +112,9 @@ export function StandardAtlas({ onOpenTestItem }: StandardAtlasProps) {
 
         {/* Right: Selected Standard Detail Inspector */}
         <aside id="standard-detail" tabIndex={-1} className="lab-inspector" aria-label={tr("标准详情与关联引用")}>
+          <button className="icon-btn primary standard-back" type="button" onClick={backToList}>
+            <ArrowLeft size={16} aria-hidden="true" />{tr('返回标准列表')}
+          </button>
           <div>
             <div className="inspector-head">
               <span className="badge badge-neutral">{tr(selectedStd.statusLabel)}</span>
@@ -171,7 +184,7 @@ export function StandardAtlas({ onOpenTestItem }: StandardAtlasProps) {
                       type="button"
                       className="dimension-row"
                       style={{ textAlign: 'left', width: '100%' }}
-                      onClick={() => setSelectedId(otherId)}
+                      onClick={() => openStandard(otherId)}
                     >
                       <strong style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                         <span className="mono">{other?.code}</span>

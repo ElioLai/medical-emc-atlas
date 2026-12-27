@@ -18,7 +18,10 @@ export function createLabCamera(
   controls.zoomSpeed = 0.82;
   controls.zoomToCursor = true;
   controls.minDistance = 0.35;
-  controls.maxDistance = lab === 'chamber-3m' ? 14 : 8;
+  const chamber = lab === 'chamber-3m';
+  const conducted = lab === 'conducted-immunity-bench';
+  let portrait = false;
+  controls.maxDistance = chamber ? 26 : 11;
   controls.maxPolarAngle = Math.PI / 2 - 0.035;
   const home = controller.cameraDefaultPos.clone();
   const target = controller.cameraDefaultTarget.clone();
@@ -86,32 +89,24 @@ export function createLabCamera(
   canvas.addEventListener('pointercancel', onEnd);
 
   function resize() {
-    const span = lab === 'conducted-immunity-bench' ? 1.36 : lab === 'ce-power-bench' ? 1.28 :
-      lab === 'chamber-3m' ? 1.12 : 1.08;
-    camera.zoom = Math.min(1, camera.aspect / span);
+    // Longer lenses fit the base plate and keep the front corners in proportion.
+    const span = portrait ? 1.28 : chamber ? 1.57 : conducted ? 1.76 : 1.41;
+    const lens = portrait ? 1.1 : chamber ? 2.16 : 1.45;
+    camera.zoom = lens * Math.min(1, camera.aspect / span);
     camera.updateProjectionMatrix();
   }
   function reset(state: LabRuntimeState) {
     stop();
     home.copy(controller.cameraDefaultPos);
     target.copy(controller.cameraDefaultTarget);
-    const floor = state.eutMount === 'floor';
-    if (lab === 'chamber-3m' && state.modeId !== 're') {
-      if (state.modeId === 'prox') {
-        home.set(1.1, 2.65, 3.55);
-        target.set(-1, 1.02, 0);
-      } else {
-        home.set(2.65, 3.2, 5.4);
-        target.set(0, 1.15, 0);
-      }
-    } else if (lab === 'esd-bench' && floor) {
-      target.y = 0.68;
-    } else if (lab === 'conducted-immunity-bench' && floor) {
-      target.y = 0.58;
-    } else if (lab === 'magnetic-lab' && state.modeId === 'prox-mag' && !floor) {
-      home.set(0.68, 1.38, 1.45);
-      target.set(0, 0.93, 0.04);
+    // Choose a steeper view on portrait phones at launch or reset, never mid-orbit.
+    portrait = chamber && camera.aspect < 1.23 && canvas.clientWidth <= 760;
+    if (portrait) {
+      home.set(4.2, 7.5, 9.8);
+      target.set(-0.3, 1.3, 0);
     }
+    resize();
+    if (conducted && state.eutMount === 'floor') target.y = 0.38;
     controls.position0.copy(home);
     controls.target0.copy(target);
     controls.zoom0 = camera.zoom;

@@ -1,12 +1,16 @@
 import { LanguageContext, initialLanguage, rememberLanguage, useLocale } from './i18n/locale';
 import { LanguageButton } from './components/LanguageButton';
 import { useCallback, useLayoutEffect, useState } from 'react';
-import { Activity, Box, ClipboardCheck, Layers, Table2 } from 'lucide-react';
+import { Box, ClipboardCheck, Info, Layers, Table2 } from 'lucide-react';
+import { version } from '../package.json';
+import brand from './brand.png';
+import { AppAccess } from './pwa/AppAccess';
+import { useStudyChoice } from './useStudyChoice';
 import { LabViewer } from './components/LabViewer';
 import { RulesMatrix } from './components/RulesMatrix';
 import { StandardAtlas } from './components/StandardAtlas';
 import { DataAuditPanel } from './components/DataAuditPanel';
-import { DATA_UPDATED_AT } from './data/registry';
+import { DATA_UPDATED_AT, LAB_SCENES, TEST_ITEMS } from './data/registry';
 
 type PageId = 'lab' | 'matrix' | 'atlas' | 'audit';
 
@@ -27,52 +31,45 @@ export default function App() {
 
 function Atlas() {
   const { tr } = useLocale();
-  const [page, setPage] = useState<PageId>('lab');
-  const [activeSceneId, setActiveSceneId] = useState<string>('chamber-3m');
-  const [activeModeId, setActiveModeId] = useState<string | null>(null);
-  const [pendingTestItemId, setPendingTestItemId] = useState<string | null>(null);
+  const [page, setPage] = useStudyChoice<PageId>('page', 'lab', ['lab', 'matrix', 'atlas', 'audit']);
+  const [activeSceneId, setActiveSceneId] = useStudyChoice('scene', LAB_SCENES[0].id, LAB_SCENES.map(s => s.id));
+  const [activeModeId, setActiveModeId] = useStudyChoice<string | null>(
+    'mode', null, LAB_SCENES.flatMap(s => s.modes.map(m => m.id))
+  );
+  const [testItemId, setTestItemId] = useStudyChoice<string | null>('rule', null, TEST_ITEMS.map(t => t.id));
 
   const handleOpenTestItem = useCallback((testId: string) => {
-    setPendingTestItemId(testId);
+    setTestItemId(testId);
     setPage('matrix');
-  }, []);
-
-  const handleClearPendingItem = useCallback(() => {
-    setPendingTestItemId(null);
-  }, []);
+  }, [setPage, setTestItemId]);
 
   const handleJumpToLab = useCallback((labSceneId: string, labModeId?: string) => {
+    setTestItemId(null);
     setActiveSceneId(labSceneId);
     setActiveModeId(labModeId ?? null);
     setPage('lab');
-  }, []);
+  }, [setActiveSceneId, setActiveModeId, setPage, setTestItemId]);
 
   useLayoutEffect(() => { window.scrollTo(0, 0); }, [page]);
 
-  const navItems: { id: PageId; label: string; icon: typeof Box }[] = [
-    { id: 'lab', label: tr('3D 互动实验室'), icon: Box },
-    { id: 'matrix', label: tr('规则与对照'), icon: Table2 },
-    { id: 'atlas', label: tr('标准全景'), icon: Layers },
-    { id: 'audit', label: tr('核对与架构'), icon: ClipboardCheck },
+  const navItems: { id: PageId; label: string; short: string; icon: typeof Box }[] = [
+    { id: 'lab', label: tr('3D 实验室'), short: tr('实验室'), icon: Box },
+    { id: 'matrix', label: tr('规则对照'), short: tr('查表'), icon: Table2 },
+    { id: 'atlas', label: tr('标准全景'), short: tr('标准'), icon: Layers },
+    { id: 'audit', label: tr('核对状态'), short: tr('核对'), icon: ClipboardCheck },
   ];
 
   return (
-    <div className="app-shell">
+    <div className="app-shell" data-page={page}>
       <header className="app-header">
         <div className="header-inner">
-          <div className="brand">
-            <div className="brand-mark" aria-hidden="true">
-              <Activity size={19} strokeWidth={2.3} />
-            </div>
-            <div className="brand-text">
-              <span className="brand-title">{tr("医疗 EMC 跨标准学习图谱")}</span>
-              <span className="brand-sub">YY 9706.102—2021 · IEC 60601-1-2 Ed 4.1</span>
-            </div>
+          <div className="brand" title={tr('医疗 EMC 跨标准学习图谱')}>
+            <img className="brand-mark" src={brand} alt="" width="44" height="44" />
+            <span className="brand-title">EMC Atlas</span>
           </div>
 
-          <LanguageButton />
           <nav className="main-nav" aria-label={tr("主导航")}>
-            {navItems.map(({ id, label, icon: Icon }) => (
+            {navItems.map(({ id, label, short, icon: Icon }) => (
               <button
                 key={id}
                 type="button"
@@ -81,37 +78,41 @@ function Atlas() {
                 aria-current={page === id ? 'page' : undefined}
                 onClick={() => page === id ? window.scrollTo(0, 0) : setPage(id)}
               >
-                <Icon size={16} aria-hidden="true" />
-                {label}
+                <Icon size={18} aria-hidden="true" />
+                <span className="nav-full">{label}</span>
+                <span className="nav-short">{short}</span>
               </button>
             ))}
           </nav>
+          <div className="header-actions">
+            <LanguageButton />
+            {import.meta.env.PROD && import.meta.env.ATLAS_PWA && <AppAccess />}
+          </div>
         </div>
       </header>
 
       <main className="app-main">
-        <div className="disclaimer-strip" role="note">
-          <span>
-            <strong>{tr("溯源声明：")}</strong>{tr("本平台聚焦现行核心医疗 EMC 标准，所有数值均标注条款出处与核对状态，仅供学习与合规预研参考，正式申报请以现行有效标准原文为准。")}
-          </span>
-        </div>
-
         {page === 'lab' && (
           <LabViewer
             activeSceneId={activeSceneId}
             activeModeId={activeModeId}
-            onSelectScene={(sid, mid) => {
-              setActiveModeId(mid ?? null);
-              setActiveSceneId(sid);
-            }}
+            onSelectScene={handleJumpToLab}
             onOpenTestItem={handleOpenTestItem}
           />
         )}
 
+        <div className="disclaimer-strip" role="note">
+          <Info size={15} aria-hidden="true" />
+          <span>
+            {page === 'lab' && <span className="standards-scope">YY 9706.102—2021 · IEC 60601-1-2 Ed 4.1</span>}
+            <strong>{tr("溯源声明：")}</strong>{tr("本平台聚焦现行核心医疗 EMC 标准，所有数值均标注条款出处与核对状态，仅供学习与合规预研参考，正式申报请以现行有效标准原文为准。")}
+          </span>
+        </div>
+
         {page === 'matrix' && (
           <RulesMatrix
-            initialItemId={pendingTestItemId}
-            onClearInitialItem={handleClearPendingItem}
+            activeItemId={testItemId}
+            onSelectItem={setTestItemId}
             onJumpToLab={handleJumpToLab}
           />
         )}
@@ -125,7 +126,7 @@ function Atlas() {
         <div className="footer-inner">
           <span>{tr("Medical EMC Atlas · Private-First 医疗器械 EMC 跨标准解析与 3D 教学平台")}</span>
           <span className="mono" style={{ fontSize: '0.76rem', color: 'var(--ink-muted)' }}>
-            {tr("v1.5 · 5 大 3D 实验室覆盖全 13 项 · 更新于")} {DATA_UPDATED_AT}
+            v{version} · {tr("5 大 3D 实验室覆盖全 13 项 · 数据更新于")} {DATA_UPDATED_AT}
           </span>
           <span>{tr("数据驱动架构 · 严禁提交原版标准 PDF")}</span>
         </div>

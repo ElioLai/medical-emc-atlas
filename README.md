@@ -1,10 +1,31 @@
-# Medical EMC Atlas — 医疗 EMC 跨标准解析与 3D 互动学习平台（v1）
+# Medical EMC Atlas — 医疗 EMC 跨标准解析与 3D 互动学习平台（v1.7）
 
 **[English · Fork, run and translate](README.en.md)** · 点击页首 **English / 中文** 即可切换语言。离线单文件也包含两种语言。
 
 聚焦现行核心医疗 EMC 标准体系（**`YY 9706.102—2021`** + **`IEC 60601-1-2 Ed 4.1`** + 配套现行基础/环境标准），通过**跨标准全景图、结构化规则与例外对照、Three.js 3D 互动实验室分层教学**帮助工程师与学习者快速掌握医疗器械 EMC 合规知识。
 
 > **安全与版权原则**：本仓库为 Private-First 架构，**严禁提交任何原版标准 PDF 或整本扫描全文 Markdown**（`.gitignore` 已默认拦截 `*.pdf` 与 `parsed_raw/`）。原件 PDF 与一次性转档 Markdown 仅保存在私有 Google Drive。
+
+## 浏览实验室和查表
+
+- 进入实验室时先看动画。点左上「测试目录」切换测试，点右下「组件解说」查看当前组件的作用、核对状态、条款和实时演示参数。桌面端可以同时打开两栏，再点相同按钮或按 `Esc` 收起。
+- 拖动旋转，双指或滚轮缩放。点场景中的设备或底部组件名称切换组件，点解说标题旁的聚焦图标查看细节。播放栏可以暂停、调速、缩放和重置视角。点右上双箭头放大场景，再点一次或按 `Esc` 返回。
+- 用底部的 L1、L2、L3 切换入门、布置与原理。解说中的「场与路径」可控制演示叠加层。手机上点「目录」或「解说」打开底部面板，背景动画会暂时停住，收起后按原状态继续。横屏时操作栏移到右侧。
+- 在规则详情中，可用方向键切换 L1–L3，按 `Home` 或 `End` 跳到首尾。手机上的标准详情可直接返回当前选中的标准卡片。
+
+## 安装与离线使用
+
+用浏览器打开[医疗 EMC 图谱](https://eliolai.github.io/medical-emc-atlas/)，点击页首「安装」。支持直接安装的浏览器会显示「安装应用」，也可以使用浏览器菜单。
+
+- Android、Windows 和其他桌面设备可在 Chrome 或 Edge 中找「安装应用」或「添加到主屏幕」。
+- iPhone 和 iPad 在 Safari 中点「分享」→「添加到主屏幕」。如果出现「作为网页 App 打开」，请开启。
+- Mac 在 Safari 中点「分享」→「添加到程序坞」。
+
+首次安装后，**联网从桌面图标打开一次**，在页首「应用」中确认「离线可用」。查表、标准全景和五个 3D 实验室都包含中英文。3D 画面需要 WebGL，不支持时仍能查看解说。浏览器回收存储或清除站点数据后需重新联网缓存。
+
+应用启动、恢复联网或长时间离开后返回时会检查更新，也可手动检查。看到「更新」后，可在演示结束时选择「刷新使用新版」，也可以关闭所有窗口后再打开。离线时请留意面板中的数据更新日期。
+
+在允许本地存储时，当前浏览器或应用会记住页面、实验模式、样品形态、选中组件、解说层级、规则筛选和标准卡片。搜索词、侧栏开合和场景放大状态不会保存。学习位置不跨设备同步。
 
 ## 架构设计（易维护、易升级）
 
@@ -13,7 +34,7 @@ medical-emc-atlas/
 ├── data/                      # 单一数据源（前端直接消费，零重复拷贝）
 │   ├── standards.json         # 标准台账（四档状态、采标关系、Drive 引用）
 │   ├── relations.json         # 跨标准层级与引用关系图谱
-│   ├── test-items.json        # 12 项核心 EMC 规则、适用条件、例外边界、L1–L3 分层教学
+│   ├── test-items.json        # 13 项核心 EMC 规则、适用条件、例外边界、L1–L3 分层教学
 │   └── labs/                  # 3D 实验室数据驱动配置（组件解说、尺寸标尺、条款出处）
 │       ├── chamber-3m.json    # 3m 半电波暗室（RE / RS）
 │       └── esd-bench.json     # ESD 静电放电测试台（GB/T 17626.2—2018 图 4）
@@ -36,9 +57,23 @@ medical-emc-atlas/
 # 1. 校验数据一致性与条款溯源
 node scripts/validate_data.mjs
 
-# 2. 启动前端开发服务
-cd web && npm install && npm run dev
+node scripts/validate_en.mjs
 
-# 3. 构建静态产物（含单文件离线模式）
-cd web && npm run build
+# 2. 在仓库根目录安装依赖，启动前端开发服务
+npm --prefix web ci
+npm --prefix web run dev
 ```
+
+生产构建自动生成安装清单、图标和版本化离线缓存。开发服务不注册 Service Worker。默认部署在站点根目录，子目录部署需在构建前设置 `BASE_PATH`，例如 `/medical-emc-atlas/`。用 HTTPS 或 localhost 测试安装与离线功能。
+
+使用 PowerShell 7 分别构建 PWA 和可直接打开的单文件，并校验两份产物。
+
+```powershell
+npm --prefix web run build
+$env:SINGLE_FILE = 'true'
+npm --prefix web run build
+Remove-Item Env:SINGLE_FILE
+node scripts/validate_pwa.mjs
+```
+
+PWA 发布整个 `web/dist/`。单文件只需复制 `web/dist-single/index.html`，它不注册 Service Worker，也不会自动更新。
