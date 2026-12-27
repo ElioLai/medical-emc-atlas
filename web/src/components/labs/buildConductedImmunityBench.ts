@@ -1,3 +1,4 @@
+import { finishBox } from './finishes';
 import * as THREE from 'three';
 import {
   applyComponentHighlight,
@@ -64,6 +65,7 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
     new THREE.BoxGeometry(0.42, 0.28, 0.26),
     new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 })
   );
+  finishBox(ttBody, 'display');
   ttBody.position.y = 0.24;
   tabletopUnit.add(ttBody);
   const ttScreen = new THREE.Mesh(
@@ -86,12 +88,14 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
     new THREE.BoxGeometry(0.52, 0.88, 0.42),
     new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.38 })
   );
+  finishBox(flBody, 'cabinet');
   flBody.position.y = 0.54;
   floorUnit.add(flBody);
   const flHead = new THREE.Mesh(
     new THREE.BoxGeometry(0.44, 0.28, 0.24),
     new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.34 })
   );
+  finishBox(flHead, 'display');
   flHead.position.y = 1.12;
   floorUnit.add(flHead);
   const flScreen = new THREE.Mesh(
@@ -142,6 +146,7 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
     new THREE.BoxGeometry(0.22, 0.06, 0.015),
     new THREE.MeshStandardMaterial({ color: 0x0284c7 })
   );
+  finishBox(cdnBadge, 'panel');
   cdnBadge.position.set(0, 0.1, 0.132);
   cdnGroup.add(cdnBadge);
   cdnGroup.position.set(-0.25, 0, 0);
@@ -187,6 +192,7 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
     new THREE.BoxGeometry(0.92, 0.09, 0.14),
     new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.72, roughness: 0.28 })
   );
+  finishBox(clampTrough, 'clamp');
   clampTrough.position.set(-0.32, 0.1, 0.56);
   clampGroup.add(clampTrough);
 

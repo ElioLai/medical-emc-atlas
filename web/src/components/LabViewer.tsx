@@ -75,20 +75,35 @@ export function LabViewer({
   const highlightFnRef = useRef<((id: string | null) => void) | null>(null);
   const resetCamFnRef = useRef<(() => void) | null>(null);
 
-  // Sync defaults when switching between 3D scenes (or honouring deep-link initialModeId)
+  // Clearing a consumed deep link must not reset the selected mode.
+  const previousConfig = useRef(config);
   useEffect(() => {
+    if (previousConfig.current !== config) {
+      previousConfig.current = config;
+      setModeId(config.modes[0].id);
+      setSelectedCompId(config.components[0].id);
+    }
     if (initialModeId && config.modes.some((m) => m.id === initialModeId)) {
       setModeId(initialModeId);
       onClearInitialMode();
-    } else {
-      setModeId(config.modes[0].id);
     }
-    setSelectedCompId(config.components[0].id);
   }, [config, initialModeId, onClearInitialMode]);
 
   useEffect(() => {
     highlightFnRef.current?.(selectedCompId);
   }, [selectedCompId]);
+
+  const stageRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    stageRef.current?.querySelectorAll<HTMLElement>('.active').forEach((button) => {
+      const strip = button.parentElement;
+      if (!strip || strip.scrollWidth <= strip.clientWidth) return;
+      const offset = button.getBoundingClientRect().left - strip.getBoundingClientRect().left;
+      if (offset < 0 || offset + button.offsetWidth > strip.clientWidth) {
+        strip.scrollLeft += offset - (strip.clientWidth - button.offsetWidth) / 2;
+      }
+    });
+  }, [config, modeId, selectedCompId]);
 
   // Mount & animate Three.js scene
   useEffect(() => {
@@ -112,7 +127,7 @@ export function LabViewer({
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(width, height);
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.06;
 
@@ -123,6 +138,21 @@ export function LabViewer({
     const camera = new THREE.PerspectiveCamera(42, width / height, 0.05, 80);
 
     const controller = builder(scene);
+    const rim = new THREE.DirectionalLight(0xd4eeff, 0.68);
+    rim.position.set(-3, 4, -4);
+    scene.add(rim);
+    scene.traverse((node) => {
+      if (node instanceof THREE.DirectionalLight && node.castShadow) {
+        node.shadow.radius = 2.5;
+        node.shadow.normalBias = 0.008;
+      }
+    });
+    // Preserve horizontal framing on portrait screens without moving lab objects.
+    const fitCamera = () => {
+      camera.zoom = Math.min(1, Math.max(0.53, camera.aspect / 1.32));
+      camera.updateProjectionMatrix();
+    };
+    fitCamera();
     camera.position.copy(controller.cameraDefaultPos);
 
     const controls = new OrbitControls(camera, renderer.domElement);
@@ -159,7 +189,11 @@ export function LabViewer({
       pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
       raycaster.setFromCamera(pointer, camera);
-      const hits = raycaster.intersectObjects(scene.children, true);
+      const targets: THREE.Object3D[] = [];
+      scene.traverseVisible((node) => {
+        if (node instanceof THREE.Mesh && resolveComponentId(node)) targets.push(node);
+      });
+      const hits = raycaster.intersectObjects(targets, false);
       for (const hit of hits) {
         const compId = resolveComponentId(hit.object);
         if (compId) {
@@ -178,19 +212,20 @@ export function LabViewer({
       const h = container.clientHeight;
       if (w > 0 && h > 0) {
         camera.aspect = w / h;
-        camera.updateProjectionMatrix();
+        fitCamera();
         renderer.setSize(w, h);
       }
     });
     resizeObs.observe(container);
 
     let rafId = 0;
-    let lastTime = performance.now();
+    let lastTime: number | undefined;
     let hudAccum = 0;
 
     const tick = (now: number) => {
       rafId = requestAnimationFrame(tick);
-      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      // RAF timestamps can precede performance.now() during a scene switch.
+      const dt = lastTime === undefined ? 0 : Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
 
       const latestTelemetry = controller.update(dt, stateRef.current);
@@ -211,6 +246,19 @@ export function LabViewer({
       renderer.domElement.removeEventListener('pointerdown', onPointerDown);
       renderer.domElement.removeEventListener('pointerup', onPointerUp);
       controls.dispose();
+      const maps = new Set<THREE.Texture>();
+      scene.traverse((node) => {
+        if (node instanceof THREE.Mesh || node instanceof THREE.Sprite || node instanceof THREE.Line) {
+          if (node instanceof THREE.InstancedMesh) node.dispose();
+          if (!(node instanceof THREE.Sprite)) node.geometry.dispose();
+          for (const material of [node.material].flat()) {
+            if (material.map) maps.add(material.map);
+            material.dispose();
+          }
+        }
+        if (node instanceof THREE.DirectionalLight) node.shadow.dispose();
+      });
+      maps.forEach((map) => map.dispose());
       controller.dispose();
       renderer.dispose();
       highlightFnRef.current = null;
@@ -242,14 +290,17 @@ export function LabViewer({
   ];
 
   return (
-    <section aria-labelledby="lab-heading">
+    <section ref={stageRef} aria-labelledby="lab-heading">
       <div className="section-header">
         <div>
           <h1 id="lab-heading">3D 互动 EMC 实验室（全 13 项覆盖）</h1>
-          <p className="section-desc">
-            完整涵盖辐射低频/1–6 GHz 喇叭高频、辐射抗扰度、无线近场、静电放电、传导发射/谐波闪烁、脉冲群/浪涌/传导抗扰/电压暂降及工频/近场磁场。支持一键切换{' '}
-            <strong>台式 ↔ 落地式</strong> 布置与 <strong>L1 → L2 → L3</strong> 分层教学。
-          </p>
+          <details className="lab-intro">
+            <summary>实验室导览</summary>
+            <p className="section-desc">
+              完整涵盖辐射低频/1–6 GHz 喇叭高频、辐射抗扰度、无线近场、静电放电、传导发射/谐波闪烁、脉冲群/浪涌/传导抗扰/电压暂降及工频/近场磁场。支持一键切换{' '}
+              <strong>台式 ↔ 落地式</strong> 布置与 <strong>L1 → L2 → L3</strong> 分层教学。
+            </p>
+          </details>
         </div>
       </div>
 
@@ -262,6 +313,7 @@ export function LabViewer({
             <button
               key={`${item.sceneId}-${item.modeId}`}
               type="button"
+              aria-pressed={isActive}
               className={`quick-test-pill ${isActive ? 'active' : ''}`}
               onClick={() => {
                 if (config.id === item.sceneId) {
@@ -285,6 +337,7 @@ export function LabViewer({
               key={sceneItem.id}
               type="button"
               id={`lab-scene-${sceneItem.id}`}
+              aria-pressed={sceneItem.id === config.id}
               className={`pill-btn ${sceneItem.id === config.id ? 'active' : ''}`}
               onClick={() => onSelectScene(sceneItem.id)}
             >
@@ -300,6 +353,7 @@ export function LabViewer({
             <button
               type="button"
               id="lab-mount-tabletop"
+              aria-pressed={eutMount === 'tabletop'}
               className={`tier-btn ${eutMount === 'tabletop' ? 'active' : ''}`}
               onClick={() => setEutMount('tabletop')}
               title="台式/桌面医疗设备布置"
@@ -310,6 +364,7 @@ export function LabViewer({
             <button
               type="button"
               id="lab-mount-floor"
+              aria-pressed={eutMount === 'floor'}
               className={`tier-btn ${eutMount === 'floor' ? 'active' : ''}`}
               onClick={() => setEutMount('floor')}
               title="落地式大型医疗机柜/推车布置"
@@ -325,6 +380,7 @@ export function LabViewer({
                 key={t}
                 type="button"
                 id={`lab-tier-${t}`}
+                aria-pressed={tier === t}
                 className={`tier-btn ${tier === t ? 'active' : ''}`}
                 onClick={() => setTier(t)}
               >
@@ -345,6 +401,7 @@ export function LabViewer({
                   key={m.id}
                   type="button"
                   id={`lab-mode-${m.id}`}
+                  aria-pressed={m.id === modeId}
                   className={`mode-chip ${m.id === modeId ? 'active' : ''}`}
                   onClick={() => setModeId(m.id)}
                 >
@@ -411,11 +468,10 @@ export function LabViewer({
                 {telemetry.secondaryLabel}：<strong>{telemetry.secondaryValue}</strong>
               </div>
             </div>
-
-            <div className="canvas-hud-bottom">
-              <div className="hud-pill">{TIER_META[tier].hint}</div>
-              <div className="hud-pill">拖拽旋转 · 滚轮缩放 · 点击设备查看解说</div>
-            </div>
+          </div>
+          <div className="canvas-hud-bottom">
+            <div className="hud-pill">{TIER_META[tier].hint}</div>
+            <div className="hud-pill">拖拽旋转 · 滚轮缩放 · 点击设备查看解说</div>
           </div>
 
           <div className="component-quick-strip" aria-label="点击切换场景组件解说">
@@ -423,6 +479,7 @@ export function LabViewer({
               <button
                 key={comp.id}
                 type="button"
+                aria-pressed={comp.id === activeComp.id}
                 className={`hotspot-chip ${comp.id === activeComp.id ? 'active' : ''}`}
                 onClick={() => setSelectedCompId(comp.id)}
               >
@@ -453,7 +510,7 @@ export function LabViewer({
                 )}
               </span>
             </div>
-            <h2 className="inspector-title">{activeComp.name}</h2>
+            <h2 key={activeComp.id} aria-live="polite" className="inspector-title">{activeComp.name}</h2>
             <div className="dimension-clause">{activeComp.clause}</div>
           </div>
 

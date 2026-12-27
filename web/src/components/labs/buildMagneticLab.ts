@@ -1,3 +1,4 @@
+import { finishBox } from './finishes';
 import * as THREE from 'three';
 import {
   applyComponentHighlight,
@@ -64,6 +65,7 @@ export const buildMagneticLab: LabSceneBuilder = (scene) => {
     new THREE.BoxGeometry(0.38, 0.26, 0.24),
     new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 })
   );
+  finishBox(ttBody, 'display');
   ttBody.position.y = 0.93;
   tabletopGroup.add(ttBody);
   const ttScreen = new THREE.Mesh(
@@ -87,12 +89,14 @@ export const buildMagneticLab: LabSceneBuilder = (scene) => {
     new THREE.BoxGeometry(0.48, 0.84, 0.4),
     new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.38 })
   );
+  finishBox(fCabinet, 'cabinet');
   fCabinet.position.y = 0.52;
   floorGroup.add(fCabinet);
   const fHead = new THREE.Mesh(
     new THREE.BoxGeometry(0.42, 0.26, 0.24),
     new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.34 })
   );
+  finishBox(fHead, 'display');
   fHead.position.y = 1.07;
   floorGroup.add(fHead);
   const fScreen = new THREE.Mesh(
@@ -127,6 +131,10 @@ export const buildMagneticLab: LabSceneBuilder = (scene) => {
   leftBar.position.x = -half;
   const rightBar = new THREE.Mesh(new THREE.BoxGeometry(barThick, sideLen, barThick), coilMat);
   rightBar.position.x = half;
+  for (const bar of [topBar, botBar, leftBar, rightBar]) {
+    bar.material = coilMat.clone();
+    finishBox(bar, 'winding');
+  }
   coilPivot.add(topBar, botBar, leftBar, rightBar);
 
   // Animated magnetic flux rings passing perpendicular through the coil (along local Z)

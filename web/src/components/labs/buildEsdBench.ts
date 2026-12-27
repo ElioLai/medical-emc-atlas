@@ -1,3 +1,4 @@
+import { finishBox } from './finishes';
 import * as THREE from 'three';
 import {
   applyComponentHighlight,
@@ -124,6 +125,7 @@ export const buildEsdBench: LabSceneBuilder = (scene) => {
     new THREE.BoxGeometry(0.36, 0.25, 0.22),
     new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35, metalness: 0.08 })
   );
+  finishBox(eutBody, 'display');
   eutBody.position.set(-0.18, 0.94, -0.02);
   eutBody.castShadow = true;
   eutGroup.add(eutBody);
@@ -236,10 +238,12 @@ export const buildEsdBench: LabSceneBuilder = (scene) => {
 
   // Barrel along -Z so gun points cleanly toward -Z by default
   const barrel = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.075, 0.24), gunBodyMat);
+  finishBox(barrel, 'barrel');
   barrel.position.set(0, 0, 0.12);
   gunGroup.add(barrel);
 
   const grip = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.14, 0.06), gunAccentMat);
+  finishBox(grip, 'grip');
   grip.position.set(0, -0.09, 0.17);
   grip.rotation.x = 0.24;
   gunGroup.add(grip);
@@ -365,6 +369,7 @@ export const buildEsdBench: LabSceneBuilder = (scene) => {
     new THREE.BoxGeometry(0.5, 0.88, 0.42),
     new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.38, metalness: 0.08 })
   );
+  finishBox(flCab, 'cabinet');
   flCab.position.set(-0.24, 0.54, -0.02);
   flCab.castShadow = true;
   floorEsdGroup.add(flCab);
@@ -373,6 +378,7 @@ export const buildEsdBench: LabSceneBuilder = (scene) => {
     new THREE.BoxGeometry(0.42, 0.26, 0.24),
     new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.34 })
   );
+  finishBox(flHead, 'display');
   flHead.position.set(-0.24, 1.11, -0.02);
   floorEsdGroup.add(flHead);
 

@@ -1,3 +1,4 @@
+import { finishBox, finishTaper } from './finishes';
 import * as THREE from 'three';
 import {
   applyComponentHighlight,
@@ -72,6 +73,7 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
     metalness: 0.05,
   });
 
+  finishTaper(coneMat);
   const backCols = 22;
   const rows = 12;
   const leftCols = 14;
@@ -195,6 +197,7 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
     metalness: 0.08,
   });
   const monitorBody = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.34, 0.24), housingMat);
+  finishBox(monitorBody, 'display', '+x');
   monitorBody.position.set(0, 0.19, 0);
   monitorBody.castShadow = true;
   eutGroup.add(monitorBody);
@@ -349,6 +352,7 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
     roughness: 0.24,
     side: THREE.DoubleSide,
   });
+  finishTaper(hornMat, true);
   const hornWaveguideMat = new THREE.MeshStandardMaterial({
     color: 0x334155,
     metalness: 0.65,
@@ -610,6 +614,7 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
     new THREE.BoxGeometry(0.56, 0.96, 0.48),
     new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.38, metalness: 0.08 })
   );
+  finishBox(floorRack, 'cabinet', '+x');
   floorRack.position.set(0, 0.58, 0);
   floorRack.castShadow = true;
   floorCabinetGroup.add(floorRack);
@@ -618,6 +623,7 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
     new THREE.BoxGeometry(0.44, 0.34, 0.26),
     new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.32 })
   );
+  finishBox(floorHead, 'display', '+x');
   floorHead.position.set(0, 1.23, 0);
   floorCabinetGroup.add(floorHead);
 

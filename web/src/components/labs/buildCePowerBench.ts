@@ -1,3 +1,4 @@
+import { finishBox } from './finishes';
 import * as THREE from 'three';
 import {
   applyComponentHighlight,
@@ -157,6 +158,7 @@ export const buildCePowerBench: LabSceneBuilder = (scene) => {
     new THREE.BoxGeometry(0.42, 0.28, 0.26),
     new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 })
   );
+  finishBox(eutBox, 'display');
   eutBox.position.y = 0.14;
   desktopEut.add(eutBox);
   const eutScreen = new THREE.Mesh(
@@ -182,6 +184,7 @@ export const buildCePowerBench: LabSceneBuilder = (scene) => {
     new THREE.BoxGeometry(0.54, 0.92, 0.44),
     new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.38, metalness: 0.08 })
   );
+  finishBox(cabBody, 'cabinet');
   cabBody.position.set(-0.65, 0.56, -0.2);
   floorEutGroup.add(cabBody);
 
@@ -189,6 +192,7 @@ export const buildCePowerBench: LabSceneBuilder = (scene) => {
     new THREE.BoxGeometry(0.46, 0.3, 0.24),
     new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.32 })
   );
+  finishBox(cabTop, 'display');
   cabTop.position.set(-0.65, 1.17, -0.2);
   floorEutGroup.add(cabTop);
 
@@ -216,6 +220,7 @@ export const buildCePowerBench: LabSceneBuilder = (scene) => {
     new THREE.BoxGeometry(0.32, 0.2, 0.02),
     new THREE.MeshStandardMaterial({ color: 0x0b6e7f, roughness: 0.4 })
   );
+  finishBox(lisnFront, 'panel');
   lisnFront.position.set(0.28, 0.12, -0.085);
   lisnGroup.add(lisnFront);
 

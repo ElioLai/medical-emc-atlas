@@ -64,7 +64,17 @@ export function StandardAtlas({ onOpenTestItem }: StandardAtlasProps) {
                         className={`std-node ${isSelected ? 'selected' : ''} ${
                           isRelated ? 'related' : ''
                         }`}
-                        onClick={() => setSelectedId(std.id)}
+                        aria-pressed={isSelected}
+                        onClick={() => {
+                          setSelectedId(std.id);
+                          if (window.matchMedia('(max-width: 960px)').matches) {
+                            requestAnimationFrame(() => {
+                              const detail = document.getElementById('standard-detail');
+                              detail?.focus({ preventScroll: true });
+                              detail?.scrollIntoView({ block: 'start' });
+                            });
+                          }
+                        }}
                       >
                         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}>
                           <span className="std-node-code">{std.code}</span>
@@ -89,7 +99,7 @@ export function StandardAtlas({ onOpenTestItem }: StandardAtlasProps) {
         </div>
 
         {/* Right: Selected Standard Detail Inspector */}
-        <aside className="lab-inspector" aria-label="标准详情与关联引用">
+        <aside id="standard-detail" tabIndex={-1} className="lab-inspector" aria-label="标准详情与关联引用">
           <div>
             <div className="inspector-head">
               <span className="badge badge-neutral">{selectedStd.statusLabel}</span>

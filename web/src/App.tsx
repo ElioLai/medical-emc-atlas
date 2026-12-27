@@ -62,7 +62,10 @@ export default function App() {
                 id={`nav-${id}`}
                 className="nav-btn"
                 aria-current={page === id ? 'page' : undefined}
-                onClick={() => setPage(id)}
+                onClick={() => {
+                  setPage(id);
+                  window.scrollTo(0, 0);
+                }}
               >
                 <Icon size={16} aria-hidden="true" />
                 {label}

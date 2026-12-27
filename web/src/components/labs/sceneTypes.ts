@@ -211,16 +211,23 @@ export function applyComponentHighlight(
   root: THREE.Object3D,
   selectedId: string | null
 ): void {
+  // A material may be shared across devices. Track its owner once per traversal.
+  const owners = new Map<THREE.Material, string | undefined>();
   root.traverse((obj) => {
     if (obj instanceof THREE.Mesh && obj.material instanceof THREE.MeshStandardMaterial) {
+      const id = obj.userData.componentId;
+      if (owners.has(obj.material) && owners.get(obj.material) !== id) {
+        obj.material = obj.material.clone();
+      }
+      owners.set(obj.material, id);
       const isHit = selectedId !== null && obj.userData.componentId === selectedId;
       if (obj.userData.baseEmissive === undefined) {
         obj.userData.baseEmissive = obj.material.emissive.getHex();
         obj.userData.baseEmissiveIntensity = obj.material.emissiveIntensity;
       }
       if (isHit) {
-        obj.material.emissive.setHex(0x0ea5e9);
-        obj.material.emissiveIntensity = 0.28;
+        obj.material.emissive.setHex(0x02c3cb);
+        obj.material.emissiveIntensity = 0.35;
       } else {
         obj.material.emissive.setHex(obj.userData.baseEmissive);
         obj.material.emissiveIntensity = obj.userData.baseEmissiveIntensity;
