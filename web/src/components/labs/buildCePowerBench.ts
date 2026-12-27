@@ -113,6 +113,7 @@ export const buildCePowerBench: LabSceneBuilder = (scene) => {
     roughness: 0.34,
   });
   const grp = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.03, 2.6), metalMat);
+  assets.wiring.plane(grp);
   grp.position.set(0, -0.015, 0.25);
   grp.receiveShadow = true;
   wallGroup.add(grp);
@@ -121,6 +122,7 @@ export const buildCePowerBench: LabSceneBuilder = (scene) => {
     new THREE.BoxGeometry(3.6, 2.2, 0.04),
     new THREE.MeshStandardMaterial({ color: 0xb8c5d6, metalness: 0.58, roughness: 0.36 })
   );
+  assets.wiring.plane(vcpWall, true);
   vcpWall.position.set(0, 1.1, -0.82);
   wallGroup.add(vcpWall);
 
@@ -129,6 +131,7 @@ export const buildCePowerBench: LabSceneBuilder = (scene) => {
     new THREE.BoxGeometry(3.6, 0.035, 0.06),
     assets.materials.solid('copperStrip')
   );
+  assets.wiring.bond(bondStrip);
   bondStrip.position.set(0, 0.018, -0.78);
   wallGroup.add(bondStrip);
 
@@ -196,6 +199,7 @@ export const buildCePowerBench: LabSceneBuilder = (scene) => {
     new THREE.BoxGeometry(0.46, 0.012, 0.4),
     assets.materials.solid('copperPlate')
   );
+  assets.wiring.pad(lisnBond);
   lisnBond.position.set(0.28, 0.006, -0.25);
   lisnGroup.add(lisnBond);
 
@@ -257,6 +261,7 @@ export const buildCePowerBench: LabSceneBuilder = (scene) => {
     ]),
     new THREE.LineBasicMaterial({ color: 0x334155 })
   );
+  assets.wiring.lead(powerCordLine, 'power');
   root.add(powerCordLine);
 
   const coaxCurve = new THREE.CatmullRomCurve3([

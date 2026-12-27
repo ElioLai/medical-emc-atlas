@@ -42,6 +42,7 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
     roughness: 0.36,
   });
   const floor = new THREE.Mesh(new THREE.BoxGeometry(7.6, 0.08, 5.2), floorMat);
+  assets.wiring.plane(floor);
   floor.position.set(0, -0.04, 0);
   floor.receiveShadow = true;
   root.add(floor);

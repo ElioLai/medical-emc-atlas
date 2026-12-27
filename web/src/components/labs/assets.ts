@@ -1,3 +1,4 @@
+import { createWiring } from './wiring';
 import { mapWood } from './wood';
 import * as THREE from 'three';
 import { LabMaterials, type CableFinish } from './materials';
@@ -18,6 +19,7 @@ interface TableSpec {
 // Dimensions and local coordinates belong to the scene, never to a shared preset.
 export class LabAssets {
   readonly materials = new LabMaterials();
+  readonly wiring = createWiring();
 
   table(spec: TableSpec) {
     const group = new THREE.Group();
@@ -62,9 +64,11 @@ export class LabAssets {
   }
 
   cable(path: THREE.Curve<THREE.Vector3>, segments: number, radius: number, surface: CableFinish) {
-    return new THREE.Mesh(
+    const mesh = new THREE.Mesh(
       new THREE.TubeGeometry(path, segments, radius, 8, false),
       this.materials.solid(surface)
     );
+    this.wiring.cable(mesh, surface);
+    return mesh;
   }
 }

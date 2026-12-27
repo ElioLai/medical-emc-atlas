@@ -48,6 +48,7 @@ export const buildEsdBench: LabSceneBuilder = (scene) => {
       roughness: 0.3,
     })
   );
+  assets.wiring.plane(grpMesh);
   grpMesh.position.y = -0.009;
   grpMesh.receiveShadow = true;
   grpGroup.add(grpMesh);
@@ -63,6 +64,7 @@ export const buildEsdBench: LabSceneBuilder = (scene) => {
     new THREE.BoxGeometry(0.18, 0.012, 0.04),
     new THREE.MeshStandardMaterial({ color: 0x16a34a })
   );
+  assets.wiring.strap(peStrap);
   peStrap.position.set(1.42, 0.006, -0.6);
   grpGroup.add(peStrap);
 
@@ -176,6 +178,7 @@ export const buildEsdBench: LabSceneBuilder = (scene) => {
       const pos = curve.getPoint(u);
       const tangent = curve.getTangent(u);
       const res = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.075, 12), resMat);
+      assets.wiring.resistor(res);
       res.position.copy(pos);
       res.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tangent.normalize());
       bleederGroup.add(res);
@@ -263,6 +266,7 @@ export const buildEsdBench: LabSceneBuilder = (scene) => {
     returnLineGeo,
     new THREE.LineBasicMaterial({ color: 0x0284c7 })
   );
+  assets.wiring.lead(returnCable, 'return');
   root.add(returnCable);
 
   // 8. L2 Dimension Callout Lines (compact scale matched to close bench camera)
@@ -363,6 +367,7 @@ export const buildEsdBench: LabSceneBuilder = (scene) => {
   const flResMat = new THREE.MeshStandardMaterial({ color: 0xd97706 });
   for (const u of [0.16, 0.84]) {
     const res = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.07, 10), flResMat);
+    assets.wiring.resistor(res);
     res.position.copy(flBleedCurve.getPoint(u));
     floorEsdGroup.add(res);
   }

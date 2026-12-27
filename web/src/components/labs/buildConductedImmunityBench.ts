@@ -36,6 +36,7 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
     new THREE.BoxGeometry(3.4, 0.02, 2.2),
     new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.65, roughness: 0.3 })
   );
+  assets.wiring.plane(grpMesh);
   grpMesh.position.y = -0.01;
   grpMesh.receiveShadow = true;
   grpGroup.add(grpMesh);
@@ -141,6 +142,7 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
     ]),
     new THREE.LineBasicMaterial({ color: 0x0f766e })
   );
+  assets.wiring.lead(termWire, 'term');
   term50Group.add(termWire);
   const termSprite = createLabelSprite('50 Ω 终端匹配负载', {
     fg: '#0f766e',
@@ -185,6 +187,7 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
   const pwrGeo = new THREE.BufferGeometry();
   pwrGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(12), 3));
   const pwrLine = new THREE.Line(pwrGeo, new THREE.LineBasicMaterial({ color: 0x0f172a }));
+  assets.wiring.lead(pwrLine, 'power');
   root.add(pwrLine);
 
   // Animated injected pulse spheres traveling CDN -> EUT

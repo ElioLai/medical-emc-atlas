@@ -58,7 +58,9 @@ export function paintDevicePanel(
     rect(37, 185, 182, 37, 4, '#3d5363');
     rect(46, 192, 44, 22, 4, '#11212d');
     for (const x of [56, 67, 78]) rect(x, 198, 3, 10, 1, '#c9d7de');
-    for (const x of [140, 166]) rect(x, 199, 17, 8, 1, '#b5c4cd');
+    rect(140, 199, 17, 8, 1, '#b5c4cd');
+    if (cabinet) rect(166, 199, 17, 8, 1, '#b5c4cd');
+    else dial(169, 195, 9, '#e9a24b', true);
     dial(201, 203, 10, '#a6b6c1', true);
     return;
   }
@@ -87,8 +89,9 @@ export function paintDevicePanel(
       rect(38, 148, 180, 60, 4, '#d6e3e9');
       grille(49, 156, 162, 8);
     } else {
-      rect(35, 140, 186, 67, 8, fade(140, 67, '#253644', '#607783'));
-      for (let i = 0; i < 4; i++) dial(61 + i * 44, 173, 15, ['#9cd8b4', '#64c7eb', '#e6d1a9', '#bbc9d2'][i], true);
+      // Align the last socket with the chamber's existing patient lead.
+      rect(34, 181, 176, 51, 8, fade(181, 51, '#253644', '#607783'));
+      for (let i = 0; i < 4; i++) dial(59 + i * 39, 209, 12, ['#9cd8b4', '#64c7eb', '#e6d1a9', '#bbc9d2'][i], true);
     }
   } else if (!cabinet) {
     // Keep controls below the existing display plane and ESD bezel.

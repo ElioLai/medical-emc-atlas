@@ -32,6 +32,7 @@ export const buildMagneticLab: LabSceneBuilder = (scene) => {
     new THREE.BoxGeometry(2.8, 0.02, 2.2),
     new THREE.MeshStandardMaterial({ color: 0xd2dce6, metalness: 0.62, roughness: 0.28 })
   );
+  assets.wiring.plane(grpMesh);
   grpMesh.position.y = -0.01;
   grpMesh.receiveShadow = true;
   grpGroup.add(grpMesh);
@@ -39,6 +40,7 @@ export const buildMagneticLab: LabSceneBuilder = (scene) => {
     new THREE.BoxGeometry(0.18, 0.014, 0.045),
     new THREE.MeshStandardMaterial({ color: 0x16a34a })
   );
+  assets.wiring.strap(peBar);
   peBar.position.set(1.42, 0.007, -0.5);
   grpGroup.add(peBar);
   tagComponent(grpGroup, 'mag-grp');
