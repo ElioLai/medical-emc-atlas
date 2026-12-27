@@ -126,6 +126,7 @@ export function LabViewer({
     const height = container.clientHeight || 460;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(width, height);
+    renderer.localClippingEnabled = config.id === 'chamber-3m';
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
