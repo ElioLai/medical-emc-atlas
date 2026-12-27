@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { createLabCamera, type ViewAction } from './labs/labCamera';
 import { createCallouts } from './labs/callouts';
 import {
-  Box,
+  List,
   Focus,
   Plus,
   Minus,
@@ -29,8 +29,7 @@ import { type EutMount, type LabTelemetry } from './labs/sceneTypes';
 
 interface LabViewerProps {
   activeSceneId: string;
-  initialModeId: string | null;
-  onClearInitialMode: () => void;
+  activeModeId: string | null;
   onSelectScene: (sceneId: string, modeId?: string) => void;
   onOpenTestItem: (testId: string) => void;
 }
@@ -76,14 +75,15 @@ function diagramKey(mode: string, detail: boolean, phase?: string) {
 
 export function LabViewer({
   activeSceneId,
-  initialModeId,
-  onClearInitialMode,
+  activeModeId,
   onSelectScene,
   onOpenTestItem,
 }: LabViewerProps) {
   const { tr, english } = useLocale();
   const config = LAB_SCENE_MAP.get(activeSceneId) ?? LAB_SCENES[0];
-  const [modeId, setModeId] = useState<string>(config.modes[0].id);
+  const activeMode = config.modes.find(m => m.id === activeModeId) ?? config.modes[0];
+  const modeId = activeMode.id;
+  const [expanded, setExpanded] = useState(false);
   const [tier, setTier] = useState<DifficultyTier>('l1');
   const [eutMount, setEutMount] = useState<EutMount>('tabletop');
   const [coilAxis, setCoilAxis] = useState<'X' | 'Y' | 'Z'>('Z');
@@ -116,19 +116,9 @@ export function LabViewer({
   const highlightFnRef = useRef<((id: string | null) => void) | null>(null);
   const view = useRef<((action: ViewAction, id: string) => void) | null>(null);
 
-  // Clearing a consumed deep link must not reset the selected mode.
-  const previousConfig = useRef(config);
   useEffect(() => {
-    if (previousConfig.current !== config) {
-      previousConfig.current = config;
-      setModeId(config.modes[0].id);
-      setSelectedCompId(config.components[0].id);
-    }
-    if (initialModeId && config.modes.some((m) => m.id === initialModeId)) {
-      setModeId(initialModeId);
-      onClearInitialMode();
-    }
-  }, [config, initialModeId, onClearInitialMode]);
+    setSelectedCompId(config.components[0].id);
+  }, [config]);
 
   useEffect(() => {
     highlightFnRef.current?.(selectedCompId);
@@ -138,14 +128,14 @@ export function LabViewer({
   const stageRef = useRef<HTMLElement>(null);
   useEffect(() => {
     stageRef.current?.querySelectorAll<HTMLElement>('.active').forEach((button) => {
-      const strip = button.parentElement;
+      const strip = button.closest<HTMLElement>('.quick-test-bar') ?? button.parentElement;
       if (!strip || strip.scrollWidth <= strip.clientWidth) return;
       const offset = button.getBoundingClientRect().left - strip.getBoundingClientRect().left;
       if (offset < 0 || offset + button.offsetWidth > strip.clientWidth) {
         strip.scrollLeft += offset - (strip.clientWidth - button.offsetWidth) / 2;
       }
     });
-  }, [config, modeId, selectedCompId, tr]);
+  }, [config, modeId, selectedCompId, expanded, tr]);
 
   const refreshLabels = useRef<((translate: typeof tr) => void) | null>(null);
 
@@ -293,28 +283,28 @@ export function LabViewer({
 
   const activeComp =
     config.components.find((c) => c.id === selectedCompId) ?? config.components[0];
-  const activeMode = config.modes.find((m) => m.id === modeId) ?? config.modes[0];
 
   const unavailable = available !== null && !available.has(activeComp.id);
 
   const cycleAxis = () =>
     setCoilAxis((a) => (a === 'Z' ? 'X' : a === 'X' ? 'Y' : 'Z'));
 
-  const quickTestLinks: { label: string; sceneId: string; modeId: string }[] = [
-    { label: tr('RE 低频 30M–1G'), sceneId: 'chamber-3m', modeId: 're' },
-    { label: tr('RE 高频 1–6G 喇叭'), sceneId: 'chamber-3m', modeId: 're-hf' },
-    { label: tr('RS 辐射抗扰'), sceneId: 'chamber-3m', modeId: 'rs' },
-    { label: tr('无线近场 28V/m'), sceneId: 'chamber-3m', modeId: 'prox' },
-    { label: tr('ESD 静电放电'), sceneId: 'esd-bench', modeId: 'contact' },
-    { label: tr('CE 传导发射'), sceneId: 'ce-power-bench', modeId: 'ce' },
-    { label: tr('谐波 / 闪烁'), sceneId: 'ce-power-bench', modeId: 'power' },
-    { label: tr('EFT 脉冲群'), sceneId: 'conducted-immunity-bench', modeId: 'eft' },
-    { label: tr('Surge 浪涌'), sceneId: 'conducted-immunity-bench', modeId: 'surge' },
-    { label: tr('CS 传导抗扰'), sceneId: 'conducted-immunity-bench', modeId: 'cs' },
-    { label: tr('Dips 电压暂降'), sceneId: 'conducted-immunity-bench', modeId: 'dips' },
-    { label: tr('PFMF 工频磁场'), sceneId: 'magnetic-lab', modeId: 'pfmf' },
-    { label: tr('Ed4.1 近场磁场'), sceneId: 'magnetic-lab', modeId: 'prox-mag' },
-  ];
+  const shortLabels: Record<string, string> = {
+    're': tr('RE 低频 30M–1G'),
+    're-hf': tr('RE 高频 1–6G 喇叭'),
+    'rs': tr('RS 辐射抗扰'),
+    'prox': tr('无线近场 28V/m'),
+    'ce': tr('CE 传导发射'),
+    'power': tr('谐波 / 闪烁'),
+    'eft': tr('EFT 脉冲群'),
+    'surge': tr('Surge 浪涌'),
+    'cs': tr('CS 传导抗扰'),
+    'dips': tr('Dips 电压暂降'),
+    'pfmf': tr('PFMF 工频磁场'),
+    'prox-mag': tr('Ed4.1 近场磁场'),
+    contact: english ? 'ESD contact' : 'ESD 接触放电',
+    air: english ? 'ESD air' : 'ESD 空气放电',
+  };
 
   const partIndex = config.components.indexOf(activeComp);
   const stepPart = (step: number) => {
@@ -352,152 +342,71 @@ export function LabViewer({
         </div>
       </div>
 
-      {/* Quick 1-click directory of ALL EMC test items so nothing looks hidden */}
-      <div className="quick-test-bar" role="group" aria-label={tr("全部 EMC 测试项目一键直达")}>
-        <span className="quick-test-label">{tr("全部测试直达：")}</span>
-        {quickTestLinks.map((item) => {
-          const isActive = config.id === item.sceneId && modeId === item.modeId;
-          return (
-            <button
-              key={`${item.sceneId}-${item.modeId}`}
-              type="button"
-              aria-pressed={isActive}
-              className={`quick-test-pill ${isActive ? 'active' : ''}`}
-              onClick={() => {
-                if (config.id === item.sceneId) {
-                  setModeId(item.modeId);
-                } else {
-                  onSelectScene(item.sceneId, item.modeId);
-                }
-              }}
-            >
-              {item.label}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Scene Switcher + Tabletop/Floor-Standing + Tier Selector */}
-      <div className="lab-switcher-bar">
-        <div className="scene-pills" role="group" aria-label={tr("选择 3D 实验场景")}>
-          {LAB_SCENES.map((sceneItem) => (
-            <button
-              key={sceneItem.id}
-              type="button"
-              id={`lab-scene-${sceneItem.id}`}
-              aria-pressed={sceneItem.id === config.id}
-              className={`pill-btn ${sceneItem.id === config.id ? 'active' : ''}`}
-              onClick={() => onSelectScene(sceneItem.id)}
-            >
-              <Box size={15} aria-hidden="true" />
-              {tr(sceneItem.shortTitle)}
-            </button>
-          ))}
-        </div>
-
-        <div style={{ display: 'flex', gap: '0.55rem', flexWrap: 'wrap', alignItems: 'center' }}>
-          {/* Tabletop vs Floor-standing EUT Mount Toggle */}
-          <div className="tier-selector" role="group" aria-label={tr("切换台式或落地式样品形态")}>
-            <button
-              type="button"
-              id="lab-mount-tabletop"
-              aria-pressed={eutMount === 'tabletop'}
-              className={`tier-btn ${eutMount === 'tabletop' ? 'active' : ''}`}
-              onClick={() => setEutMount('tabletop')}
-              title={tr("台式/桌面医疗设备布置")}
-            >
-              <Monitor size={13} aria-hidden="true" style={{ verticalAlign: '-2px', marginRight: 4 }} />
-              {tr("台式设备")}
-            </button>
-            <button
-              type="button"
-              id="lab-mount-floor"
-              aria-pressed={eutMount === 'floor'}
-              className={`tier-btn ${eutMount === 'floor' ? 'active' : ''}`}
-              onClick={() => setEutMount('floor')}
-              title={tr("落地式大型医疗机柜/推车布置")}
-            >
-              <Server size={13} aria-hidden="true" style={{ verticalAlign: '-2px', marginRight: 4 }} />
-              {tr("落地式设备")}
-            </button>
-          </div>
-        </div>
-      </div>
-
       <div className="lab-grid">
-        {/* Left: Interactive 3D Viewport */}
-        <div className="lab-stage-card">
-          <div className="lab-toolbar">
-            <div className="mode-group" role="group" aria-label={tr("测试模式")}>
-              {config.modes.map((m) => (
-                <button
-                  key={m.id}
-                  type="button"
-                  id={`lab-mode-${m.id}`}
-                  aria-pressed={m.id === modeId}
-                  className={`mode-chip ${m.id === modeId ? 'active' : ''}`}
-                  onClick={() => setModeId(m.id)}
-                >
-                  {tr(m.label)}
-                </button>
-              ))}
-            </div>
-
-            <div className="stage-actions">
-              <label className="playback-rate">
-                {tr("演示速度")}
-                <select value={rate} onChange={(event) => setRate(Number(event.target.value))}>
-                  <option value={0.25}>0.25×</option>
-                  <option value={0.5}>0.5×</option>
-                  <option value={0.75}>0.75×</option>
-                  <option value={1}>1×</option>
-                </select>
-              </label>
-              {config.id === 'chamber-3m' && (
-                <button
-                  type="button"
-                  className="icon-btn"
-                  onClick={() => setPolarization((p) => (p === 'H' ? 'V' : 'H'))}
-                  title={tr("切换天线水平/垂直极化")}
-                >
-                  <SlidersHorizontal size={14} aria-hidden="true" />
-                  {tr("极化：")}{polarization === 'H' ? tr('水平 H') : tr('垂直 V')}
-                </button>
-              )}
-              {config.id === 'magnetic-lab' && modeId === 'pfmf' && (
-                <button
-                  type="button"
-                  className="icon-btn"
-                  onClick={cycleAxis}
-                  title={tr("旋转工频磁场感应线圈 X/Y/Z 轴向")}
-                >
-                  <Compass size={14} aria-hidden="true" />
-                  {tr("磁场轴向：")}{coilAxis} {tr("轴")}
-                </button>
-              )}
-              <button
-                type="button"
-                className="icon-btn primary"
-                onClick={() => setPlaying((p) => !p)}
-              >
-                {playing ? <Pause size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
-                {playing ? tr('暂停动画') : tr('播放动画')}
-              </button>
-              <button
-                type="button"
-                className="icon-btn"
-                onClick={() => view.current?.('home', activeComp.id)}
-                title={tr("重置 3D 视角")}
-              >
-                <RotateCcw size={14} aria-hidden="true" />
-                {tr("重置视角")}
-              </button>
-            </div>
+        <div className="test-directory">
+          <button type="button" className="directory-toggle" aria-expanded={expanded}
+            aria-controls="lab-tests" onClick={() => setExpanded(!expanded)}>
+            <List size={17} aria-hidden="true" />
+            {expanded ? (english ? 'Less' : '收起') : tr('全部')}
+          </button>
+          <div id="lab-tests" className="quick-test-bar" role="group" aria-label={tr("全部 EMC 测试项目一键直达")}>
+            {LAB_SCENES.map(scene => (
+              <div className="test-group" key={scene.id} role="group" aria-label={tr(scene.shortTitle)}>
+                <strong>{tr(scene.shortTitle)}</strong>
+                {scene.modes.map(mode => {
+                  const selected = config.id === scene.id && modeId === mode.id;
+                  return (
+                    <button type="button" key={mode.id} id={`lab-mode-${mode.id}`}
+                      title={tr(mode.label)} aria-pressed={selected}
+                      className={`quick-test-pill ${selected ? 'active' : ''}`}
+                      onClick={() => {
+                        onSelectScene(scene.id, mode.id);
+                        setExpanded(false);
+                        const directory = stageRef.current?.querySelector('.test-directory');
+                        const header = document.querySelector('.app-header');
+                        if (directory && header && directory.getBoundingClientRect().top < header.getBoundingClientRect().bottom) {
+                          directory.scrollIntoView({ block: 'start' });
+                        }
+                      }}>
+                      {shortLabels[mode.id] ?? tr(mode.label)}
+                    </button>
+                  );
+                })}
+              </div>
+            ))}
           </div>
+        </div>
 
-          <div id="lab-lesson" tabIndex={-1} className="lesson-bar">
-            {tierPicker('lab')}
-            <span>{tier === 'l3' && !effects ? tr('开启「场与路径」查看示意') : tr(TIER_META[tier].hint)}</span>
+        <div className="lab-stage-card" id="lab-lesson" tabIndex={-1}>
+          <div className="lab-toolbar">
+            <div className="current-mode">
+              <span>{tr(config.shortTitle)}</span>
+              <h2>{tr(activeMode.label)}</h2>
+            </div>
+            <div className="tier-selector" role="group" aria-label={tr("切换台式或落地式样品形态")}>
+              <button
+                type="button"
+                id="lab-mount-tabletop"
+                aria-pressed={eutMount === 'tabletop'}
+                className={`tier-btn ${eutMount === 'tabletop' ? 'active' : ''}`}
+                onClick={() => setEutMount('tabletop')}
+                title={tr("台式/桌面医疗设备布置")}
+              >
+                <Monitor size={13} aria-hidden="true" style={{ verticalAlign: '-2px', marginRight: 4 }} />
+                {tr("台式设备")}
+              </button>
+              <button
+                type="button"
+                id="lab-mount-floor"
+                aria-pressed={eutMount === 'floor'}
+                className={`tier-btn ${eutMount === 'floor' ? 'active' : ''}`}
+                onClick={() => setEutMount('floor')}
+                title={tr("落地式大型医疗机柜/推车布置")}
+              >
+                <Server size={13} aria-hidden="true" style={{ verticalAlign: '-2px', marginRight: 4 }} />
+                {tr("落地式设备")}
+              </button>
+            </div>
           </div>
           <div className="canvas-hud-top" role="group" aria-label={tr("当前演示参数")}>
             <div className="hud-pill">
@@ -513,6 +422,60 @@ export function LabViewer({
             ) : (
               <div ref={containerRef} className="lab-render" />
             )}
+          </div>
+          <div className="stage-actions">
+            <label className="playback-rate">
+              {tr("演示速度")}
+              <select value={rate} onChange={(event) => setRate(Number(event.target.value))}>
+                <option value={0.25}>0.25×</option>
+                <option value={0.5}>0.5×</option>
+                <option value={0.75}>0.75×</option>
+                <option value={1}>1×</option>
+              </select>
+            </label>
+            {config.id === 'chamber-3m' && (
+              <button
+                type="button"
+                className="icon-btn"
+                onClick={() => setPolarization((p) => (p === 'H' ? 'V' : 'H'))}
+                title={tr("切换天线水平/垂直极化")}
+              >
+                <SlidersHorizontal size={14} aria-hidden="true" />
+                {tr("极化：")}{polarization === 'H' ? tr('水平 H') : tr('垂直 V')}
+              </button>
+            )}
+            {config.id === 'magnetic-lab' && modeId === 'pfmf' && (
+              <button
+                type="button"
+                className="icon-btn"
+                onClick={cycleAxis}
+                title={tr("旋转工频磁场感应线圈 X/Y/Z 轴向")}
+              >
+                <Compass size={14} aria-hidden="true" />
+                {tr("磁场轴向：")}{coilAxis} {tr("轴")}
+              </button>
+            )}
+            <button
+              type="button"
+              className="icon-btn primary"
+              onClick={() => setPlaying((p) => !p)}
+            >
+              {playing ? <Pause size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
+              {playing ? tr('暂停动画') : tr('播放动画')}
+            </button>
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={() => view.current?.('home', activeComp.id)}
+              title={tr("重置 3D 视角")}
+            >
+              <RotateCcw size={14} aria-hidden="true" />
+              {tr("重置视角")}
+            </button>
+          </div>
+          <div className="lesson-bar">
+            {tierPicker('lab')}
+            <span>{tier === 'l3' && !effects ? tr('开启「场与路径」查看示意') : tr(TIER_META[tier].hint)}</span>
           </div>
           <div className="diagram-controls">
             <button type="button" aria-pressed={effects} onClick={() => setEffects(value => !value)}>
@@ -599,10 +562,10 @@ export function LabViewer({
             </div>
           </div>
 
-          <div className="mode-summary">
-            <strong>{tr(activeMode.badge)} {tr("· 模式说明")}</strong>
+          <details className="mode-summary" open>
+            <summary>{tr(activeMode.badge)} {tr("· 模式说明")}</summary>
             {tr(activeMode.summary)}
-          </div>
+          </details>
 
           <details className="lesson-dimensions" key={tier} open={tier === 'l2'}>
             <summary>

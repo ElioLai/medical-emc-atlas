@@ -29,7 +29,7 @@ function Atlas() {
   const { tr } = useLocale();
   const [page, setPage] = useState<PageId>('lab');
   const [activeSceneId, setActiveSceneId] = useState<string>('chamber-3m');
-  const [pendingLabModeId, setPendingLabModeId] = useState<string | null>(null);
+  const [activeModeId, setActiveModeId] = useState<string | null>(null);
   const [pendingTestItemId, setPendingTestItemId] = useState<string | null>(null);
 
   const handleOpenTestItem = useCallback((testId: string) => {
@@ -43,13 +43,11 @@ function Atlas() {
 
   const handleJumpToLab = useCallback((labSceneId: string, labModeId?: string) => {
     setActiveSceneId(labSceneId);
-    setPendingLabModeId(labModeId ?? null);
+    setActiveModeId(labModeId ?? null);
     setPage('lab');
   }, []);
 
-  const handleClearPendingLabMode = useCallback(() => {
-    setPendingLabModeId(null);
-  }, []);
+  useLayoutEffect(() => { window.scrollTo(0, 0); }, [page]);
 
   const navItems: { id: PageId; label: string; icon: typeof Box }[] = [
     { id: 'lab', label: tr('3D 互动实验室'), icon: Box },
@@ -81,10 +79,7 @@ function Atlas() {
                 id={`nav-${id}`}
                 className="nav-btn"
                 aria-current={page === id ? 'page' : undefined}
-                onClick={() => {
-                  setPage(id);
-                  window.scrollTo(0, 0);
-                }}
+                onClick={() => page === id ? window.scrollTo(0, 0) : setPage(id)}
               >
                 <Icon size={16} aria-hidden="true" />
                 {label}
@@ -99,18 +94,14 @@ function Atlas() {
           <span>
             <strong>{tr("溯源声明：")}</strong>{tr("本平台聚焦现行核心医疗 EMC 标准，所有数值均标注条款出处与核对状态，仅供学习与合规预研参考，正式申报请以现行有效标准原文为准。")}
           </span>
-          <span className="mono" style={{ fontSize: '0.76rem', color: 'var(--ink-muted)' }}>
-            {tr("v1.5 · 5 大 3D 实验室覆盖全 13 项 · 更新于")} {DATA_UPDATED_AT}
-          </span>
         </div>
 
         {page === 'lab' && (
           <LabViewer
             activeSceneId={activeSceneId}
-            initialModeId={pendingLabModeId}
-            onClearInitialMode={handleClearPendingLabMode}
+            activeModeId={activeModeId}
             onSelectScene={(sid, mid) => {
-              setPendingLabModeId(mid ?? null);
+              setActiveModeId(mid ?? null);
               setActiveSceneId(sid);
             }}
             onOpenTestItem={handleOpenTestItem}
@@ -133,6 +124,9 @@ function Atlas() {
       <footer className="app-footer">
         <div className="footer-inner">
           <span>{tr("Medical EMC Atlas · Private-First 医疗器械 EMC 跨标准解析与 3D 教学平台")}</span>
+          <span className="mono" style={{ fontSize: '0.76rem', color: 'var(--ink-muted)' }}>
+            {tr("v1.5 · 5 大 3D 实验室覆盖全 13 项 · 更新于")} {DATA_UPDATED_AT}
+          </span>
           <span>{tr("数据驱动架构 · 严禁提交原版标准 PDF")}</span>
         </div>
       </footer>

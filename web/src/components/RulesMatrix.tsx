@@ -136,7 +136,7 @@ export function RulesMatrix({
             className="search-input"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={tr("搜索项目、缩写、标准号或条款（如 ESD / 17626.2 / 28 V/m / 表3 / 生命支持）")}
+            placeholder={english ? 'Search tests or clauses · ESD, 17626.2' : '搜项目或条款 · ESD、17626.2、表3'}
             aria-label={tr("搜索医疗 EMC 测试项目与标准条款")}
           />
         </div>
@@ -153,6 +153,7 @@ export function RulesMatrix({
             <button
               key={id}
               type="button"
+              aria-pressed={filter === id}
               className={`mode-chip ${filter === id ? 'active' : ''}`}
               onClick={() => setFilter(id)}
             >
@@ -162,6 +163,18 @@ export function RulesMatrix({
         </div>
       </div>
 
+      <div className="matrix-results">
+        <span role="status">{english ? `${items.length} matching test${items.length === 1 ? '' : 's'}` : `共 ${items.length} 项测试`}</span>
+        {(query || filter !== 'all') && (
+          <button type="button" onClick={() => {
+            setQuery('');
+            setFilter('all');
+            document.getElementById('matrix-search-input')?.focus();
+          }}>
+            <X size={14} aria-hidden="true" />{english ? 'Reset filters' : '清空筛选'}
+          </button>
+        )}
+      </div>
       <div className="table-card">
         <div
           tabIndex={0}
@@ -193,14 +206,18 @@ export function RulesMatrix({
               ) : (
                 items.map((item) => {
                   const baseStd = STANDARD_MAP.get(item.baseStandardId);
+                  const showDetails = () => {
+                    setLearnTab('level1');
+                    setActiveItem(item);
+                  };
                   return (
                     <tr key={item.id}>
                       <th scope="row">
-                        <div className="item-title-cell">
+                        <button type="button" className="item-title-cell" onClick={showDetails}>
                           <span className="item-code">{item.code}</span>
                           <span className="item-name-zh">{english ? item.nameEn : item.nameZh}</span>
                           {!english && <span className="item-name-en">{item.nameEn}</span>}
-                        </div>
+                        </button>
                       </th>
                       <td>
                         <span
@@ -244,10 +261,7 @@ export function RulesMatrix({
                           <button
                             type="button"
                             className="icon-btn primary"
-                            onClick={() => {
-                              setLearnTab('level1');
-                              setActiveItem(item);
-                            }}
+                            onClick={showDetails}
                           >
                             <FileText size={13} aria-hidden="true" />
                             {tr("规则与原理")}
