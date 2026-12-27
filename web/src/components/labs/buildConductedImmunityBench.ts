@@ -1,3 +1,4 @@
+import { finishBench } from './benchInstruments';
 import { finishClamp, finishNetwork } from './instrumentAtlas';
 import { createPulseTrail } from './pulseTrail';
 import { LabAssets } from './assets';
@@ -133,6 +134,7 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
     new THREE.BoxGeometry(0.18, 0.12, 0.16),
     new THREE.MeshStandardMaterial({ color: 0x0f766e, metalness: 0.5, roughness: 0.35 })
   );
+  finishBench({ kind: 'immunity', generator: genBody, panel: genStrip, load: termBox });
   termBox.position.set(1.15, 0.06, 0);
   term50Group.add(termBox);
   const termWire = new THREE.Line(

@@ -1,3 +1,4 @@
+import { finishBench } from './benchInstruments';
 import { finishNetwork } from './instrumentAtlas';
 import { createPulseTrail } from './pulseTrail';
 import { LabAssets } from './assets';
@@ -237,6 +238,7 @@ export const buildCePowerBench: LabSceneBuilder = (scene) => {
     new THREE.BoxGeometry(0.5, 0.28, 0.38),
     assets.materials.solid('instrumentCase')
   );
+  finishBench({ kind: 'power', source: acBox, panel: acAccent, receiver: recBody, rack: rackBase });
   recBody.position.set(1.15, 0.79, 0.15);
   receiverGroup.add(recBody);
 
