@@ -1,14 +1,9 @@
 import * as THREE from 'three';
 
-type Finish = 'display' | 'cabinet' | 'panel' | 'barrel' | 'grip' | 'clamp' | 'winding';
+export type Finish = 'display' | 'cabinet' | 'panel' | 'barrel' | 'grip' | 'clamp' | 'winding';
 
-// A single texture atlas for the face, sides and caps of each stock BoxGeometry.
-// Only UV coordinates change. No extra meshes, pick targets or draw calls.
-export function finishBox(
-  mesh: THREE.Mesh<THREE.BoxGeometry, THREE.MeshStandardMaterial>,
-  finish: Finish,
-  front: '+x' | '+z' = '+z'
-) {
+// One atlas for the face, sides and caps. Each scene caches its own textures.
+export function createFinishTexture(finish: Finish, horizontal: boolean) {
   const canvas = document.createElement('canvas');
   canvas.width = 768;
   canvas.height = 256;
@@ -41,7 +36,7 @@ export function finishBox(
     ctx.lineWidth = 3;
     ctx.strokeRect(4, 4, 248, 248);
     if (finish === 'winding' || finish === 'grip') {
-      if (finish === 'winding' && mesh.geometry.parameters.width > mesh.geometry.parameters.height) {
+      if (finish === 'winding' && horizontal) {
         ctx.translate(256, 0);
         ctx.rotate(Math.PI / 2);
       }
@@ -93,21 +88,23 @@ export function finishBox(
     }
     ctx.restore();
   }
-  const uv = mesh.geometry.attributes.uv;
-  for (const group of mesh.geometry.groups) {
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+// Apply once per geometry, before sharing it with other instances.
+export function mapBoxFaces(geometry: THREE.BoxGeometry, front: '+x' | '+z') {
+  const uv = geometry.attributes.uv;
+  for (const group of geometry.groups) {
     const face = group.materialIndex;
     const tile = face === (front === '+x' ? 0 : 4) ? 0 : face === 2 || face === 3 ? 2 : 1;
     const indices = new Set<number>();
     for (let i = group.start; i < group.start + group.count; i++) {
-      indices.add(mesh.geometry.index!.getX(i));
+      indices.add(geometry.index!.getX(i));
     }
     for (const i of indices) uv.setX(i, (tile + 0.01 + uv.getX(i) * 0.98) / 3);
   }
-  mesh.material.color.set(0xffffff);
-  mesh.material.map = new THREE.CanvasTexture(canvas);
-  mesh.material.map.colorSpace = THREE.SRGBColorSpace;
-  mesh.material.roughness = light ? 0.42 : 0.5;
-  mesh.castShadow = true;
 }
 
 // Axial shading on the existing cone and horn UVs keeps instancing intact.

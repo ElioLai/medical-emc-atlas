@@ -1,9 +1,8 @@
-import { finishBox } from './finishes';
+import { LabAssets } from './assets';
 import * as THREE from 'three';
 import {
   applyComponentHighlight,
   createDimensionLine,
-  createEcgScreenTexture,
   createLabelSprite,
   tagComponent,
   type LabSceneBuilder,
@@ -16,6 +15,7 @@ import {
  * - Mode 2: IEC 60601-1-2 Ed 4.1 Proximity Magnetic Fields (IEC 61000-4-39, 100mm loop @ 50±3mm scanning 80x80mm window)
  */
 export const buildMagneticLab: LabSceneBuilder = (scene) => {
+  const assets = new LabAssets();
   const root = new THREE.Group();
   scene.add(root);
 
@@ -43,67 +43,32 @@ export const buildMagneticLab: LabSceneBuilder = (scene) => {
   tagComponent(grpGroup, 'mag-grp');
   root.add(grpGroup);
 
-  const ecgTex = createEcgScreenTexture();
-
   // 2A. Tabletop EUT on 0.8m wooden non-conductive table (GB/T 17626.8 Fig 3)
-  const tabletopGroup = new THREE.Group();
-  const woodMat = new THREE.MeshStandardMaterial({ color: 0xd6ad78, roughness: 0.74 });
-  const tTop = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.035, 0.64), woodMat);
-  tTop.position.y = 0.78;
-  tabletopGroup.add(tTop);
-  for (const [lx, lz] of [
-    [-0.36, -0.26],
-    [0.36, -0.26],
-    [-0.36, 0.26],
-    [0.36, 0.26],
-  ]) {
-    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.76, 0.045), woodMat);
-    leg.position.set(lx, 0.38, lz);
-    tabletopGroup.add(leg);
-  }
-  const ttBody = new THREE.Mesh(
-    new THREE.BoxGeometry(0.38, 0.26, 0.24),
-    new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 })
-  );
-  finishBox(ttBody, 'display');
-  ttBody.position.y = 0.93;
+  const tabletopGroup = assets.table({
+    size: [0.84, 0.035, 0.64],
+    center: [0, 0.78, 0],
+    legSize: [0.045, 0.76, 0.045],
+    legY: 0.38,
+    legX: [-0.36, 0.36],
+    legZ: [-0.26, 0.26],
+    wood: 'wood',
+  });
+  const ttBody = assets.housing('display', [0.38, 0.26, 0.24], [0, 0.93, 0]);
   tabletopGroup.add(ttBody);
-  const ttScreen = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.26, 0.16),
-    new THREE.MeshBasicMaterial({ map: ecgTex })
-  );
-  ttScreen.position.set(0, 0.94, 0.122);
+  const ttScreen = assets.screen([0.26, 0.16], [0, 0.94, 0.122]);
   tabletopGroup.add(ttScreen);
   tagComponent(tabletopGroup, 'mag-eut');
   root.add(tabletopGroup);
 
   // 2B. Floor-Standing EUT on 0.1m insulating support (GB/T 17626.8 Fig 4)
   const floorGroup = new THREE.Group();
-  const fBase = new THREE.Mesh(
-    new THREE.BoxGeometry(0.62, 0.1, 0.52),
-    new THREE.MeshStandardMaterial({ color: 0xe5d3b3, roughness: 0.82 })
-  );
-  fBase.position.y = 0.05;
+  const fBase = assets.support([0.62, 0.1, 0.52], [0, 0.05, 0]);
   floorGroup.add(fBase);
-  const fCabinet = new THREE.Mesh(
-    new THREE.BoxGeometry(0.48, 0.84, 0.4),
-    new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.38 })
-  );
-  finishBox(fCabinet, 'cabinet');
-  fCabinet.position.y = 0.52;
+  const fCabinet = assets.housing('cabinet', [0.48, 0.84, 0.4], [0, 0.52, 0]);
   floorGroup.add(fCabinet);
-  const fHead = new THREE.Mesh(
-    new THREE.BoxGeometry(0.42, 0.26, 0.24),
-    new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.34 })
-  );
-  finishBox(fHead, 'display');
-  fHead.position.y = 1.07;
+  const fHead = assets.housing('display', [0.42, 0.26, 0.24], [0, 1.07, 0]);
   floorGroup.add(fHead);
-  const fScreen = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.28, 0.16),
-    new THREE.MeshBasicMaterial({ map: ecgTex })
-  );
-  fScreen.position.set(0, 1.08, 0.122);
+  const fScreen = assets.screen([0.28, 0.16], [0, 1.08, 0.122]);
   floorGroup.add(fScreen);
   floorGroup.visible = false;
   tagComponent(floorGroup, 'mag-eut');
@@ -133,7 +98,7 @@ export const buildMagneticLab: LabSceneBuilder = (scene) => {
   rightBar.position.x = half;
   for (const bar of [topBar, botBar, leftBar, rightBar]) {
     bar.material = coilMat.clone();
-    finishBox(bar, 'winding');
+    assets.materials.finishBox(bar, 'winding');
   }
   coilPivot.add(topBar, botBar, leftBar, rightBar);
 
@@ -153,7 +118,7 @@ export const buildMagneticLab: LabSceneBuilder = (scene) => {
   const loopGroup = new THREE.Group();
   const copperRing = new THREE.Mesh(
     new THREE.TorusGeometry(0.065, 0.01, 12, 32),
-    new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.85, roughness: 0.2 })
+    assets.materials.solid('copperLoop')
   );
   loopGroup.add(copperRing);
 
@@ -303,7 +268,6 @@ export const buildMagneticLab: LabSceneBuilder = (scene) => {
 
     dispose() {
       scene.remove(root);
-      ecgTex.dispose();
     },
   };
 };

@@ -1,10 +1,9 @@
 import { createPulseTrail } from './pulseTrail';
-import { finishBox } from './finishes';
+import { LabAssets } from './assets';
 import * as THREE from 'three';
 import {
   applyComponentHighlight,
   createDimensionLine,
-  createEcgScreenTexture,
   createLabelSprite,
   tagComponent,
   type LabSceneBuilder,
@@ -22,6 +21,7 @@ import {
  * - Bleeder cables: 2 x 470 kOhm resistors near both ends
  */
 export const buildEsdBench: LabSceneBuilder = (scene) => {
+  const assets = new LabAssets();
   const root = new THREE.Group();
   scene.add(root);
 
@@ -69,28 +69,16 @@ export const buildEsdBench: LabSceneBuilder = (scene) => {
   root.add(grpGroup);
 
   // 2. Non-Conductive Wooden Table (1.6 m x 0.8 m, height 0.8 m — Tabletop Fig 4 only)
-  const woodTableGroup = new THREE.Group();
-  const woodMat = new THREE.MeshStandardMaterial({
-    color: 0xd6ad78,
-    roughness: 0.74,
-    metalness: 0.02,
+  const woodTableGroup = assets.table({
+    size: [1.62, 0.04, 0.82],
+    center: [0, 0.78, 0],
+    legSize: [0.055, 0.76, 0.055],
+    legY: 0.38,
+    legX: [-0.74, 0.74],
+    legZ: [-0.34, 0.34],
+    wood: 'esdWood',
+    castTop: true,
   });
-  const tableMesh = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.04, 0.82), woodMat);
-  tableMesh.position.set(0, 0.78, 0);
-  tableMesh.castShadow = true;
-  woodTableGroup.add(tableMesh);
-
-  const legGeo = new THREE.BoxGeometry(0.055, 0.76, 0.055);
-  for (const [lx, lz] of [
-    [-0.74, -0.34],
-    [0.74, -0.34],
-    [-0.74, 0.34],
-    [0.74, 0.34],
-  ]) {
-    const leg = new THREE.Mesh(legGeo, woodMat);
-    leg.position.set(lx, 0.38, lz);
-    woodTableGroup.add(leg);
-  }
   root.add(woodTableGroup);
 
   // 3. HCP (Horizontal Coupling Plane, 1.6 m x 0.8 m brushed aluminum/copper)
@@ -122,13 +110,7 @@ export const buildEsdBench: LabSceneBuilder = (scene) => {
   insPad.position.set(-0.18, 0.812, -0.02);
   eutGroup.add(insPad);
 
-  const eutBody = new THREE.Mesh(
-    new THREE.BoxGeometry(0.36, 0.25, 0.22),
-    new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35, metalness: 0.08 })
-  );
-  finishBox(eutBody, 'display');
-  eutBody.position.set(-0.18, 0.94, -0.02);
-  eutBody.castShadow = true;
+  const eutBody = assets.housing('display', [0.36, 0.25, 0.22], [-0.18, 0.94, -0.02], 0.08);
   eutGroup.add(eutBody);
 
   // Metal bezel frame around front screen (Contact discharge point!)
@@ -139,12 +121,7 @@ export const buildEsdBench: LabSceneBuilder = (scene) => {
   bezel.position.set(-0.18, 0.95, 0.089);
   eutGroup.add(bezel);
 
-  const ecgTex = createEcgScreenTexture();
-  const screen = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.25, 0.16),
-    new THREE.MeshBasicMaterial({ map: ecgTex })
-  );
-  screen.position.set(-0.18, 0.95, 0.098);
+  const screen = assets.screen([0.25, 0.16], [-0.18, 0.95, 0.098]);
   eutGroup.add(screen);
 
   // Plastic front buttons (Air discharge point!)
@@ -189,10 +166,7 @@ export const buildEsdBench: LabSceneBuilder = (scene) => {
   const bleederGroup = new THREE.Group();
   const buildBleederCable = (pts: THREE.Vector3[]) => {
     const curve = new THREE.CatmullRomCurve3(pts);
-    const wire = new THREE.Mesh(
-      new THREE.TubeGeometry(curve, 24, 0.006, 8, false),
-      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5 })
-    );
+    const wire = assets.cable(curve, 24, 0.006, 'bleeder');
     bleederGroup.add(wire);
 
     // Two 470 kOhm resistor cylinders positioned near each end
@@ -239,12 +213,12 @@ export const buildEsdBench: LabSceneBuilder = (scene) => {
 
   // Barrel along -Z so gun points cleanly toward -Z by default
   const barrel = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.075, 0.24), gunBodyMat);
-  finishBox(barrel, 'barrel');
+  assets.materials.finishBox(barrel, 'barrel');
   barrel.position.set(0, 0, 0.12);
   gunGroup.add(barrel);
 
   const grip = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.14, 0.06), gunAccentMat);
-  finishBox(grip, 'grip');
+  assets.materials.finishBox(grip, 'grip');
   grip.position.set(0, -0.09, 0.17);
   grip.rotation.x = 0.24;
   gunGroup.add(grip);
@@ -351,35 +325,16 @@ export const buildEsdBench: LabSceneBuilder = (scene) => {
 
   // 4B. Floor-Standing Medical Cabinet + 0.1m Insulating Support + Floor VCP Stand (GB/T 17626.2 Fig 5!)
   const floorEsdGroup = new THREE.Group();
-  const flInsPad = new THREE.Mesh(
-    new THREE.BoxGeometry(0.68, 0.1, 0.56),
-    new THREE.MeshStandardMaterial({ color: 0xe5d3b3, roughness: 0.82 })
-  );
-  flInsPad.position.set(-0.24, 0.05, -0.02);
+  const flInsPad = assets.support([0.68, 0.1, 0.56], [-0.24, 0.05, -0.02]);
   floorEsdGroup.add(flInsPad);
 
-  const flCab = new THREE.Mesh(
-    new THREE.BoxGeometry(0.5, 0.88, 0.42),
-    new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.38, metalness: 0.08 })
-  );
-  finishBox(flCab, 'cabinet');
-  flCab.position.set(-0.24, 0.54, -0.02);
-  flCab.castShadow = true;
+  const flCab = assets.housing('cabinet', [0.5, 0.88, 0.42], [-0.24, 0.54, -0.02], 0.08);
   floorEsdGroup.add(flCab);
 
-  const flHead = new THREE.Mesh(
-    new THREE.BoxGeometry(0.42, 0.26, 0.24),
-    new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.34 })
-  );
-  finishBox(flHead, 'display');
-  flHead.position.set(-0.24, 1.11, -0.02);
+  const flHead = assets.housing('display', [0.42, 0.26, 0.24], [-0.24, 1.11, -0.02]);
   floorEsdGroup.add(flHead);
 
-  const flScreen = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.28, 0.16),
-    new THREE.MeshBasicMaterial({ map: ecgTex })
-  );
-  flScreen.position.set(-0.24, 1.12, 0.102);
+  const flScreen = assets.screen([0.28, 0.16], [-0.24, 1.12, 0.102]);
   floorEsdGroup.add(flScreen);
 
   // Floor VCP stand (0.5m x 0.5m VCP at 0.1m beside cabinet on insulating pedestal)
@@ -403,10 +358,7 @@ export const buildEsdBench: LabSceneBuilder = (scene) => {
     new THREE.Vector3(0.5, 0.01, 0.58),
   ]);
   floorEsdGroup.add(
-    new THREE.Mesh(
-      new THREE.TubeGeometry(flBleedCurve, 20, 0.006, 8, false),
-      new THREE.MeshStandardMaterial({ color: 0x1e293b })
-    )
+    assets.cable(flBleedCurve, 20, 0.006, 'floorBleeder')
   );
   const flResMat = new THREE.MeshStandardMaterial({ color: 0xd97706 });
   for (const u of [0.16, 0.84]) {
@@ -547,7 +499,6 @@ export const buildEsdBench: LabSceneBuilder = (scene) => {
 
     dispose() {
       scene.remove(root);
-      ecgTex.dispose();
     },
   };
 };

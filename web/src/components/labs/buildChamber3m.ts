@@ -1,9 +1,9 @@
-import { finishBox, finishTaper } from './finishes';
+import { LabAssets } from './assets';
+import { finishTaper } from './finishes';
 import * as THREE from 'three';
 import {
   applyComponentHighlight,
   createDimensionLine,
-  createEcgScreenTexture,
   createLabelSprite,
   tagComponent,
   type LabSceneBuilder,
@@ -16,6 +16,7 @@ import {
  * Turntable center at x = -1.5, Antenna reference point at x = +1.5 (exact 3.0 m distance).
  */
 export const buildChamber3m: LabSceneBuilder = (scene) => {
+  const assets = new LabAssets();
   const root = new THREE.Group();
   scene.add(root);
 
@@ -160,30 +161,18 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
   turntableRoot.add(turntableDiskGroup);
 
   // 4. 0.8 m Non-Conductive Wooden Table (1.5 m x 1.5 m per YY 9706.102 Fig A.1)
-  const tableGroup = new THREE.Group();
-  const woodMat = new THREE.MeshStandardMaterial({
-    color: 0xd9b382,
-    roughness: 0.72,
-    metalness: 0.02,
+  const tableGroup = assets.table({
+    size: [1.42, 0.045, 1.42],
+    center: [0, 0.78, 0],
+    legSize: [0.06, 0.76, 0.06],
+    legY: 0.38,
+    legX: [-0.62, 0.62],
+    legZ: [-0.62, 0.62],
+    wood: 'chamberWood',
+    castTop: true,
+    receiveTop: true,
+    castLegs: true,
   });
-  const tabletop = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.045, 1.42), woodMat);
-  tabletop.position.y = 0.78;
-  tabletop.castShadow = true;
-  tabletop.receiveShadow = true;
-  tableGroup.add(tabletop);
-
-  const legGeo = new THREE.BoxGeometry(0.06, 0.76, 0.06);
-  for (const [lx, lz] of [
-    [-0.62, -0.62],
-    [0.62, -0.62],
-    [-0.62, 0.62],
-    [0.62, 0.62],
-  ]) {
-    const leg = new THREE.Mesh(legGeo, woodMat);
-    leg.position.set(lx, 0.38, lz);
-    leg.castShadow = true;
-    tableGroup.add(leg);
-  }
   tagComponent(tableGroup, 'table');
   turntableRoot.add(tableGroup);
 
@@ -191,15 +180,7 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
   const eutGroup = new THREE.Group();
   eutGroup.position.set(0, 0.805, 0);
 
-  const housingMat = new THREE.MeshStandardMaterial({
-    color: 0xf8fafc,
-    roughness: 0.35,
-    metalness: 0.08,
-  });
-  const monitorBody = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.34, 0.24), housingMat);
-  finishBox(monitorBody, 'display', '+x');
-  monitorBody.position.set(0, 0.19, 0);
-  monitorBody.castShadow = true;
+  const monitorBody = assets.housing('display', [0.42, 0.34, 0.24], [0, 0.19, 0], 0.08, '+x');
   eutGroup.add(monitorBody);
 
   // Monitor base stand
@@ -211,13 +192,7 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
   eutGroup.add(monitorStand);
 
   // Crisp ECG screen facing +X (toward antenna)
-  const ecgTex = createEcgScreenTexture();
-  const screenMesh = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.28, 0.22),
-    new THREE.MeshBasicMaterial({ map: ecgTex })
-  );
-  screenMesh.rotation.y = Math.PI / 2;
-  screenMesh.position.set(0.212, 0.21, 0);
+  const screenMesh = assets.screen([0.28, 0.22], [0.212, 0.21, 0], '+x');
   eutGroup.add(screenMesh);
 
   // Top medical alarm light bar
@@ -248,10 +223,7 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
     new THREE.Vector3(0.11, 0.025, 0.42),
     new THREE.Vector3(0.05, 0.04, 0.48),
   ]);
-  const bundleMesh = new THREE.Mesh(
-    new THREE.TubeGeometry(bundleCurve, 28, 0.011, 8, false),
-    new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.6 })
-  );
+  const bundleMesh = assets.cable(bundleCurve, 28, 0.011, 'bundle');
   eutGroup.add(bundleMesh);
 
   // Orange fiber-optic monitoring cable exiting rear
@@ -261,10 +233,7 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
     new THREE.Vector3(-0.72, -0.35, 0.15),
     new THREE.Vector3(-0.85, -0.78, 0.2),
   ]);
-  const fiberMesh = new THREE.Mesh(
-    new THREE.TubeGeometry(fiberCurve, 24, 0.008, 8, false),
-    new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.4 })
-  );
+  const fiberMesh = assets.cable(fiberCurve, 24, 0.008, 'fiber');
   eutGroup.add(fiberMesh);
 
   tagComponent(eutGroup, 'eut');
@@ -565,36 +534,16 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
 
   // 5B. Floor-Standing Medical Ventilator Workstation on 0.1 m insulating pallet (Ed 4.1 Report p.46)
   const floorCabinetGroup = new THREE.Group();
-  const floorIns = new THREE.Mesh(
-    new THREE.BoxGeometry(0.76, 0.1, 0.68),
-    new THREE.MeshStandardMaterial({ color: 0xe5d3b3, roughness: 0.82 })
-  );
-  floorIns.position.set(0, 0.05, 0);
+  const floorIns = assets.support([0.76, 0.1, 0.68], [0, 0.05, 0]);
   floorCabinetGroup.add(floorIns);
 
-  const floorRack = new THREE.Mesh(
-    new THREE.BoxGeometry(0.56, 0.96, 0.48),
-    new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.38, metalness: 0.08 })
-  );
-  finishBox(floorRack, 'cabinet', '+x');
-  floorRack.position.set(0, 0.58, 0);
-  floorRack.castShadow = true;
+  const floorRack = assets.housing('cabinet', [0.56, 0.96, 0.48], [0, 0.58, 0], 0.08, '+x');
   floorCabinetGroup.add(floorRack);
 
-  const floorHead = new THREE.Mesh(
-    new THREE.BoxGeometry(0.44, 0.34, 0.26),
-    new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.32 })
-  );
-  finishBox(floorHead, 'display', '+x');
-  floorHead.position.set(0, 1.23, 0);
+  const floorHead = assets.housing('display', [0.44, 0.34, 0.26], [0, 1.23, 0], 0, '+x');
   floorCabinetGroup.add(floorHead);
 
-  const floorScreen = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.28, 0.22),
-    new THREE.MeshBasicMaterial({ map: ecgTex })
-  );
-  floorScreen.rotation.y = Math.PI / 2;
-  floorScreen.position.set(0.222, 1.24, 0);
+  const floorScreen = assets.screen([0.28, 0.22], [0.222, 1.24, 0], '+x');
   floorCabinetGroup.add(floorScreen);
   floorCabinetGroup.visible = false;
   tagComponent(floorCabinetGroup, 'eut');
@@ -788,7 +737,6 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
 
     dispose() {
       scene.remove(root);
-      ecgTex.dispose();
     },
   };
 };

@@ -271,18 +271,23 @@ export function LabViewer({
       renderer.domElement.removeEventListener('pointerdown', onPointerDown);
       renderer.domElement.removeEventListener('pointerup', onPointerUp);
       controls.dispose();
+      // Tables, displays and cable runs may share resources within this scene.
+      const geometries = new Set<THREE.BufferGeometry>();
+      const materials = new Set<THREE.Material>();
       const maps = new Set<THREE.Texture>();
       scene.traverse((node) => {
         if (node instanceof THREE.Mesh || node instanceof THREE.Sprite || node instanceof THREE.Line) {
           if (node instanceof THREE.InstancedMesh) node.dispose();
-          if (!(node instanceof THREE.Sprite)) node.geometry.dispose();
+          if (!(node instanceof THREE.Sprite)) geometries.add(node.geometry);
           for (const material of [node.material].flat()) {
             if (material.map) maps.add(material.map);
-            material.dispose();
+            materials.add(material);
           }
         }
         if (node instanceof THREE.DirectionalLight) node.shadow.dispose();
       });
+      geometries.forEach((geometry) => geometry.dispose());
+      materials.forEach((material) => material.dispose());
       maps.forEach((map) => map.dispose());
       controller.dispose();
       renderer.dispose();

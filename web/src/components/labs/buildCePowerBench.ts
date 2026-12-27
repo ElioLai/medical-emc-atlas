@@ -1,10 +1,9 @@
 import { createPulseTrail } from './pulseTrail';
-import { finishBox } from './finishes';
+import { LabAssets } from './assets';
 import * as THREE from 'three';
 import {
   applyComponentHighlight,
   createDimensionLine,
-  createEcgScreenTexture,
   createLabelSprite,
   tagComponent,
   type LabSceneBuilder,
@@ -95,6 +94,7 @@ function createSpectrumCanvasTexture(kind: 'ce' | 'harmonics'): THREE.CanvasText
  * Scale: 1 unit = 1 meter
  */
 export const buildCePowerBench: LabSceneBuilder = (scene) => {
+  const assets = new LabAssets();
   const root = new THREE.Group();
   scene.add(root);
 
@@ -126,7 +126,7 @@ export const buildCePowerBench: LabSceneBuilder = (scene) => {
   // Copper bonding seam along wall-floor junction
   const bondStrip = new THREE.Mesh(
     new THREE.BoxGeometry(3.6, 0.035, 0.06),
-    new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.78, roughness: 0.25 })
+    assets.materials.solid('copperStrip')
   );
   bondStrip.position.set(0, 0.018, -0.78);
   wallGroup.add(bondStrip);
@@ -134,39 +134,22 @@ export const buildCePowerBench: LabSceneBuilder = (scene) => {
   tagComponent(wallGroup, 'ce-wall');
   root.add(wallGroup);
 
-  const ecgTex = createEcgScreenTexture();
-
   // 2A. Tabletop Setup (0.8m wooden table, EUT 0.4m from VCP wall -> z = -0.3)
-  const tabletopGroup = new THREE.Group();
-  const woodMat = new THREE.MeshStandardMaterial({ color: 0xd6ad78, roughness: 0.74 });
-  const tabletop = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.04, 0.8), woodMat);
-  tabletop.position.set(-0.65, 0.78, -0.1);
-  tabletopGroup.add(tabletop);
-  for (const [lx, lz] of [
-    [-1.28, -0.44],
-    [-0.02, -0.44],
-    [-1.28, 0.24],
-    [-0.02, 0.24],
-  ]) {
-    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.76, 0.055), woodMat);
-    leg.position.set(lx, 0.38, lz);
-    tabletopGroup.add(leg);
-  }
+  const tabletopGroup = assets.table({
+    size: [1.4, 0.04, 0.8],
+    center: [-0.65, 0.78, -0.1],
+    legSize: [0.055, 0.76, 0.055],
+    legY: 0.38,
+    legX: [-1.28, -0.02],
+    legZ: [-0.44, 0.24],
+    wood: 'wood',
+  });
 
   const desktopEut = new THREE.Group();
   desktopEut.position.set(-0.65, 0.8, -0.28);
-  const eutBox = new THREE.Mesh(
-    new THREE.BoxGeometry(0.42, 0.28, 0.26),
-    new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 })
-  );
-  finishBox(eutBox, 'display');
-  eutBox.position.y = 0.14;
+  const eutBox = assets.housing('display', [0.42, 0.28, 0.26], [0, 0.14, 0]);
   desktopEut.add(eutBox);
-  const eutScreen = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.28, 0.18),
-    new THREE.MeshBasicMaterial({ map: ecgTex })
-  );
-  eutScreen.position.set(0, 0.15, 0.132);
+  const eutScreen = assets.screen([0.28, 0.18], [0, 0.15, 0.132]);
   desktopEut.add(eutScreen);
   tabletopGroup.add(desktopEut);
   tagComponent(tabletopGroup, 'ce-eut');
@@ -174,34 +157,16 @@ export const buildCePowerBench: LabSceneBuilder = (scene) => {
 
   // 2B. Floor-Standing Setup (0.1m insulating pallet + 1.15m medical workstation cabinet)
   const floorEutGroup = new THREE.Group();
-  const insBlock = new THREE.Mesh(
-    new THREE.BoxGeometry(0.68, 0.1, 0.58),
-    new THREE.MeshStandardMaterial({ color: 0xe5d3b3, roughness: 0.82 })
-  );
-  insBlock.position.set(-0.65, 0.05, -0.2);
+  const insBlock = assets.support([0.68, 0.1, 0.58], [-0.65, 0.05, -0.2]);
   floorEutGroup.add(insBlock);
 
-  const cabBody = new THREE.Mesh(
-    new THREE.BoxGeometry(0.54, 0.92, 0.44),
-    new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.38, metalness: 0.08 })
-  );
-  finishBox(cabBody, 'cabinet');
-  cabBody.position.set(-0.65, 0.56, -0.2);
+  const cabBody = assets.housing('cabinet', [0.54, 0.92, 0.44], [-0.65, 0.56, -0.2], 0.08);
   floorEutGroup.add(cabBody);
 
-  const cabTop = new THREE.Mesh(
-    new THREE.BoxGeometry(0.46, 0.3, 0.24),
-    new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.32 })
-  );
-  finishBox(cabTop, 'display');
-  cabTop.position.set(-0.65, 1.17, -0.2);
+  const cabTop = assets.housing('display', [0.46, 0.3, 0.24], [-0.65, 1.17, -0.2]);
   floorEutGroup.add(cabTop);
 
-  const cabScreen = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.32, 0.2),
-    new THREE.MeshBasicMaterial({ map: ecgTex })
-  );
-  cabScreen.position.set(-0.65, 1.18, -0.078);
+  const cabScreen = assets.screen([0.32, 0.2], [-0.65, 1.18, -0.078]);
   floorEutGroup.add(cabScreen);
 
   floorEutGroup.visible = false;
@@ -221,14 +186,14 @@ export const buildCePowerBench: LabSceneBuilder = (scene) => {
     new THREE.BoxGeometry(0.32, 0.2, 0.02),
     new THREE.MeshStandardMaterial({ color: 0x0b6e7f, roughness: 0.4 })
   );
-  finishBox(lisnFront, 'panel');
+  assets.materials.finishBox(lisnFront, 'panel');
   lisnFront.position.set(0.28, 0.12, -0.085);
   lisnGroup.add(lisnFront);
 
   // Copper bonding plate under LISN
   const lisnBond = new THREE.Mesh(
     new THREE.BoxGeometry(0.46, 0.012, 0.4),
-    new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.8, roughness: 0.22 })
+    assets.materials.solid('copperPlate')
   );
   lisnBond.position.set(0.28, 0.006, -0.25);
   lisnGroup.add(lisnBond);
@@ -265,7 +230,7 @@ export const buildCePowerBench: LabSceneBuilder = (scene) => {
 
   const recBody = new THREE.Mesh(
     new THREE.BoxGeometry(0.5, 0.28, 0.38),
-    new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4, metalness: 0.25 })
+    assets.materials.solid('instrumentCase')
   );
   recBody.position.set(1.15, 0.79, 0.15);
   receiverGroup.add(recBody);
@@ -298,10 +263,7 @@ export const buildCePowerBench: LabSceneBuilder = (scene) => {
     new THREE.Vector3(0.75, 0.08, 0.02),
     new THREE.Vector3(0.92, 0.68, 0.12),
   ]);
-  const coaxMesh = new THREE.Mesh(
-    new THREE.TubeGeometry(coaxCurve, 24, 0.009, 8, false),
-    new THREE.MeshStandardMaterial({ color: 0x0b6e7f, roughness: 0.4 })
-  );
+  const coaxMesh = assets.cable(coaxCurve, 24, 0.009, 'coax');
   root.add(coaxMesh);
 
   // Animated noise pulses traveling along EUT -> LISN -> Receiver
@@ -407,8 +369,11 @@ export const buildCePowerBench: LabSceneBuilder = (scene) => {
 
       lisnGroup.visible = !isPower;
       cleanSourceGroup.visible = isPower;
-      recScreenMat.map = isPower ? harmTex : ceTex;
-      recScreenMat.needsUpdate = true;
+      const screenMap = isPower ? harmTex : ceTex;
+      if (recScreenMat.map !== screenMap) {
+        recScreenMat.map = screenMap;
+        recScreenMat.needsUpdate = true;
+      }
 
       l2Group.visible = state.tier === 'l2' || state.tier === 'l3';
       ceOnlyL2.visible = !isPower;
@@ -433,9 +398,8 @@ export const buildCePowerBench: LabSceneBuilder = (scene) => {
 
     dispose() {
       scene.remove(root);
-      ecgTex.dispose();
-      ceTex.dispose();
-      harmTex.dispose();
+      // The viewer owns the currently attached map.
+      (recScreenMat.map === ceTex ? harmTex : ceTex).dispose();
     },
   };
 };

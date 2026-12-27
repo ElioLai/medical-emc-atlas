@@ -1,10 +1,9 @@
 import { createPulseTrail } from './pulseTrail';
-import { finishBox } from './finishes';
+import { LabAssets } from './assets';
 import * as THREE from 'three';
 import {
   applyComponentHighlight,
   createDimensionLine,
-  createEcgScreenTexture,
   createLabelSprite,
   tagComponent,
   type LabSceneBuilder,
@@ -20,6 +19,7 @@ import {
  * - CS CDN distance: 0.1m ~ 0.3m + 50 Ohm termination on AE port (GB/T 17626.6 Fig 10)
  */
 export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
+  const assets = new LabAssets();
   const root = new THREE.Group();
   scene.add(root);
 
@@ -46,34 +46,19 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
   tagComponent(grpGroup, 'ci-grp');
   root.add(grpGroup);
 
-  const ecgTex = createEcgScreenTexture();
-
   // 2. EUT Group (sits on 0.1m insulating support directly on GRP — dynamically switches Tabletop vs Floor Cabinet!)
   const eutRoot = new THREE.Group();
   eutRoot.position.set(0.45, 0, 0);
   root.add(eutRoot);
 
-  const insSupport = new THREE.Mesh(
-    new THREE.BoxGeometry(0.68, 0.1, 0.54),
-    new THREE.MeshStandardMaterial({ color: 0xe5d3b3, roughness: 0.82 })
-  );
-  insSupport.position.y = 0.05;
+  const insSupport = assets.support([0.68, 0.1, 0.54], [0, 0.05, 0]);
   eutRoot.add(insSupport);
 
   // Tabletop medical monitor unit on 0.1m support
   const tabletopUnit = new THREE.Group();
-  const ttBody = new THREE.Mesh(
-    new THREE.BoxGeometry(0.42, 0.28, 0.26),
-    new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 })
-  );
-  finishBox(ttBody, 'display');
-  ttBody.position.y = 0.24;
+  const ttBody = assets.housing('display', [0.42, 0.28, 0.26], [0, 0.24, 0]);
   tabletopUnit.add(ttBody);
-  const ttScreen = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.28, 0.18),
-    new THREE.MeshBasicMaterial({ map: ecgTex })
-  );
-  ttScreen.position.set(0, 0.25, 0.132);
+  const ttScreen = assets.screen([0.28, 0.18], [0, 0.25, 0.132]);
   tabletopUnit.add(ttScreen);
   const ttStatusLed = new THREE.Mesh(
     new THREE.BoxGeometry(0.14, 0.02, 0.03),
@@ -85,25 +70,11 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
 
   // Floor-standing medical cabinet unit on 0.1m support
   const floorUnit = new THREE.Group();
-  const flBody = new THREE.Mesh(
-    new THREE.BoxGeometry(0.52, 0.88, 0.42),
-    new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.38 })
-  );
-  finishBox(flBody, 'cabinet');
-  flBody.position.y = 0.54;
+  const flBody = assets.housing('cabinet', [0.52, 0.88, 0.42], [0, 0.54, 0]);
   floorUnit.add(flBody);
-  const flHead = new THREE.Mesh(
-    new THREE.BoxGeometry(0.44, 0.28, 0.24),
-    new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.34 })
-  );
-  finishBox(flHead, 'display');
-  flHead.position.y = 1.12;
+  const flHead = assets.housing('display', [0.44, 0.28, 0.24], [0, 1.12, 0]);
   floorUnit.add(flHead);
-  const flScreen = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.3, 0.18),
-    new THREE.MeshBasicMaterial({ map: ecgTex })
-  );
-  flScreen.position.set(0, 1.13, 0.122);
+  const flScreen = assets.screen([0.3, 0.18], [0, 1.13, 0.122]);
   floorUnit.add(flScreen);
   const flStatusLed = new THREE.Mesh(
     new THREE.BoxGeometry(0.16, 0.025, 0.03),
@@ -120,7 +91,7 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
   const genGroup = new THREE.Group();
   const genBody = new THREE.Mesh(
     new THREE.BoxGeometry(0.54, 0.36, 0.42),
-    new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4, metalness: 0.25 })
+    assets.materials.solid('instrumentCase')
   );
   genBody.position.set(-1.15, 0.18, 0);
   genGroup.add(genBody);
@@ -147,7 +118,7 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
     new THREE.BoxGeometry(0.22, 0.06, 0.015),
     new THREE.MeshStandardMaterial({ color: 0x0284c7 })
   );
-  finishBox(cdnBadge, 'panel');
+  assets.materials.finishBox(cdnBadge, 'panel');
   cdnBadge.position.set(0, 0.1, 0.132);
   cdnGroup.add(cdnBadge);
   cdnGroup.position.set(-0.25, 0, 0);
@@ -193,7 +164,7 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
     new THREE.BoxGeometry(0.92, 0.09, 0.14),
     new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.72, roughness: 0.28 })
   );
-  finishBox(clampTrough, 'clamp');
+  assets.materials.finishBox(clampTrough, 'clamp');
   clampTrough.position.set(-0.32, 0.1, 0.56);
   clampGroup.add(clampTrough);
 
@@ -204,10 +175,7 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
     new THREE.Vector3(0.32, 0.16, 0.22),
     new THREE.Vector3(0.45, 0.18, 0.12),
   ]);
-  const sigCable = new THREE.Mesh(
-    new THREE.TubeGeometry(sigCurve, 28, 0.008, 8, false),
-    new THREE.MeshStandardMaterial({ color: 0x334155 })
-  );
+  const sigCable = assets.cable(sigCurve, 28, 0.008, 'signal');
   clampGroup.add(sigCable);
   tagComponent(clampGroup, 'ci-clamp');
   root.add(clampGroup);
@@ -361,7 +329,6 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
 
     dispose() {
       scene.remove(root);
-      ecgTex.dispose();
     },
   };
 };

@@ -1,0 +1,68 @@
+import * as THREE from 'three';
+import { LabMaterials, type CableFinish } from './materials';
+
+type XYZ = [number, number, number];
+interface TableSpec {
+  size: XYZ;
+  center: XYZ;
+  legSize: XYZ;
+  legY: number;
+  legX: [number, number];
+  legZ: [number, number];
+  wood: 'wood' | 'esdWood' | 'chamberWood';
+  castTop?: boolean;
+  receiveTop?: boolean;
+  castLegs?: boolean;
+}
+
+// Dimensions and local coordinates belong to the scene, never to a shared preset.
+export class LabAssets {
+  readonly materials = new LabMaterials();
+
+  table(spec: TableSpec) {
+    const group = new THREE.Group();
+    const wood = this.materials.solid(spec.wood);
+    const top = new THREE.Mesh(new THREE.BoxGeometry(...spec.size), wood);
+    top.position.set(...spec.center);
+    top.castShadow = !!spec.castTop;
+    top.receiveShadow = !!spec.receiveTop;
+    group.add(top);
+    const geometry = new THREE.BoxGeometry(...spec.legSize);
+    for (const z of spec.legZ) {
+      for (const x of spec.legX) {
+        const leg = new THREE.Mesh(geometry, wood);
+        leg.position.set(x, spec.legY, z);
+        leg.castShadow = !!spec.castLegs;
+        group.add(leg);
+      }
+    }
+    return group;
+  }
+
+  support(size: XYZ, center: XYZ) {
+    const pad = new THREE.Mesh(new THREE.BoxGeometry(...size), this.materials.solid('insulation'));
+    pad.position.set(...center);
+    return pad;
+  }
+
+  housing(kind: 'display' | 'cabinet', size: XYZ, center: XYZ, metalness = 0, front: '+x' | '+z' = '+z') {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), new THREE.MeshStandardMaterial({ metalness }));
+    this.materials.finishBox(mesh, kind, front);
+    mesh.position.set(...center);
+    return mesh;
+  }
+
+  screen(size: [number, number], center: XYZ, front: '+x' | '+z' = '+z') {
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(...size), this.materials.screen);
+    if (front === '+x') mesh.rotation.y = Math.PI / 2;
+    mesh.position.set(...center);
+    return mesh;
+  }
+
+  cable(path: THREE.Curve<THREE.Vector3>, segments: number, radius: number, surface: CableFinish) {
+    return new THREE.Mesh(
+      new THREE.TubeGeometry(path, segments, radius, 8, false),
+      this.materials.solid(surface)
+    );
+  }
+}
