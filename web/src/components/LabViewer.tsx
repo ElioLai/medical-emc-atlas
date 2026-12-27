@@ -1,3 +1,4 @@
+import { createRenderLoop } from './labs/renderLoop';
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
@@ -72,9 +73,11 @@ export function LabViewer({
   const [webglError, setWebglError] = useState<string | null>(null);
 
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const redraw = useRef<(() => void) | null>(null);
   const stateRef = useRef({ modeId, tier, playing, polarization, eutMount, coilAxis, rate });
   useEffect(() => {
     stateRef.current = { modeId, tier, playing, polarization, eutMount, coilAxis, rate };
+    redraw.current?.();
   }, [modeId, tier, playing, polarization, eutMount, coilAxis, rate]);
 
   const highlightFnRef = useRef<((id: string | null) => void) | null>(null);
@@ -96,6 +99,7 @@ export function LabViewer({
 
   useEffect(() => {
     highlightFnRef.current?.(selectedCompId);
+    redraw.current?.();
   }, [selectedCompId]);
 
   const stageRef = useRef<HTMLElement>(null);
@@ -129,7 +133,8 @@ export function LabViewer({
 
     const width = container.clientWidth || 720;
     const height = container.clientHeight || 460;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    const pixelRatio = () => Math.min(window.devicePixelRatio, container.clientWidth < 600 ? 1.5 : 2);
+    renderer.setPixelRatio(pixelRatio());
     renderer.setSize(width, height);
     renderer.localClippingEnabled = config.id === 'chamber-3m';
     renderer.shadowMap.enabled = true;
@@ -219,22 +224,17 @@ export function LabViewer({
       if (w > 0 && h > 0) {
         camera.aspect = w / h;
         fitCamera();
+        renderer.setPixelRatio(pixelRatio());
         renderer.setSize(w, h);
+        redraw.current?.();
       }
     });
     resizeObs.observe(container);
 
-    let rafId = 0;
-    let lastTime: number | undefined;
     let hudAccum = 0;
     let previous: typeof stateRef.current | undefined;
-
-    const tick = (now: number) => {
-      rafId = requestAnimationFrame(tick);
-      // RAF timestamps can precede performance.now() during a scene switch.
-      const dt = lastTime === undefined ? 0 : Math.min(0.05, (now - lastTime) / 1000);
-      lastTime = now;
-
+    let lastHud: LabTelemetry | undefined;
+    const loop = createRenderLoop(container, (dt) => {
       const state = stateRef.current;
       // Freeze interpolated equipment too. If the user changes the setup while
       // paused, settle its transforms once without advancing the scene clock.
@@ -248,15 +248,25 @@ export function LabViewer({
       renderer.render(scene, camera);
 
       hudAccum += dt;
-      if (hudAccum >= 0.12) {
+      if (hudAccum >= 0.12 || !state.playing || setupChanged) {
         hudAccum = 0;
-        setTelemetry(latestTelemetry);
+        if (!lastHud || lastHud.primaryLabel !== latestTelemetry.primaryLabel
+          || lastHud.primaryValue !== latestTelemetry.primaryValue
+          || lastHud.secondaryLabel !== latestTelemetry.secondaryLabel
+          || lastHud.secondaryValue !== latestTelemetry.secondaryValue) {
+          setTelemetry(latestTelemetry);
+          lastHud = latestTelemetry;
+        }
       }
-    };
-    rafId = requestAnimationFrame(tick);
+      return state.playing;
+    });
+    redraw.current = loop.invalidate;
+    controls.addEventListener('change', loop.invalidate);
 
     return () => {
-      cancelAnimationFrame(rafId);
+      controls.removeEventListener('change', loop.invalidate);
+      redraw.current = null;
+      loop.dispose();
       resizeObs.disconnect();
       renderer.domElement.removeEventListener('pointerdown', onPointerDown);
       renderer.domElement.removeEventListener('pointerup', onPointerUp);
