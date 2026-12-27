@@ -486,6 +486,88 @@ export const insights: Record<Mode, Partial<Record<PartId, Insight>>> = {
       ],
     },
   },
+  'ce-lan': {
+    'lan-aan': {
+      ask: ['同一只盒子为什么接三根线？', 'Why are there three leads on one box?'],
+      story: [
+        '两根网线让监护仪和通信对端保持连接。第三根是同轴线，接收机通过它观察网线整体相对参考地的骚扰。AAN 还减小了对端自身噪声对结果的影响。',
+        'Two Ethernet leads keep the monitor connected to its link partner. A third lead carries an RF sample to the receiver. The AAN also reduces the influence of noise from the partner.',
+      ],
+      look: [
+        '认清 EUT、AE 和 RF 三个接口。EUT 侧接蓝线，AE 侧接橙线，RF 口接绿线。再看底部与参考平面搭接的铜板。',
+        'Identify the blue EUT cable, orange AE cable and green RF lead. Notice the copper bonding plate beneath the AAN.',
+      ],
+      why: [
+        'AAN 稳定网口看到的共模阻抗，表 7 的基准是 150 Ω。双绞线的差模阻抗、接收机输入阻抗和这个共模阻抗各有用途，不能混用。',
+        'The AAN stabilizes the common-mode impedance at the port. Table 7 uses a 150 Ω reference. Distinguish this from differential pair impedance and the receiver input impedance.',
+      ],
+      concept: 'emission',
+      boundary: [
+        '按 CISPR 32 表 C.1 和 C.4.1.6.2 选择测量程序。线缆类别、线对数、LCL 和适配器都要匹配。PoE 还要核对供电兼容性。',
+        'Select the procedure using CISPR 32 Table C.1 and C.4.1.6.2. Match category, pair count, LCL and adapters. Verify power compatibility for PoE.',
+      ],
+    },
+    'lan-eut': {
+      ask: ['数据没丢，为什么还能测到骚扰？', 'Why can there be noise with no packet loss?'],
+      story: [
+        '接收数据时，芯片看一对线两端电压的差。两根线相对地一起上下变化，这个差可能几乎不动，整条线却在向外传递共模噪声。',
+        'Data recovery depends on the difference between two wires. If both voltages move together relative to ground, their difference may hardly change while common-mode noise travels along the cable.',
+      ],
+      look: [
+        '沿主机网口找蓝色双绞线。这里是设备把骚扰送出，CS 传导抗扰度则由外部施加射频干扰。',
+        'Trace the blue cable from the port. Emissions travel out of the device. In conducted RF immunity testing, an external source applies RF.',
+      ],
+      why: [
+        '两条路径的阻抗或寄生电容不相等时，原本等幅反向的信号可能出现同向分量。下图只抽出一对线，切换平衡程度，观察两根线的平均电位。',
+        'Unequal impedances or stray capacitances can convert an opposite-polarity pair into a common-mode component. Change the balance of this one-pair example and watch the mean potential.',
+      ],
+      concept: 'balance',
+      boundary: [
+        '按 CISPR 11:2024 的 3.1.34 看预期连接对象。接局域网的铜缆以太网口是典型例子。仅凭 RJ45 外形无法判定专用互连是否适用。',
+        'Use intended connections under 3.1.34 of CISPR 11:2024. Copper Ethernet into a LAN is a typical case. An RJ45 shell alone cannot classify a proprietary interconnect.',
+      ],
+    },
+    'lan-ae': {
+      ask: ['为什么网线另一头还要接设备？', 'Why connect a device at the far end?'],
+      story: [
+        '只插一根悬空网线，主机可能一直在寻找对端。接上 AE 后，双方协商速率并交换业务数据，主机内的活动才有代表性。',
+        'An open cable may leave the monitor searching for a link. With an AE present the endpoints negotiate speed and exchange data, allowing representative operation.',
+      ],
+      look: [
+        '从右侧对端沿橙线找到 AAN。橙色箭头只标出通信的一段，实际链路可双向收发。',
+        'Trace the orange cable from the partner on the right to the AAN. The arrow shows one segment of traffic. The actual link can carry data both ways.',
+      ],
+      why: [
+        '链路速率和业务负载能改变重复活动的节奏。下面只比较两种重复频率对谱线间距的影响。实际以太网的编码、扰码和时钟都可能改变频谱。',
+        'Link speed and traffic can change repeated activity. Compare two repetition rates and their spectral spacing. Ethernet coding, scrambling and clocks also shape the real spectrum.',
+      ],
+      concept: 'spectrum',
+      boundary: [
+        '按 CISPR 32 附录 B 核对端口激励，记录对端、协商速率和实际数据活动。仅靠亮灯或偶发的 ping 不足以说明代表性。',
+        'Check port exercise under Annex B of CISPR 32. Record the partner, negotiated rate and actual data activity. A link light or occasional ping alone cannot establish representativeness.',
+      ],
+    },
+    'lan-rx': {
+      ask: ['接收机屏幕上的电平能直接查表吗？', 'Can I compare the screen reading directly?'],
+      story: [
+        'AAN 和同轴线会改变送到接收机的电平。先查接收机是否已经加载修正曲线，再把结果还原到网口，避免漏加或重复加。',
+        'The AAN and coaxial path change the level reaching the receiver. Check any correction curves already loaded before referring the result back to the port.',
+      ],
+      look: [
+        '沿绿线从 RF 口找到接收机。点播放栏中的表 7，按频率查看 A 类或 B 类的 QP 与 AV 限值。',
+        'Follow green from the RF port to the receiver. Open Table 7 in the playback bar to read Class A or B limits for each detector at your frequency.',
+      ],
+      why: [
+        '用对数单位表示时，端口电平等于原始电平加该频点的分压系数和通路损耗。下图用假设读数演示同一修正量加一次和加两次的差别。',
+        'In logarithmic units add the voltage division factor and path losses at the frequency of interest. This example applies one hypothetical correction once or twice.',
+      ],
+      concept: 'correction',
+      boundary: [
+        'AAN 电压法依 C.4.1.6.2 修正后比对电压限值。非侵入法另按 C.4.1.6.4 评估电流和修正后电压，不能换算一列代替两项测量。',
+        'For the AAN method compare corrected voltage under C.4.1.6.2. The non-invasive method in C.4.1.6.4 evaluates current and corrected voltage. Converting one column cannot replace both measurements.',
+      ],
+    },
+  },
   ce: {
     'ce-lisn': {
       concept: 'emission',
@@ -1057,16 +1139,16 @@ export const insights: Record<Mode, Partial<Record<PartId, Insight>>> = {
       concept: 'cm',
       ask: ['为什么要把干扰送到一整束线上？', 'Why couple RF to a cable bundle?'],
       look: [
-        '找到网络、主机和端接件，观察蓝色注入与橙色回流。',
-        'Identify network, device and termination. Follow blue injection and orange return.',
+        '两只 CDN 都落在金属参考面上，主机放在 0.10 m 绝缘垫上。从机壳投影到每只 CDN 的水平净距均为 0.20 m。',
+        'Both CDNs sit on the metal plane. A 0.10 m insulating support holds the EUT. Each CDN is 0.20 m horizontally from the projected case edge.',
       ],
       why: [
         '网络建立受控的共模激励。设备输入的不对称可能把它转换成差模误差。',
         'The network establishes common-mode excitation. Input imbalance can convert it to differential error.',
       ],
       boundary: [
-        '核对端口对应的注入器和校准配置，不能将端接值直接当成整条回路阻抗。',
-        'Check device selection and calibration. A termination does not equal the entire loop impedance.',
+        '按 GB/T 17626.6—2017 第 7.1、7.2 条和图 10 注 b 核对。水平距离 L 为 0.1–0.3 m。本例只在一只非注入 CDN 的射频口接 50 Ω 负载。端口和端接选择另见 7.4.3、7.5。',
+        'See GB/T 17626.6—2017, 7.1, 7.2 and Fig. 10 note b. Horizontal distance L is 0.1–0.3 m. In this example one non-injecting CDN has a 50 Ω load at its RF port. See 7.4.3 and 7.5 for port and termination selection.',
       ],
       story: [
         '长线会像天线一样接收外界广播。试验用受控的射频信号模拟电缆拾取的干扰。前端两路稍有差异，就可能把一起移动的电位变成测量误差。',
@@ -1117,8 +1199,8 @@ export const insights: Record<Mode, Partial<Record<PartId, Insight>>> = {
       concept: 'coupling',
       ask: ['没有直接搭线，回路怎样闭合？', 'How can the loop close without a jumper?'],
       look: [
-        '橙线画的是一种可能的共模回流，注意主机与金属面之间的间隙。',
-        'Orange represents one possible common-mode return. Notice the gap above the metal plane.',
+        '沿橙色箭头从右侧端口找到端接的 CDN 和参考面。另看主机下方的绝缘支座，机壳与金属面之间也有分布电容。',
+        'Follow the orange arrows to the terminated CDN and reference plane. Notice the insulating support under the EUT. Stray capacitance also exists between its enclosure and the plane.',
       ],
       why: [
         '高频下，分布电容和线束可共同构成回流网络。',

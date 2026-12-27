@@ -1,5 +1,6 @@
 import { pick, isMode, itemMode, tests } from './study/model';
-import { cases,firstIssue } from './study/cases';
+import { issuesFor,firstIssue } from './study/cases';
+import { LanGuide } from './lan/LanGuide';
 import { topics } from './study/topics';
 import { LanguageButton } from './LanguageButton';
 import { useLocale } from '../i18n/locale';
@@ -14,7 +15,8 @@ import {
   Search,
   X,
 } from 'lucide-react';
-import { STANDARD_MAP, TEST_ITEMS, searchTestItems } from '../data/registry';
+import { STANDARD_MAP, TEST_ITEMS, searchTestItems, prefersLan } from '../data/registry';
+import { lanBench } from '../data/ceLan';
 import { useStudyChoice } from '../useStudyChoice';
 
 interface RulesMatrixProps {
@@ -50,19 +52,41 @@ export function RulesMatrix({
   const [filter, setFilter] = useStudyChoice<CategoryFilter>(
     'filter', 'all', ['all', 'emission', 'immunity', 'has-3d']
   );
-  const activeItem = TEST_ITEMS.find(item => item.id === activeItemId);
+  const [port, setPort] = useState<'ce' | 'ce-lan' | null>(null);
+  const inferredPort = (query.trim() ? prefersLan(query) : previousMode === 'ce-lan') ? 'ce-lan' : 'ce';
+  const showLan = (port ?? inferredPort) === 'ce-lan';
+  const lan = activeItemId === 'ce-lan';
+  const activeItem = TEST_ITEMS.find(item => item.id === (lan ? 'ce' : activeItemId));
   const [learnTab, setLearnTab] = useStudyChoice<LearnTab>('rule-tier', 'level1', ['level1', 'level2', 'level3','level4']);
-  const destination=(item:typeof TEST_ITEMS[number])=>isMode(previousMode)&&tests[previousMode]===item.id?previousMode:itemMode(item.id,item.labModeId);
-  const target=activeItem?destination(activeItem):undefined;
-  const L=pick(english);
+  const destination = (item: typeof TEST_ITEMS[number]) => {
+    if (item.id === 'ce') return showLan ? 'ce-lan' : 'ce';
+    if (isMode(previousMode) && tests[previousMode] === item.id) return previousMode;
+    return itemMode(item.id, item.labModeId);
+  };
+  const target = activeItem?.id === 'ce' ? (lan ? 'ce-lan' : 'ce')
+    : activeItem ? destination(activeItem) : undefined;
+  const L = pick(english);
   const lessonSummary=(tab:'level3'|'level4')=>{
     if(isMode(target)){
-      const topic=topics[target],fault=cases[tests[target]][firstIssue(target)];
+      const topic=topics[target],fault=issuesFor(target)[firstIssue(target)];
       return tab==='level3'? L(topic.question)+' '+L(topic.distinction) : L(fault.question)+' '+L(fault.evidence);
     }
     return tab==='level3'?L(['快速变化的电压可以经分布电容产生瞬态电流。在 EFT 实验室中，分别看电源线 CDN 和信号线耦合夹两种注入方式，再沿参考平面追踪一条可能的回流路径。','A fast voltage edge can drive current through stray capacitance. Follow the power CDN or signal clamp and trace a possible return via the reference plane.']):L(['设备突然重启时，先核对电源和复位记录。进入实验室对照两种线索，再选择待验证的改动及复测方法。','For a sudden restart, compare supply and reset records. Open the lab to compare findings and plan one change and a retest.']);
   };
   const dialogRef = useRef<HTMLDialogElement | null>(null);
+  const portPicker = (inDialog: boolean) => {
+    const selected = inDialog ? lan : showLan;
+    return <div role="group" className={inDialog ? 'lan-chips' : 'lan-chips lan-row-select'}
+      aria-label={english ? 'CE port' : '传导发射端口'}>
+      {(['ce','ce-lan'] as const).map(id=><button type="button" key={id} aria-pressed={selected === (id === 'ce-lan')}
+        onClick={()=>{
+          setPort(id);
+          if (inDialog) onSelectItem(id);
+        }}>
+        {id === 'ce-lan' ? (english ? 'LAN' : '网口') : (english ? 'Mains' : '电源口')}
+      </button>)}
+    </div>;
+  };
 
   const items = searchTestItems(query).filter((item) => {
     if (filter === 'emission') return item.category === 'emission';
@@ -153,8 +177,8 @@ export function RulesMatrix({
             type="search"
             className="search-input"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={english ? 'Test or clause · ESD, 17626.2' : '项目或条款 · ESD、17626.2'}
+            onChange={(e) => { setPort(null); setQuery(e.target.value); }}
+            placeholder={english ? 'Test or clause · LAN, ESD' : '项目或条款 · 网口、ESD'}
             aria-label={tr("搜索医疗 EMC 测试项目与标准条款")}
           />
         </div>
@@ -186,6 +210,7 @@ export function RulesMatrix({
         {(query || filter !== 'all') && (
           <button type="button" onClick={() => {
             setQuery('');
+            setPort(null);
             setFilter('all');
             document.getElementById('matrix-search-input')?.focus();
           }}>
@@ -224,18 +249,20 @@ export function RulesMatrix({
               ) : (
                 items.map((item) => {
                   const baseStd = STANDARD_MAP.get(item.baseStandardId);
+                  const net = item.id === 'ce' && showLan;
                   const showDetails = () => {
                     setLearnTab('level1');
-                    onSelectItem(item.id);
+                    onSelectItem(net ? 'ce-lan' : item.id);
                   };
                   return (
                     <tr key={item.id}>
                       <th scope="row">
                         <button type="button" className="item-title-cell" onClick={showDetails}>
                           <span className="item-code">{item.code}</span>
-                          <span className="item-name-zh">{english ? item.nameEn : item.nameZh}</span>
-                          {!english && <span className="item-name-en">{item.nameEn}</span>}
+                          <span className="item-name-zh">{net ? (english ? 'Wired network port' : '有线网络端口传导发射') : english ? item.nameEn : item.nameZh}</span>
+                          {!english && <span className="item-name-en">{net ? 'Wired network port' : item.nameEn}</span>}
                         </button>
+                        {item.id === 'ce' && portPicker(false)}
                       </th>
                       <td>
                         <span
@@ -246,6 +273,21 @@ export function RulesMatrix({
                           {item.category === 'emission' ? tr('发射 EMI') : tr('抗扰度 EMS')}
                         </span>
                       </td>
+                      {net ? <>
+                        <td>
+                          <div className="level-cell">
+                            <span className="level-text">{english ? 'Check product scope and edition. Wired network supplement for Groups 1 and 2.' : '按产品适用文件确定版本。1 组、2 组的有线网络端口均有对应要求。'}</span>
+                            <div className="clause-meta"><span className="mono">GB 4824—2025 · {english?'Table 7':'表 7'}</span>{renderStatusBadge('draft')}</div>
+                          </div>
+                        </td>
+                        <td>
+                          <div className="level-cell">
+                            <span className="level-text">{english ? 'CISPR 11:2024 introduced LAN limits. Confirm the edition invoked by the medical standard.' : '网口限值来自 CISPR 11:2024，需另核医用并列标准引用的版本。'}</span>
+                            <span className="mono">150 kHz–30 MHz · QP / AV</span>
+                          </div>
+                        </td>
+                        <td><div className="level-cell"><b>GB 4824—2025</b><span>CISPR 11:2024</span><span>CISPR 32 · C.1</span></div></td>
+                      </> : <>
                       <td>
                         <div className="level-cell">
                           <span className="level-text">{tr(item.yy9706.generalLevel)}</span>
@@ -274,6 +316,7 @@ export function RulesMatrix({
                           </span>
                         </div>
                       </td>
+                      </>}
                       <td>
                         <div className="row-actions">
                           <button
@@ -326,7 +369,8 @@ export function RulesMatrix({
                   </span>
                 </div>
                 <h1 id="detail-dialog-title">
-                  {!english && activeItem.nameZh + ' · '}{activeItem.nameEn}
+                  {activeItem.id === 'ce' ? L(topics[lan ? 'ce-lan' : 'ce'].title)
+                    : <>{!english && activeItem.nameZh + ' · '}{activeItem.nameEn}</>}
                 </h1>
               </div>
               <form method="dialog">
@@ -342,7 +386,14 @@ export function RulesMatrix({
               </form>
             </div>
 
-            <div className="dialog-body">
+            <div className="dialog-body" key={activeItem.id}>
+              {activeItem.id === 'ce' && <div className="lan-rule-head">
+                {portPicker(true)}
+                <button type="button" className="icon-btn primary" onClick={()=>onJumpToLab(lanBench.id, target)}>
+                  <Box size={14}/>{lan ? L(['网口 3D 布置', 'LAN setup']) : L(['电源口 3D 布置', 'Mains setup'])}
+                </button>
+              </div>}
+              {lan ? <LanGuide /> : <>
               <p className="detail-description">{tr(activeItem.oneLiner)}</p>
               {/* Dual-Track Parameter Comparison */}
               <div className="detail-section">
@@ -386,7 +437,8 @@ export function RulesMatrix({
                 </div>
               </div>
 
-              {/* Tiered Learning Tabs (L1 / L2 / L3) */}
+              </>}
+              {/* Tiered learning tabs */}
               <div className="detail-section">
                 <h2>
                   <GraduationCap size={16} aria-hidden="true" />
@@ -424,11 +476,14 @@ export function RulesMatrix({
                   aria-labelledby={`learn-tab-${learnTab}`}
                   className="tier-callout"
                 >
-                  {learnTab === 'level3'||learnTab==='level4'? lessonSummary(learnTab):tr(activeItem.learn[learnTab])}
+                  {learnTab === 'level3'||learnTab==='level4'? lessonSummary(learnTab)
+                    : lan ? tr(lanBench.components[0].levels[learnTab === 'level1' ? 'l1' : 'l2'])
+                    : tr(activeItem.learn[learnTab])}
                 </div>
               </div>
 
               {/* Applicability Conditions */}
+              {!lan && <>
               <div className="detail-section">
                 <h2>{tr("适用条件与执行要点")}</h2>
                 <ul className="bullet-list">
@@ -451,6 +506,7 @@ export function RulesMatrix({
                 </ul>
               </div>
 
+              </>}
               {activeItem.labSceneId && (
                 <div>
                   <button
@@ -458,8 +514,7 @@ export function RulesMatrix({
                     className="icon-btn primary"
                     onClick={() => {
                       const targetLab = activeItem.labSceneId!;
-                      const targetMode = destination(activeItem);
-                      onJumpToLab(targetLab, targetMode,learnTab==='level4'?4:learnTab==='level3'?3:undefined);
+                      onJumpToLab(targetLab, target,learnTab==='level4'?4:learnTab==='level3'?3:undefined);
                     }}
                   >
                     <Box size={15} aria-hidden="true" />

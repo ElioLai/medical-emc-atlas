@@ -6,11 +6,11 @@ import type { EutMount } from '../labs/sceneTypes';
 import type { Copy, Depth } from '../eft/lesson';
 
 import { move, reveal } from '../eft/readerTools';
-import { type PartId, type Mode, pick, partList, partName, tests } from './model';
+import { type PartId, type Mode, pick, partList, partName } from './model';
 import { topics } from './topics';
 import { insights } from './insights';
 import { principles } from './principles';
-import { cases, firstIssue, scenario } from './cases';
+import { issuesFor, firstIssue, scenario } from './cases';
 import { Trouble } from './Trouble';
 import { Flow } from './Flow';
 import { Plot, Formula } from './Plot';
@@ -74,7 +74,7 @@ export function Reader({
   const model = principles[note.concept];
   const extra = part === 'esd-gun' ? 'charge' : part === 'ce-receiver' && mode === 'ce' ? 'detector' : null;
   const [symptom, setSymptom] = useStudyChoice<number>('study-case.' + mode, firstIssue(mode), [0, 1, 2, 3]);
-  const problems = cases[tests[mode]];
+  const problems = issuesFor(mode);
   const issue = problems[symptom];
   const pickCase = (i: number) => {
     const dest = scenario(mode, i);

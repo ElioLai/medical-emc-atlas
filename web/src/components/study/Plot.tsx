@@ -71,6 +71,28 @@ function Drawing({ id, on, t }: { id: Concept; on: boolean; t: Translator }) {
   );
   function draw() {
     switch (id) {
+      case 'balance': {
+        const k = on ? 0.4 : 1;
+        return <>
+          {two(n('线对电压', 'Pair voltages'), n('共模分量', 'Common mode'))}
+          {line(x => 32 - 17 * wave(3, x))}
+          {line(x => 32 + 17 * k * wave(3, x), o, true)}
+          {line(x => 92 - 17 * (1 - k) / 2 * wave(3, x), '#00866d')}
+          {note(284, 124, '(V₁ + V₂) / 2', ink, 'end')}
+        </>;
+      }
+      case 'correction': {
+        return <>
+          {note(15, 14, n('电压电平', 'Voltage level') + ' · dBµV', ink, 'start')}
+          <rect x="15" y="44" width="168" height="31" fill={b} />
+          <rect x="183" y="44" width="35" height="31" fill="#00866d" />
+          {on && <rect x="218" y="44" width="35" height="31" fill={o} />}
+          {note(99, 64, '48', 'white')}
+          {note(200.5, 64, '+10', 'white')}
+          {on && note(235.5, 64, '+10', 'white')}
+          {note(15, 108, on ? '48 + 10 + 10 = 68 dBµV' : '48 + 10 = 58 dBµV', on ? o : ink, 'start')}
+        </>;
+      }
       case 'paths': {
         const arrow = (y: number, right: boolean, c: string) => (
           <g stroke={c} strokeWidth={3}>

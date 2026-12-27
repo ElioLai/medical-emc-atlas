@@ -1,6 +1,24 @@
 import type { Concept, Principle } from './model';
 
 export const principles: Record<Concept, Principle> = {
+  balance: {
+    title: ['两根线相加还剩多少？', 'What remains when the pair is added?'],
+    formula: 'V_CM = (V₁ + V₂) / 2',
+    meaning: ['两根线对同一参考点的电压取平均，得到这一对线的共模电压。', 'The mean of two wire voltages relative to one reference gives the pair’s common-mode voltage.'],
+    a: ['理想平衡', 'Balanced'], b: ['一侧衰减', 'Unequal loss'],
+    first: ['两路等幅反向，平均电位为零。', 'Equal opposite voltages give zero mean potential.'],
+    second: ['橙色一路衰减，绿色共模分量出现。', 'Attenuating the orange path leaves a green common-mode component.'],
+    caveat: ['这里只画一对线的瞬时电压。整根线缆还要考虑其余线对、屏蔽层、端接与频率。', 'This illustrates instantaneous voltages on one pair. Other pairs, screening, terminations and frequency also matter.'],
+  },
+  correction: {
+    title: ['同一个系数加了几次？', 'How many times was the factor added?'],
+    formula: 'L_port = L_raw + F_AAN + L_cable',
+    meaning: ['例中原始读数为 48 dBµV，假设分压系数和线损合计 10 dB。蓝色表示原读数，绿色表示一次修正。', 'The example starts at 48 dBµV and assumes 10 dB combined division factor and loss. Blue shows the raw reading and green shows one correction.'],
+    a: ['修正一次', 'Once'], b: ['重复修正', 'Twice'],
+    first: ['得到 58 dBµV。原始读数和修正量分开保存。', 'The result is 58 dBµV. Keep raw readings and factors separately.'],
+    second: ['软件再次加上 10 dB，误报为 68 dBµV。', 'Applying the same 10 dB again gives an erroneous 68 dBµV.'],
+    caveat: ['10 dB 仅为算例。实测使用本机校准数据，另核对衰减器、放大器和仪器内置修正。', 'The 10 dB value is illustrative. Use calibrated factors and account for attenuators, amplifiers and instrument corrections.'],
+  },
   rays: {
     formula: 'E = E₁ + E₂',
     title: ['同样两条路径，何时相长？', 'When do the two waves add?'],

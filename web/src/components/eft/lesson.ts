@@ -100,12 +100,12 @@ export function lesson(t: Copy, id: Part) {
           'A capacitive touchscreen senses a finger through glass. The clamp and the wire inside a cable can also interact through the electric field across an insulator.',
         ),
         read: t(
-          '看前方的长夹子。夹板电压突然变化，线芯上的电荷也跟着重新分布。蓝色箭头沿信号线指向设备。',
-          'Watch the long clamp at the front. A sudden voltage change on its plates redistributes charge on the cable. Follow the blue arrow to the device.',
+          '先看发生器到夹板的青色同轴线，再看从辅助设备 AE 穿过夹具、接到 EUT 的黑色信号线。蓝色箭头先沿馈线到夹板，再沿受扰信号线指向 EUT。',
+          'Follow the teal coax from the generator to the clamp. The black cable runs from the AE through the clamp to the EUT. Blue arrows trace the feed first, then the disturbance on the signal cable.',
         ),
         detail: t(
-          '不用剥线，也没有金属直接碰到线芯。主图省略了发生器给夹板馈电的引线。这里演示普通信号线，患者耦合电缆须单独判断。',
-          'No bare metal touches the conductor. The lead feeding the clamp plates is omitted. An ordinary signal cable is shown. Patient-coupled leads require a separate assessment.',
+          '发生器接在靠近 EUT 的夹板端。信号线绝缘层完整，夹板通过电场耦合扰动。这里演示普通信号线，患者耦合电缆须单独判断。',
+          'The generator connects to the clamp end nearest the EUT. An electric field couples the pulse through intact insulation. This example uses an ordinary signal cable. Assess patient-coupled leads separately.',
         ),
         physics: t('变化越快，耦合电流为何越大？', 'Why does a faster edge drive more current?'),
         cause: t(

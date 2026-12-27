@@ -15,7 +15,7 @@ import { Protocol } from '../eft/EftFix';
 import { type Copy } from '../eft/lesson';
 import { type Mode, type PartId, tests, pick, partName } from './model';
 import { insights } from './insights';
-import { cases, emission } from './cases';
+import { issuesFor, emission } from './cases';
 import { papers } from './papers';
 
 interface Props {
@@ -31,9 +31,9 @@ export function Trouble({ mode, part, index, webgl, showExample, openPhysics }: 
   const { english } = useLocale();
   const t: Copy = (zh, en) => (english ? en : zh);
   const tr = pick(english);
-  const id = tests[mode];
+  const id = mode === 'ce-lan' ? mode : tests[mode];
   const [choice, setChoice] = useStudyChoice<number>('clue.' + id + '.' + index, 0, [0, 1]);
-  const sample = cases[id][index];
+  const sample = issuesFor(mode)[index];
   const paper = papers[mode];
   const selected = sample.clues[choice];
   const pin = sample.pin;

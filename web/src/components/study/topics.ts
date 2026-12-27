@@ -50,7 +50,7 @@ export const topics: Record<Mode, Topic> = {
     ],
   },
   ce: {
-    title: ['CE 传导发射', 'CE · Conducted emissions'],
+    title: ['CE 电源口传导发射', 'CE · AC mains'],
     question: ['设备在用电，为什么噪声会往回走？', 'If power flows in, why does noise travel out?'],
     everyday: [
       '水泵从管道取水，阀门开合却会让管道振动。开关电源从电网取能时，快速变化的电流也能沿电源线把高频扰动带出设备。',
@@ -71,6 +71,30 @@ export const topics: Record<Mode, Topic> = {
     limit: [
       '内部电池运行和接适配器运行要分开评估。模拟手仅展示局部关系，不能用它确认患者端、手持区或接线方式。',
       'Assess battery operation and operation with an adapter separately. The hand diagram cannot confirm patient connections, grip area or wiring.',
+    ],
+  },
+  'ce-lan': {
+    title: ['CE 网口传导发射', 'CE · Wired LAN'],
+    question: ['网口能正常传数据，为什么还要测发射？', 'Why measure emissions on a working Ethernet link?'],
+    everyday: [
+      '监护仪和护士站可以正常交换数据，网线上仍可能有相对参考地的共模骚扰。',
+      'A monitor can exchange data with a nurses’ station while its cable carries common-mode noise relative to the reference plane.',
+    ],
+    watch: [
+      '先看对端维持通信，再看蓝线上的共模骚扰和绿色支路的射频取样。分段慢放只是为了看清接线，实测时链路保持工作。',
+      'Follow the link partner, common-mode path in blue and RF sample in green. These steps are separated for clarity. Traffic continues during measurement.',
+    ],
+    distinction: [
+      '本例是四对非屏蔽双绞线的 AAN 电压法。绿色线只传递测量信号。供电支路省略，图示仅供学习。',
+      'This example uses the AAN voltage method for four unscreened pairs. Green carries the RF sample. Power branches are omitted in this teaching view.',
+    ],
+    rule: [
+      'GB 4824—2025 等同采用 CISPR 11:2024。试验场地测量时，1 组见 6.2.1.3，2 组见 6.3.1.3，均按表 7 查有线网络端口限值。',
+      'GB 4824—2025 adopts CISPR 11:2024 identically. For test-site measurements, 6.2.1.3 (Group 1) and 6.3.1.3 (Group 2) both refer wired network ports to Table 7.',
+    ],
+    limit: [
+      '先按 3.1.34 核对联网用途，再查 7.5.2 和 CISPR 32。设备内部互连、网口、交流电源口分别评估。医疗注册所用版本另查适用文件和过渡要求。',
+      'Check network use under 3.1.34, then 7.5.2 and CISPR 32. Assess system interconnects, LAN and AC mains separately. Confirm editions and transition rules for medical submissions.',
     ],
   },
   harmonics: {
@@ -261,8 +285,8 @@ export const topics: Record<Mode, Topic> = {
       'A cable can act as a receiving antenna. The test simulates picked-up RF under controlled conditions. A small imbalance can turn a shared disturbance into a measurement error.',
     ],
     watch: [
-      '跟随蓝线经过 CDN 到主机，再沿橙色示意看回流。找出网络旁的端接件，注意此模式不显示 EFT 信号线夹。',
-      'Trace blue through the CDN to the device and follow orange back. Find the termination near the network. This mode omits the EFT signal clamp.',
+      '看左侧 CDN 向主机注入，再看右侧非注入 CDN 的 50 Ω 端接。橙色箭头演示这个双端口例子的共模回流。',
+      'Follow the left CDN to the device. Find the 50 Ω termination on the right, non-injecting CDN. Orange arrows illustrate the common-mode return in this two-port example.',
     ],
     distinction: [
       '端接、校准电平和设备引脚上的实际电压不是同一个量。动画仅展示一种电缆注入法。',

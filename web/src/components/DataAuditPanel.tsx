@@ -1,8 +1,10 @@
 import { useLocale } from '../i18n/locale';
 import { DATA_UPDATED_AT, LAB_SCENES, STANDARDS, TEST_ITEMS } from '../data/registry';
+import { LanNotice } from './lan/LanGuide';
+import { lanDate } from '../data/ceLan';
 
 export function DataAuditPanel() {
-  const { tr } = useLocale();
+  const { tr, english } = useLocale();
   const verifiedRules = TEST_ITEMS.reduce(
     (acc, t) =>
       acc +
@@ -55,6 +57,11 @@ export function DataAuditPanel() {
         </div>
       </div>
 
+      <section className="guide-card lan-audit">
+        <h2>{english ? 'CE · Wired LAN supplement' : 'CE 有线网络端口补充'} · {lanDate}</h2>
+        <LanNotice/>
+        <p>{english ? 'The LAN lesson and Table 7 lookup are separate from the reviewed mains records and the counts above.' : '网口教学和表 7 查询单独标注，不沿用电源口的核对结论，不计入上方双轨条目统计。'}</p>
+      </section>
       <div style={{ display: 'grid', gap: '1rem', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))' }}>
         <div className="guide-card">
           <h2>{tr("1. CMDE 扫描版 PDF 去红章与转档流水线")}</h2>

@@ -12,6 +12,7 @@ import { RulesMatrix } from './components/RulesMatrix';
 import { StandardAtlas } from './components/StandardAtlas';
 import { DataAuditPanel } from './components/DataAuditPanel';
 import { DATA_UPDATED_AT, LAB_SCENES, TEST_ITEMS } from './data/registry';
+import { lanDate } from './data/ceLan';
 
 type PageId = 'lab' | 'matrix' | 'atlas' | 'audit';
 
@@ -31,7 +32,7 @@ export default function App() {
 }
 
 function Atlas() {
-  const { tr } = useLocale();
+  const { tr, english } = useLocale();
   // Returning to the site always starts on the animation. Remember the device,
   // selected lesson and last mode independently of the transient panels.
   const [page, setPage] = useState<PageId>('lab');
@@ -40,7 +41,7 @@ function Atlas() {
   const [activeModeId, setActiveModeId] = useStudyChoice<string | null>(
     'mode', null, ['power', ...LAB_SCENES.flatMap(s => s.modes.flatMap(m => sections(m.id)))]
   );
-  const [testItemId, setTestItemId] = useStudyChoice<string | null>('rule', null, TEST_ITEMS.map(t => t.id));
+  const [testItemId, setTestItemId] = useStudyChoice<string | null>('rule', null, ['ce-lan', ...TEST_ITEMS.map(t => t.id)]);
 
   const handleOpenTestItem = useCallback((testId: string) => {
     setTestItemId(testId);
@@ -144,6 +145,7 @@ function Atlas() {
           <span>{tr("Medical EMC Atlas · Private-First 医疗器械 EMC 跨标准解析与 3D 教学平台")}</span>
           <span className="mono" style={{ fontSize: '0.76rem', color: 'var(--ink-muted)' }}>
             v{version} · {tr("5 大 3D 实验室覆盖全 13 项 · 数据更新于")} {DATA_UPDATED_AT}
+            {' · '}{english ? 'LAN supplement' : '网口补充'} {lanDate}
           </span>
           <span>{tr("数据驱动架构 · 严禁提交原版标准 PDF")}</span>
         </div>

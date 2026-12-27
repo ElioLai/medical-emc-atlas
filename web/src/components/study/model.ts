@@ -8,6 +8,7 @@ export const modes = [
   'contact',
   'air',
   'ce',
+  'ce-lan',
   'harmonics',
   'flicker',
   'cs',
@@ -42,6 +43,7 @@ export const tests: Record<Mode, Test> = {
   contact: 'esd',
   air: 'esd',
   ce: 'ce',
+  'ce-lan': 'ce',
   harmonics: 'harmonics',
   flicker: 'flicker',
   cs: 'cs',
@@ -53,7 +55,8 @@ export const tests: Record<Mode, Test> = {
 export const itemMode = (id: string, initial?: string) =>
   id === 'flicker' || id === 'harmonics' ? id : initial;
 export const benchMode = (id?: string | null) => (id === 'harmonics' || id === 'flicker' ? 'power' : id);
-export const sections = (id: string) => (id === 'power' ? ['harmonics', 'flicker'] : [id]);
+export const sections = (id: string) =>
+  id === 'power' ? ['harmonics', 'flicker'] : id === 'ce' ? ['ce', 'ce-lan'] : [id];
 export const isMode = (id?: string | null): id is Mode => !!id && (modes as readonly string[]).includes(id);
 
 export const partNames = {
@@ -74,6 +77,10 @@ export const partNames = {
   'ce-wall': ['参考墙与地板', 'Reference planes'],
   'ce-receiver': ['测量接收机', 'EMI receiver'],
   'ce-source': ['交流电源', 'AC source'],
+  'lan-aan': ['非对称人工网络', 'AAN / ISN'],
+  'lan-eut': ['受试设备网口', 'EUT Ethernet port'],
+  'lan-ae': ['辅助设备 AE', 'Link partner AE'],
+  'lan-rx': ['EMI 接收机', 'EMI receiver'],
   'ci-eut': ['受试设备 EUT', 'Device under test'],
   'ci-generator': ['发生器', 'Generator'],
   'ci-cdn': ['耦合与去耦网络', 'Coupling network'],
@@ -102,6 +109,10 @@ export const abbr: Record<PartId, Text> = {
   'ce-wall': ['参考面', 'Plane'],
   'ce-receiver': ['接收机', 'Rx'],
   'ce-source': ['电源', 'AC'],
+  'lan-aan': ['AAN', 'AAN'],
+  'lan-eut': ['网口', 'EUT'],
+  'lan-ae': ['对端', 'AE'],
+  'lan-rx': ['接收机', 'Rx'],
   'ci-eut': ['EUT', 'EUT'],
   'ci-generator': ['发生器', 'Source'],
   'ci-cdn': ['CDN', 'CDN'],
@@ -143,6 +154,7 @@ export const partOrder: Record<Mode, PartId[]> = {
   contact: ['esd-gun', 'esd-eut', 'esd-hcp', 'esd-vcp', 'esd-bleeder', 'esd-grp'],
   air: ['esd-gun', 'esd-eut', 'esd-hcp', 'esd-vcp', 'esd-bleeder', 'esd-grp'],
   ce: ['ce-lisn', 'ce-eut', 'ce-receiver', 'ce-wall'],
+  'ce-lan': ['lan-aan', 'lan-eut', 'lan-ae', 'lan-rx'],
   harmonics: ['ce-eut', 'ce-receiver', 'ce-source', 'ce-wall'],
   flicker: ['ce-source', 'ce-eut', 'ce-receiver', 'ce-wall'],
   surge: ['ci-generator', 'ci-cdn', 'ci-eut', 'ci-grp'],
@@ -162,6 +174,7 @@ export function startTime(mode: Mode, part: PartId, mount: EutMount): number {
   }
   if (mode === 'air') return part === 'esd-eut' ? 5.5 : 0.7;
   if (mode === 'ce') return part === 'ce-receiver' || part === 'ce-wall' ? 2.65 : 0.3;
+  if (mode === 'ce-lan') return part === 'lan-ae' ? 0.1 : part === 'lan-rx' ? 4.6 : 2.2;
   if (mode === 'dips') return 1.25;
   if (mode === 'surge' || mode === 'cs') return part === 'ci-grp' ? 3.04 : 0.3;
   return 0.1;
@@ -176,6 +189,8 @@ export interface Topic {
   limit: Text;
 }
 export type Concept =
+  | 'balance'
+  | 'correction'
   | 'paths'
   | 'terminal'
   | 'detector'

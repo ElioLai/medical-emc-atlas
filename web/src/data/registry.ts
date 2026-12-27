@@ -1,4 +1,5 @@
 import { englishText } from '../i18n/locale';
+import { lanTerms } from './ceLan';
 import standardsData from '@data/standards.json';
 import relationsData from '@data/relations.json';
 import testItemsData from '@data/test-items.json';
@@ -37,8 +38,15 @@ export const LAB_SCENE_MAP = new Map<string, LabSceneConfig>(
   LAB_SCENES.map((l) => [l.id, l])
 );
 
+const normalize = (s: string) => s.normalize('NFKC').trim().toLowerCase().replace(/[—–−]/g, '-');
+const networkTerms = normalize(lanTerms.join(' '));
+export function prefersLan(query: string) {
+  const q = normalize(query);
+  return /网口|网线|网络|以太网|信号|通信|通讯|电信|双绞|共模|非对称|阻抗稳定|表\s*7|4824\s*-?\s*2025|11:2024|cispr\s*32|150\s*ω|3\.1\.34|6\.[23]\.1\.3|7\.5\.2|c\.4\.1\.6/.test(q)
+    || /\b(ethernet|lan|aan|isn|lcl|utp|poe|rj-?45|wired|network|telecommunications|signal|asymmetric|common|table 7)\b/.test(q);
+}
 export function searchTestItems(query: string): TestItem[] {
-  const q = query.trim().toLowerCase();
+  const q = normalize(query);
   if (!q) return TEST_ITEMS;
   const terms = q.split(/\s+/).filter(Boolean);
   return TEST_ITEMS.filter((item) => {
@@ -49,6 +57,7 @@ export function searchTestItems(query: string): TestItem[] {
       item.nameEn,
       item.oneLiner,
       ...item.synonyms,
+      item.id === 'ce' ? networkTerms : '',
       item.yy9706.generalLevel,
       item.yy9706.lifeSupportLevel,
       item.yy9706.clause,
@@ -58,8 +67,13 @@ export function searchTestItems(query: string): TestItem[] {
       baseStd?.baseIec ?? '',
     ]
       .flatMap(value => [value, englishText(value)])
-      .join(' ')
-      .toLowerCase();
-    return terms.every((t) => haystack.includes(t));
+      .join(' ');
+    const text = normalize(haystack);
+    // Exact acronyms avoid matching “LAN” in “plane” and “ISN” in “LISN”.
+    return terms.every((t) => {
+      if (t === 'lan') return /\blan\b/.test(text);
+      if (t === 'isn') return /\bisn\b/.test(text);
+      return text.includes(t);
+    });
   });
 }

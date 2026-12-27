@@ -1,6 +1,7 @@
 import { lightLab } from './lighting';
 import { finishBench } from './benchInstruments';
-import { finishClamp, finishNetwork } from './instrumentAtlas';
+import { finishNetwork } from './instrumentAtlas';
+import { buildEftClamp, buildImmunityCables, csGap, csLoadCenter } from './immunityCables';
 import { createRoute, forward, returning } from './pulseTrail';
 import { LabAssets } from './assets';
 import * as THREE from 'three';
@@ -45,11 +46,13 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
   root.add(eutRoot);
 
   const insSupport = assets.support([0.68, 0.1, 0.54], [0, 0.05, 0]);
+  insSupport.name = 'ci.support';
   eutRoot.add(insSupport);
 
   // Tabletop medical monitor unit on 0.1m support
   const tabletopUnit = new THREE.Group();
   const ttBody = assets.housing('display', [0.42, 0.28, 0.26], [0, 0.24, 0]);
+  ttBody.name = 'ci.eut.tabletop';
   tabletopUnit.add(ttBody);
   const ttScreen = assets.screen([0.28, 0.18], [0, 0.25, 0.132]);
   tabletopUnit.add(ttScreen);
@@ -64,6 +67,7 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
   // Floor-standing medical cabinet unit on 0.1m support
   const floorUnit = new THREE.Group();
   const flBody = assets.housing('cabinet', [0.52, 0.88, 0.42], [0, 0.54, 0]);
+  flBody.name = 'ci.eut.floor';
   floorUnit.add(flBody);
   const flHead = assets.housing('display', [0.44, 0.28, 0.24], [0, 1.12, 0]);
   floorUnit.add(flHead);
@@ -88,6 +92,7 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
   );
   genBody.castShadow = true;
   genBody.position.set(-1.15, 0.18, 0);
+  genBody.name = 'ci.generator';
   genGroup.add(genBody);
 
   const genStrip = new THREE.Mesh(
@@ -100,12 +105,13 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
   tagComponent(genGroup, 'ci-generator');
   root.add(genGroup);
 
-  // 4. CDN (Coupling/Decoupling Network) — slides cleanly between 0.25m (CS), 0.5m (EFT tabletop), 1.0m (EFT floor)
+  // 4. CDN placement is derived from the EUT case for each wired setup.
   const cdnGroup = new THREE.Group();
   const cdnBox = new THREE.Mesh(
     new THREE.BoxGeometry(0.28, 0.18, 0.26),
     new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.7, roughness: 0.26 })
   );
+  cdnBox.name = 'ci.cdn';
   cdnBox.castShadow = true;
   cdnBox.position.y = 0.09;
   cdnGroup.add(cdnBox);
@@ -114,33 +120,30 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
     new THREE.MeshStandardMaterial({ color: 0x0284c7 })
   );
   finishNetwork(cdnBox, cdnBadge, 'CDN');
+  cdnBadge.name = 'ci.cdn.panel';
   cdnBadge.position.set(0, 0.1, 0.132);
   cdnGroup.add(cdnBadge);
   cdnGroup.position.set(-0.25, 0, 0);
   tagComponent(cdnGroup, 'ci-cdn');
   root.add(cdnGroup);
 
-  // 50 Ohm Termination Load on secondary port (shown in CS mode per GB/T 17626.6 Fig 10)
+  // A second, non-injecting CDN provides the terminated branch in CS.
   const term50Group = new THREE.Group();
+  const returnCdn = cdnGroup.clone();
+  returnCdn.getObjectByName('ci.cdn')!.name = 'cs.return.cdn';
+  returnCdn.getObjectByName('ci.cdn.panel')!.name = 'cs.return.panel';
+  term50Group.add(returnCdn);
   const termBox = new THREE.Mesh(
     new THREE.BoxGeometry(0.18, 0.12, 0.16),
     new THREE.MeshStandardMaterial({ color: 0x0f766e, metalness: 0.5, roughness: 0.35 })
   );
+  termBox.name = 'cs.load';
   termBox.castShadow = true;
   finishBench({ kind: 'immunity', generator: genBody, panel: genStrip, load: termBox });
-  termBox.position.set(1.15, 0.06, 0);
+  termBox.position.copy(csLoadCenter);
   term50Group.add(termBox);
-  const termWire = new THREE.Line(
-    new THREE.BufferGeometry().setFromPoints([
-      new THREE.Vector3(0.68, 0.15, 0),
-      new THREE.Vector3(1.06, 0.08, 0),
-    ]),
-    new THREE.LineBasicMaterial({ color: 0x0f766e })
-  );
-  assets.wiring.lead(termWire, 'term');
-  term50Group.add(termWire);
   const termLabel = createLabLabel('50 Ω 终端匹配负载', {
-    offsetY: -78,
+    offsetY: 55, align: 'start', compactText: '50 Ω',
     fg: '#0f766e',
     border: '#0f766e',
   });
@@ -150,61 +153,43 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
   tagComponent(term50Group, 'ci-cdn');
   root.add(term50Group);
 
-  // 5. Capacitive Coupling Clamp (1.0m long metallic trough, shown in EFT mode per Fig 11/12)
-  const clampGroup = new THREE.Group();
-  const clampBase = new THREE.Mesh(
-    new THREE.BoxGeometry(0.95, 0.015, 0.22),
-    new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.78, roughness: 0.25 })
-  );
-  clampBase.castShadow = true;
-  clampBase.position.set(-0.32, 0.01, 0.56);
-  clampGroup.add(clampBase);
+  // 5. Keep every physical cable visible when the illustrative arrows are off.
+  const clamp = buildEftClamp(assets);
+  const wired = {
+    eft: { tabletop: buildImmunityCables(assets, true, false, clamp.aePort),
+      floor: buildImmunityCables(assets, true, true, clamp.aePort) },
+    cs: { tabletop: buildImmunityCables(assets, false, false, clamp.aePort),
+      floor: buildImmunityCables(assets, false, true, clamp.aePort) },
+  };
+  const assemblies = [...Object.values(wired.eft), ...Object.values(wired.cs)];
+  root.add(clamp.group, ...assemblies.map(w => w.group));
 
-  const clampTrough = new THREE.Mesh(
-    new THREE.BoxGeometry(0.92, 0.09, 0.14),
-    new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.72, roughness: 0.28 })
-  );
-  finishClamp(clampTrough);
-  clampTrough.position.set(-0.32, 0.1, 0.56);
-  clampGroup.add(clampTrough);
-
-  // Signal cable passing through clamp into EUT
-  const sigCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-0.9, 0.12, 0.56),
-    new THREE.Vector3(0.14, 0.12, 0.56),
-    new THREE.Vector3(0.32, 0.16, 0.22),
-    new THREE.Vector3(0.45, 0.18, 0.12),
-  ]);
-  const sigCable = assets.cable(sigCurve, 28, 0.008, 'signal');
-  clampGroup.add(sigCable);
-  tagComponent(clampGroup, 'ci-clamp');
-  root.add(clampGroup);
-
-  // Dynamic Power Cable between CDN and EUT (updates when CDN slides!)
+  // Surge and voltage dips retain their original supply layout.
   const pwrGeo = new THREE.BufferGeometry();
   pwrGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(12), 3));
   const pwrLine = new THREE.Line(pwrGeo, new THREE.LineBasicMaterial({ color: 0x0f172a }));
   assets.wiring.lead(pwrLine, 'power');
   root.add(pwrLine);
 
-  const injection = createRoute(root, Array.from({ length: 4 }, () => new THREE.Vector3()), forward);
-  const signal = createRoute(root, sigCurve.getSpacedPoints(28), forward);
+  const supplyRoute = createRoute(root, Array.from({ length: 4 }, () => new THREE.Vector3()), forward);
 
   // L2 Dimension Overlays
   const l2Group = new THREE.Group();
-  l2Group.add(
-    createDimensionLine(
-      new THREE.Vector3(0.86, 0, 0.34),
-      new THREE.Vector3(0.86, 0.1, 0.34),
-      '绝缘支座 0.1±0.05 m',
-      0x0b6e7f,
-      new THREE.Vector3(0.28, 0.14, 0),
-      0.42
-    )
+  const supportRuler = createDimensionLine(
+    new THREE.Vector3(0.86, 0, 0.34), new THREE.Vector3(0.86, 0.1, 0.34),
+    '绝缘支座 0.1±0.05 m', 0x0b6e7f, new THREE.Vector3(), 0.42,
+    { offsetY: 66, align: 'end', compactText: 'h = 0.10 m' }
   );
-  const distTagEftTable = createLabLabel('耦合线长 0.5 m (台式图 11)', { offsetY: -26 });
-  const distTagEftFloor = createLabLabel('耦合线长 1.0±0.1 m (落地式图 12)', { offsetY: -26 });
-  const distTagCs = createLabLabel('注入线长 0.1–0.3 m (CS 图 10)', { offsetY: -26 });
+  l2Group.add(supportRuler);
+  const distTagEftTable = createLabLabel('耦合线长 0.5 m (台式图 11)',
+    { offsetY: -80, align: 'end', compactText: 'CDN–EUT 0.5 m' });
+  const distTagEftFloor = createLabLabel('耦合线长 1.0±0.1 m (落地式图 12)',
+    { offsetY: -80, align: 'end', compactText: 'CDN–EUT 1.0 m' });
+  const distTagCs = createDimensionLine(
+    new THREE.Vector3(0, 0.24, 0), new THREE.Vector3(csGap, 0.24, 0),
+    'CDN–EUT 水平间距 0.20 m (CS 图 10)', 0x0b6e7f, new THREE.Vector3(), 0.42,
+    { offsetY: -78, align: 'end', compactText: 'CDN–EUT 0.20 m' }
+  );
   distTagEftFloor.visible = false;
   distTagCs.visible = false;
   l2Group.add(distTagEftTable, distTagEftFloor, distTagCs);
@@ -227,8 +212,7 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
   l3Group.visible = false;
   root.add(l3Group);
 
-  // Only projected text and the teaching clock change for the EFT reader.
-  // The original paths below still use their original vertices and timings.
+  // Project pins from the same placement used by the active physical layout.
   const captions = new THREE.Group();
   function pin(part:string,name:string,short:string, x:number, y:number, z:number, offsetY:number, back=false){
     const label=createLabLabel(name, { offsetY, fg:back?'#a5480c':'#12516b', border:back?'#d98748':'#459abb' });
@@ -238,9 +222,9 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
     captions.add(label);
     return label;
   }
-  pin('ci-generator','脉冲发生器','发生器',-1.15,0.36,0,-44);
+  const generatorPin = pin('ci-generator','脉冲发生器','发生器',-1.15,0.36,0,-44);
   const networkPin=pin('ci-cdn','电源线 CDN','CDN',-0.28,0.18,0,-47);
-  pin('ci-clamp','信号线耦合夹','耦合夹',-0.32,0.06,0.61,42);
+  pin('ci-clamp','信号线耦合夹','耦合夹',-0.21,0.15,0.70,42);
   const devicePin=pin('ci-eut','受试设备 EUT','EUT',0.45,0.38,0,-45);
   pin('ci-grp','参考平面 GRP','GRP',0.78,0.012,0.75,47,true);
   captions.visible=false;
@@ -263,56 +247,59 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
 
       tabletopUnit.visible = !isFloor;
       floorUnit.visible = isFloor;
-      clampGroup.visible = mode === 'eft';
+      const layout = mode === 'eft' || mode === 'cs' ? wired[mode][state.eutMount] : undefined;
+      for (const w of assemblies) w.group.visible = w === layout;
+      clamp.group.visible = mode === 'eft';
+      genGroup.position.z = layout?.generatorZ ?? 0;
+      eutRoot.position.set(layout?.eutX ?? 0.45, 0, layout?.eutZ ?? 0);
+      generatorPin.position.z = genGroup.position.z;
+      devicePin.position.copy(eutRoot.position);
+      pwrLine.visible = !layout;
+      if (layout) supplyRoute.hide();
+      const injection = layout?.injection ?? supplyRoute;
+      const signal = layout?.signal;
       term50Group.visible = mode === 'cs';
+      if (layout?.returnPath) returnCdn.position.x = layout.returnX;
       const reader = mode==='eft' && state.eftRoute!==undefined;
       l2Group.visible = state.tier === 'l2' || (state.tier === 'l3' && !reader);
       captions.visible = reader;
-      l3Tag.visible = !reader;
+      l3Tag.visible = !reader && mode === 'eft';
       devicePin.position.y = isFloor ? 1.26 : 0.38;
       const enabled = state.effects !== false;
       l3Group.visible = enabled && state.tier === 'l3' && (mode === 'cs' || mode === 'eft');
 
-      // Set exact CDN position by standard mode & mount type
-      let cdnX = -0.25;
-      let lengthText = '0.5 m（台式 EFT）';
-      if (mode === 'eft') {
-        cdnX = isFloor ? -0.68 : -0.28;
-        lengthText = isFloor ? '1.0±0.1 m（落地式图 12）' : '0.5 m（台式图 11）';
-      } else if (mode === 'cs') {
-        cdnX = 0.02; // 0.1–0.3 m short RF injection cable!
-        lengthText = '0.1–0.3 m（CS 图 10）';
-      } else if (mode === 'surge') {
-        cdnX = -0.35;
-        lengthText = '≤ 2.0 m（浪涌 CDN）';
+      let lengthText: string;
+      if (layout) {
+        // Switching table/floor cannot leave a plug or arrow at an old coordinate.
+        cdnGroup.position.set(layout.cdnX, 0, layout.cdnZ);
+        lengthText = mode === 'cs' ? '0.20 m（CS 图 10）' :
+          isFloor ? '1.0±0.1 m（落地式图 12）' : '0.5 m（台式图 11）';
       } else {
-        cdnX = -0.38;
-        lengthText = 'AC 供电直连（Dips）';
+        const cdnX = mode === 'surge' ? -0.35 : -0.38;
+        lengthText = mode === 'surge' ? '≤ 2.0 m（浪涌 CDN）' : 'AC 供电直连（Dips）';
+        cdnGroup.position.z = 0;
+        cdnGroup.position.x += (cdnX - cdnGroup.position.x) * Math.min(1, dt * 6);
+        if (lastCdn !== cdnGroup.position.x) {
+          const attr = pwrGeo.attributes.position as THREE.BufferAttribute;
+          attr.setXYZ(0, -0.88, 0.12, 0);
+          attr.setXYZ(1, cdnGroup.position.x - 0.14, 0.1, 0);
+          attr.setXYZ(2, cdnGroup.position.x + 0.14, 0.11, 0);
+          attr.setXYZ(3, 0.25, 0.15, 0);
+          attr.needsUpdate = true;
+          for (let i = 0; i < 4; i++) supplyRoute.points[i].fromBufferAttribute(attr, i);
+          supplyRoute.refresh();
+          lastCdn = cdnGroup.position.x;
+        }
       }
-
-      cdnGroup.position.x += (cdnX - cdnGroup.position.x) * Math.min(1, dt * 6);
-      const midX = (cdnGroup.position.x + 0.35) / 2;
-      const midY = isFloor ? 0.56 : 0.48;
+      supportRuler.position.set(eutRoot.position.x - 0.45 - (layout ? 0.06 : 0), 0,
+        eutRoot.position.z - (layout ? 0.065 : 0));
+      const midX = (cdnGroup.position.x + 0.14 + eutRoot.position.x - (isFloor ? 0.26 : 0.21)) / 2;
       distTagEftTable.visible = mode === 'eft' && !isFloor;
       distTagEftFloor.visible = mode === 'eft' && isFloor;
       distTagCs.visible = mode === 'cs';
-      distTagEftTable.position.set(midX, midY, -0.12);
-      distTagEftFloor.position.set(midX, midY, -0.12);
-      distTagCs.position.set(midX, midY, -0.12);
-
-      // Update cable endpoints
-      const attr = pwrGeo.attributes.position as THREE.BufferAttribute;
-      attr.setXYZ(0, -0.88, 0.12, 0);
-      attr.setXYZ(1, cdnGroup.position.x - 0.14, 0.1, 0);
-      attr.setXYZ(2, cdnGroup.position.x + 0.14, 0.11, 0);
-      attr.setXYZ(3, 0.25, 0.15, 0);
-      attr.needsUpdate = true;
-
-      if (lastCdn !== cdnGroup.position.x) {
-        for (let i = 0; i < 4; i++) injection.points[i].fromBufferAttribute(attr, i);
-        injection.refresh();
-        lastCdn = cdnGroup.position.x;
-      }
+      distTagEftTable.position.set(midX, 0.13, cdnGroup.position.z);
+      distTagEftFloor.position.copy(distTagEftTable.position);
+      distTagCs.position.x = cdnGroup.position.x + 0.14;
 
       // Simulate voltage dip/interruption alarm LED in Dips mode
       const isDipWindow = mode === 'dips' && (elapsed % 3.2) > 1.8 && (elapsed % 3.2) < 2.65;
@@ -333,31 +320,40 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
       const t = elapsed % 6;
       const viaClamp = mode === 'eft' && (reader && state.eftRoute!=='auto' ?
         state.eftRoute==='signal' : Math.floor(elapsed / 6) % 2 === 1);
-      networkPin.position.x=cdnGroup.position.x;
+      networkPin.position.set(cdnGroup.position.x, 0.18, cdnGroup.position.z);
+      clamp.pulse.hide();
+      signal?.hide();
+      common.hide();
+      layout?.returnPath?.hide();
 
       if (!enabled) {
-        signal.hide();
         injection.hide();
       } else if (mode === 'dips') {
-        signal.hide();
         const phase = elapsed % 3.2;
         const drop = THREE.MathUtils.smoothstep(phase, 1.8, 1.98)
           * (1 - THREE.MathUtils.smoothstep(phase, 2.47, 2.65));
         injection.show(-1, 0.86 - 0.82 * drop);
       } else {
         const progress = t / (mode === 'surge' ? 3.8 : 3.1);
-        if (viaClamp) {
+        if (viaClamp && signal) {
           injection.hide();
-          signal.show(progress);
+          // Separate arrows across the capacitive coupling. No conducting
+          // junction is drawn between the generator and the signal core.
+          clamp.pulse.show(progress / 0.42);
+          signal.show((progress - 0.42) / 0.58);
         } else {
-          signal.hide();
           injection.show(progress);
         }
-        if (l3Group.visible) {
-          const end = viaClamp ? signal.points[signal.points.length - 1] : injection.points[3];
+        if (l3Group.visible && layout?.returnPath) {
+          layout.returnPath.show((t - 3) / 2.8, 0.62);
+        } else if (l3Group.visible) {
+          const path = viaClamp && signal ? signal : injection;
+          const end = path.points[path.points.length - 1];
           if (!common.points[0].equals(end)) {
             common.points[0].copy(end);
             common.points[1].set(end.x, 0.012, end.z);
+            common.points[2].set(end.x, 0.012, 0.31);
+            common.points[4].z = genGroup.position.z + 0.20;
             common.refresh();
           }
           common.show((t - 3) / 2.8, 0.62);
@@ -373,7 +369,7 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
 
       return {
         studyPhase: mode==='cs'||mode==='surge' ? (t < 3 ? 'source' : 'return') : undefined,
-        primaryLabel: '线长 / 形态',
+        primaryLabel: mode === 'cs' ? '水平间距 / 形态' : '线长 / 形态',
         primaryValue: `${isFloor ? '落地式' : '台式'} · ${lengthText}`,
         secondaryLabel: '当前注入参数',
         secondaryValue: levelMap[mode] ?? '--',

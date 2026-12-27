@@ -43,6 +43,9 @@ import {
   SlidersHorizontal,
 } from 'lucide-react';
 import { LAB_SCENES, LAB_SCENE_MAP } from '../data/registry';
+import { lanBench } from '../data/ceLan';
+import { buildCeLan } from './labs/buildCeLan';
+import { LanWiring } from './lan/LanWiring';
 import type { DifficultyTier } from '../types/emc';
 import { SCENE_BUILDERS } from './labs/sceneRegistry';
 import { type EutMount, type LabTelemetry } from './labs/sceneTypes';
@@ -105,7 +108,9 @@ export function LabViewer(props: LabViewerProps) {
   const [playing, setPlaying] = useState(!reduced);
   const [detail, setDetail] = useState(false);
   const [handOptions, changeHandOptions] = useState<HandOptions>({ role: 'both', std: 'yy', contact: 'foil' });
-  return <LabScene key={props.activeSceneId} {...props} {...panels} detail={detail} setDetail={setDetail}
+  const layout = props.activeSceneId === lanBench.id && props.activeModeId === 'ce-lan'
+    ? 'ce-lan' : props.activeSceneId;
+  return <LabScene key={layout} {...props} {...panels} detail={detail} setDetail={setDetail}
     handOptions={handOptions} changeHandOptions={changeHandOptions}
     playing={playing} setPlaying={setPlaying} reduced={reduced} />;
 }
@@ -129,7 +134,8 @@ function LabScene({
   changeHandOptions: (value: HandOptions) => void;
 }) {
   const { tr, english } = useLocale();
-  const config = LAB_SCENE_MAP.get(activeSceneId) ?? LAB_SCENES[0];
+  const lan = activeSceneId === lanBench.id && activeModeId === 'ce-lan';
+  const config = lan ? lanBench : LAB_SCENE_MAP.get(activeSceneId) ?? LAB_SCENES[0];
   const activeMode = config.modes.find(m => m.id === benchMode(activeModeId)) ?? config.modes[0];
   const modeId = activeMode.id;
   // Older visits used one shared power mode. The two readings keep the same bench.
@@ -196,7 +202,7 @@ function LabScene({
   const [effects, setEffects] = useStudyChoice('paths', true, [true, false]);
   const [polarization, setPolarization] = useStudyChoice<'H' | 'V'>('polarization', 'H', ['H', 'V']);
   const [selectedCompId, setSelectedCompId] = useStudyChoice(
-    'part.' + config.id, modeId === 'eft' ? 'ci-cdn' : studyMode ? partList(studyMode,eutMount)[0] : config.components[0].id, config.components.map(part => part.id)
+    'part.' + (lan ? 'ce-lan' : config.id), modeId === 'eft' ? 'ci-cdn' : studyMode ? partList(studyMode,eutMount)[0] : config.components[0].id, config.components.map(part => part.id)
   );
   const [symptom, setSymptom] = useStudyChoice<Symptom>('eft-symptom','reset', symptoms);
   const [depth, setDepth] = useStudyChoice<Depth>('depth','intro',['intro','physics','sources']);
@@ -226,7 +232,15 @@ function LabScene({
   const highlightedId = activeComp.id;
   const changeDemo = (m:Mode) => {
     expand(false);
+    const switchingPort = (lan || modeId === 'ce') &&
+      document.activeElement?.closest('.ce-ports, .eft-route');
     onSelectScene(config.id,m);
+    if (switchingPort) requestAnimationFrame(() => {
+      if (document.activeElement === document.body) {
+        document.querySelector<HTMLElement>('.ce-ports [aria-pressed=true], .eft-route [aria-pressed=true]')
+          ?.focus({ preventScroll: true });
+      }
+    });
   };
   const setPath = (path: Route) => {
     setRoute(path);
@@ -268,7 +282,7 @@ function LabScene({
     const container = containerRef.current;
     if (!container) return;
 
-    const builder = SCENE_BUILDERS[config.id];
+    const builder = config === lanBench ? buildCeLan : SCENE_BUILDERS[config.id];
     if (!builder) return;
 
     let renderer: THREE.WebGLRenderer;
@@ -307,7 +321,7 @@ function LabScene({
 
     const controller = builder(scene);
     seek.current=controller.seek??null;
-    const nav = createLabCamera(scene, camera, renderer.domElement, config.id, controller, choose);
+    const nav = createLabCamera(scene, camera, renderer.domElement, config === lanBench ? 'ce-lan' : config.id, controller, choose);
     borrow.current = shareCanvas(renderer, nav.controls, () => redraw.current?.());
     const pinLabels = attachPins(scene,config.components);
     const labels = createCallouts(scene, container, choose);
@@ -512,7 +526,8 @@ function LabScene({
       </button>
     </div>
   );
-  const modeLabel = studyMode && (reading || modeId === 'power') ? L(topics[studyMode].title) : tr(activeMode.label);
+  const modeLabel = studyMode && (reading || modeId === 'power') ? L(topics[studyMode].title)
+    : modeId === 'ce' ? L(topics.ce.title) + ' (150 kHz–30 MHz)' : tr(activeMode.label);
   const shortTitle = studyMode ? (studyMode==='harmonics'?(english?'Harmonics':'谐波'):studyMode==='flicker'?(english?'Flicker':'闪烁'):studyMode==='prox-mag'?(english?'Mag.':'近场磁场'):studyMode==='prox'?(english?'RF':'无线近场'):tests[studyMode].toUpperCase()) : 'EFT';
   const modeTitle = modeLabel.match(/^(.+?)\s*[（(]([^（）()]+)[）)]$/u);
   const polarLabel = polarization === 'H' ? tr('水平 H') : tr('垂直 V');
@@ -558,7 +573,7 @@ function LabScene({
           <ChevronDown size={16} aria-hidden="true" />
         </button>
         <div className="current-mode">
-          <h1 id="lab-heading">{reading ? <><span className="eft-short-title">{shortTitle}</span><strong className="eft-full-title">{modeTitle ? modeTitle[1] : modeLabel}</strong></> : modeTitle ? modeTitle[1] : modeLabel}</h1>
+          <h1 id="lab-heading">{reading ? <><span className="eft-short-title">{lan ? 'CE LAN' : shortTitle}</span><strong className="eft-full-title">{modeTitle ? modeTitle[1] : modeLabel}</strong></> : modeTitle ? modeTitle[1] : modeLabel}</h1>
           <span>{modeTitle ? modeTitle[2] : tr(config.shortTitle)}</span>
         </div>
         {hand ? <button type="button" className="hand-back" id="hand-back" onClick={() => viewHand(false)}>
@@ -592,7 +607,7 @@ function LabScene({
               setRulers(false);
               if (mode !== section) {
                 // Keep the selected layer, but start a fresh L3 topic with its first part.
-                if(mode && isMode(mode) && scene===config.id && reader && !l4) choose(partList(mode,eutMount)[0]);
+                if(mode && isMode(mode) && scene===config.id && !lan && mode!=='ce-lan' && reader && !l4) choose(partList(mode,eutMount)[0]);
                 if (mode === 'eft' && scene === config.id && reader && !l4) choose('ci-cdn');
               }
               window.scrollTo(0,0);
@@ -602,9 +617,22 @@ function LabScene({
         )}
         <div className="lab-stage-card" inert={hand}>
           <div className="canvas-viewport">
+            {(lan || modeId === 'ce') && !hand && !immersive && !(teaching && webgl) && (
+              <div className="ce-ports" role="group" aria-label={english ? 'CE port' : '传导发射端口'}>
+                <button type="button" aria-pressed={!lan} onClick={()=>lan && changeDemo('ce')}>{english ? 'Mains' : '电源口'}</button>
+                <button type="button" aria-pressed={lan} onClick={()=>!lan && changeDemo('ce-lan')}>{english ? 'LAN' : '网口'}</button>
+              </div>
+            )}
+            {lan && !teaching && !immersive && <div className="lan-key">
+              <span>{english ? 'AAN · Draft' : 'AAN 电压法 · 待核'}</span>
+              <small>{english ? 'Supply omitted' : '省略供电支路'}</small>
+            </div>}
             <div ref={containerRef} className="lab-render" role="group" aria-label={tr("拖动旋转 · 双指或滚轮缩放 · 点选设备")} />
             <div className="lab-fallback" role="status">
-              {tr('此浏览器无法显示 3D 场景。请在下方选取组件，打开解说查看布置、尺寸与原理。')}
+              {lan ? <div className="lan-fallback">
+                <LanWiring />
+                <small>{english ? '3D unavailable · Supply omitted' : '当前无法显示 3D · 图中省略供电支路'}</small>
+              </div> : tr('此浏览器无法显示 3D 场景。请在下方选取组件，打开解说查看布置、尺寸与原理。')}
             </div>
           </div>
           {teaching && webgl && <Track key={teaching} ref={readings} mode={teaching}
@@ -622,6 +650,12 @@ function LabScene({
               </select>
               <ChevronDown size={16} aria-hidden="true" />
             </label>
+            {lan && <button id="lan-limits" type="button" className="adjust-scene"
+              title={english ? 'Wired LAN limits · Table 7' : '有线网络端口限值 · 表 7'}
+              onClick={()=>onOpenTestItem('ce-lan')}>
+              <span className="lab-long">{english ? 'Table 7 · Limits' : '表 7 限值'}</span>
+                <span className="lab-short">{english ? 'Limits' : '限值'}</span>
+            </button>}
             {isHandMode(modeId) && <button id="open-hand" type="button" className="hand-entry"
               aria-label={handLabel} title={handLabel} onClick={() => viewHand(true)}>
               <Hand size={18} aria-hidden="true" /><span className="lab-long">{handLabel}</span>
@@ -661,7 +695,7 @@ function LabScene({
         {teaching && <Reader key={teaching} mode={teaching} fix={l4} switchTo={changeDemo}
           picker={readerPicker} part={activeComp.id as PartId} select={choose} depth={depth} setDepth={setDepth}
           close={()=>{window.scrollTo(0,0);expand(false);toggle('lab-notes');document.querySelector<HTMLButtonElement>('.toggle-notes')?.focus({preventScroll:true});}}
-          focusPart={focusPart} canFocus={!unavailable} mount={eutMount} openRule={()=>onOpenTestItem(tests[teaching])} webgl={webgl}
+          focusPart={focusPart} canFocus={!unavailable} mount={eutMount} openRule={()=>onOpenTestItem(lan ? 'ce-lan' : tests[teaching])} webgl={webgl}
           effects={effects} toggleEffects={()=>setEffects(v=>!v)} expanded={expanded} expand={()=>{window.scrollTo(0,0);expand(v=>!v);}}
           showExample={playSegment}
           openPhysics={openPhysics}/>}
@@ -735,9 +769,9 @@ function LabScene({
                     key={tid}
                     type="button"
                     className="icon-btn"
-                    onClick={() => onOpenTestItem(tid)}
+                    onClick={() => onOpenTestItem(lan ? 'ce-lan' : tid)}
                   >
-                    {tr("查看「")}{tid.toUpperCase()}{tr("」限值与例外规则 →")}
+                    {tr("查看「")}{lan ? 'CE LAN' : tid.toUpperCase()}{tr("」限值与例外规则 →")}
                   </button>
                 ))}
               </div>
