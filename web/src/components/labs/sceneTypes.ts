@@ -8,6 +8,8 @@ export interface LabRuntimeState {
   tier: DifficultyTier;
   playing: boolean;
   effects?: boolean;
+  eftRoute?: 'auto' | 'power' | 'signal';
+  eftReplay?: number;
   polarization: 'H' | 'V';
   eutMount: EutMount;
   coilAxis: 'X' | 'Y' | 'Z';
@@ -19,6 +21,8 @@ export interface LabTelemetry {
   secondaryLabel: string;
   secondaryValue: string;
   diagramPhase?: string;
+  studyPhase?: 'source' | 'return' | 'sample';
+  eftReturning?: boolean;
 }
 
 export interface LabSceneController {
@@ -26,6 +30,8 @@ export interface LabSceneController {
   cameraDefaultTarget: THREE.Vector3;
   update: (dt: number, state: LabRuntimeState) => LabTelemetry;
   setHighlight: (componentId: string | null) => void;
+  /** Move the illustrative clock only, after an explicit request to replay the demo. */
+  seek?: (seconds:number)=>void;
   dispose: () => void;
 }
 

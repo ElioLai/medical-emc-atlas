@@ -1,3 +1,5 @@
+import { sections, isMode, pick } from './study/model';
+import {topics} from './study/topics';
 import { BookOpen, ChevronDown, Folder } from 'lucide-react';
 import { LAB_SCENES } from '../data/registry';
 import { useLocale } from '../i18n/locale';
@@ -14,9 +16,10 @@ export function TestDirectory({ activeScene, activeMode, onSelectScene }: TestDi
     're': tr('RE 低频 30M–1G'),
     're-hf': tr('RE 高频 1–6G 喇叭'),
     'rs': tr('RS 辐射抗扰'),
-    'prox': tr('无线近场 28V/m'),
+    'prox': english ? 'RF proximity' : '无线近场抗扰',
     'ce': tr('CE 传导发射'),
-    'power': tr('谐波 / 闪烁'),
+    'harmonics': english?'Harmonics':'谐波电流',
+    'flicker': english?'Voltage flicker':'电压波动与闪烁',
     'eft': tr('EFT 脉冲群'),
     'surge': tr('Surge 浪涌'),
     'cs': tr('CS 传导抗扰'),
@@ -37,11 +40,11 @@ export function TestDirectory({ activeScene, activeMode, onSelectScene }: TestDi
             <span>{tr(scene.shortTitle).split(/[（(]/)[0].trim()}</span>
           </summary>
           <div className="test-options">
-            {scene.modes.map(mode => {
+            {scene.modes.flatMap(m=>sections(m.id).map(id=>({...m,id}))).map(mode => {
               const selected = activeMode === mode.id && activeScene === scene.id;
               return (
                 <button type="button" key={mode.id} id={`lab-mode-${mode.id}`}
-                  title={tr(mode.label)} aria-pressed={selected}
+                  title={isMode(mode.id)?pick(english)(topics[mode.id].title):tr(mode.label)} aria-pressed={selected}
                   className={`quick-test-pill ${selected ? 'active' : ''}`}
                   onClick={() => onSelectScene(scene.id, mode.id)}>
                   {shortLabels[mode.id] ?? tr(mode.label)}

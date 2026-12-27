@@ -4,6 +4,12 @@ type Choice = string | number | boolean | null;
 const prefix = 'medical-emc-atlas.study.1:' + import.meta.env.BASE_URL + ':';
 const memory = new Map<string, string | null>();
 
+// Seed the destination of an explicit in-app jump before its component mounts.
+// Its own hook validates and saves the value, just like a user selection.
+export function initialChoice(key: string, value: Choice) {
+  memory.set(prefix + key, value === null ? null : String(value));
+}
+
 // Persist only known UI choices, never search text, standard content or live
 // readings. A removed mode or component must not break a later release.
 export function useStudyChoice<T extends Choice>(key: string, fallback: T, options: readonly T[]) {

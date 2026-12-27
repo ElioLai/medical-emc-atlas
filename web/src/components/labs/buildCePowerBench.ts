@@ -381,12 +381,15 @@ export const buildCePowerBench: LabSceneBuilder = (scene) => {
       }
 
       return {
+        studyPhase: isPower ? undefined : elapsed % 6.4 < 2.6 ? 'source' : 'sample',
         primaryLabel: '样品形态',
         primaryValue: isFloor ? '落地式（0.1 m 绝缘支撑）' : '台式（0.8 m 木桌 / 0.4 m 墙距）',
         secondaryLabel: isPower ? '谐波/闪烁标准' : 'CE 频段 / 耦合',
         secondaryValue: isPower ? 'GB 17625.1/.2 (≤16 A)' : '150 kHz–30 MHz · 50 Ω LISN',
       };
     },
+
+    seek(seconds) { elapsed = seconds; },
 
     setHighlight(componentId) {
       applyComponentHighlight(root, componentId);

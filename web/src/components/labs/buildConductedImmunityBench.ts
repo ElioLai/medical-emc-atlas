@@ -227,6 +227,26 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
   l3Group.visible = false;
   root.add(l3Group);
 
+  // Only projected text and the teaching clock change for the EFT reader.
+  // The original paths below still use their original vertices and timings.
+  const captions = new THREE.Group();
+  function pin(part:string,name:string,short:string, x:number, y:number, z:number, offsetY:number, back=false){
+    const label=createLabLabel(name, { offsetY, fg:back?'#a5480c':'#12516b', border:back?'#d98748':'#459abb' });
+    label.position.set(x,y,z);
+    label.userData.readerPart=part;
+    label.userData.shortLabel=short;
+    captions.add(label);
+    return label;
+  }
+  pin('ci-generator','脉冲发生器','发生器',-1.15,0.36,0,-44);
+  const networkPin=pin('ci-cdn','电源线 CDN','CDN',-0.28,0.18,0,-47);
+  pin('ci-clamp','信号线耦合夹','耦合夹',-0.32,0.06,0.61,42);
+  const devicePin=pin('ci-eut','受试设备 EUT','EUT',0.45,0.38,0,-45);
+  pin('ci-grp','参考平面 GRP','GRP',0.78,0.012,0.75,47,true);
+  captions.visible=false;
+  root.add(captions);
+  let lastRoute:string|undefined;
+  let lastReplay=0;
   let elapsed = 0;
 
   const disposeLighting = lightLab(scene);
@@ -245,7 +265,11 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
       floorUnit.visible = isFloor;
       clampGroup.visible = mode === 'eft';
       term50Group.visible = mode === 'cs';
-      l2Group.visible = state.tier === 'l2' || state.tier === 'l3';
+      const reader = mode==='eft' && state.eftRoute!==undefined;
+      l2Group.visible = state.tier === 'l2' || (state.tier === 'l3' && !reader);
+      captions.visible = reader;
+      l3Tag.visible = !reader;
+      devicePin.position.y = isFloor ? 1.26 : 0.38;
       const enabled = state.effects !== false;
       l3Group.visible = enabled && state.tier === 'l3' && (mode === 'cs' || mode === 'eft');
 
@@ -299,8 +323,18 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
       (flStatusLed.material as THREE.MeshStandardMaterial).emissive.setHex(ledColor);
 
       // Distinct illustrations: a dip is a supply state, not an injected pulse.
+      if (reader && (state.eftRoute!==lastRoute || (state.eftReplay ?? 0)!==lastReplay)) {
+        const keepSignal = lastRoute==='signal' || (lastRoute==='auto' && Math.floor(elapsed/6)%2===1);
+        const startSignal = state.eftRoute==='signal' || (state.eftRoute==='auto' && keepSignal);
+        elapsed = (startSignal?6:0) + (state.playing?0:1.55);
+      }
+      lastRoute = reader?state.eftRoute:undefined;
+      lastReplay = state.eftReplay ?? 0;
       const t = elapsed % 6;
-      const viaClamp = mode === 'eft' && Math.floor(elapsed / 6) % 2 === 1;
+      const viaClamp = mode === 'eft' && (reader && state.eftRoute!=='auto' ?
+        state.eftRoute==='signal' : Math.floor(elapsed / 6) % 2 === 1);
+      networkPin.position.x=cdnGroup.position.x;
+
       if (!enabled) {
         signal.hide();
         injection.hide();
@@ -338,14 +372,18 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
       };
 
       return {
+        studyPhase: mode==='cs'||mode==='surge' ? (t < 3 ? 'source' : 'return') : undefined,
         primaryLabel: '线长 / 形态',
         primaryValue: `${isFloor ? '落地式' : '台式'} · ${lengthText}`,
         secondaryLabel: '当前注入参数',
         secondaryValue: levelMap[mode] ?? '--',
+        eftReturning: reader && t >= 3.05,
         diagramPhase: mode === 'eft' ? (viaClamp ? '信号线耦合夹' : '电源线 CDN') :
           mode === 'dips' ? (isDipWindow ? '供电暂降或中断' : '正常供电') : undefined,
       };
     },
+
+    seek(seconds) { elapsed = seconds; },
 
     setHighlight(componentId) {
       applyComponentHighlight(root, componentId);

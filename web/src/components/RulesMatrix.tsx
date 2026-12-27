@@ -1,3 +1,6 @@
+import { pick, isMode, itemMode, tests } from './study/model';
+import { cases,firstIssue } from './study/cases';
+import { topics } from './study/topics';
 import { LanguageButton } from './LanguageButton';
 import { useLocale } from '../i18n/locale';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
@@ -15,13 +18,14 @@ import { STANDARD_MAP, TEST_ITEMS, searchTestItems } from '../data/registry';
 import { useStudyChoice } from '../useStudyChoice';
 
 interface RulesMatrixProps {
+  previousMode: string|null;
   activeItemId: string | null;
   onSelectItem: (id: string | null) => void;
-  onJumpToLab: (labSceneId: string, labModeId?: string) => void;
+  onJumpToLab: (labSceneId: string, labModeId?: string, level?:3|4) => void;
 }
 
 type CategoryFilter = 'all' | 'emission' | 'immunity' | 'has-3d';
-type LearnTab = 'level1' | 'level2' | 'level3';
+type LearnTab = 'level1' | 'level2' | 'level3' | 'level4';
 
 function navigateTabs(event: KeyboardEvent<HTMLButtonElement>) {
   const tabs = event.currentTarget.parentElement?.querySelectorAll('button');
@@ -39,7 +43,7 @@ function navigateTabs(event: KeyboardEvent<HTMLButtonElement>) {
 export function RulesMatrix({
   activeItemId,
   onSelectItem,
-  onJumpToLab,
+  onJumpToLab, previousMode,
 }: RulesMatrixProps) {
   const { tr, english } = useLocale();
   const [query, setQuery] = useState('');
@@ -47,7 +51,17 @@ export function RulesMatrix({
     'filter', 'all', ['all', 'emission', 'immunity', 'has-3d']
   );
   const activeItem = TEST_ITEMS.find(item => item.id === activeItemId);
-  const [learnTab, setLearnTab] = useStudyChoice<LearnTab>('rule-tier', 'level1', ['level1', 'level2', 'level3']);
+  const [learnTab, setLearnTab] = useStudyChoice<LearnTab>('rule-tier', 'level1', ['level1', 'level2', 'level3','level4']);
+  const destination=(item:typeof TEST_ITEMS[number])=>isMode(previousMode)&&tests[previousMode]===item.id?previousMode:itemMode(item.id,item.labModeId);
+  const target=activeItem?destination(activeItem):undefined;
+  const L=pick(english);
+  const lessonSummary=(tab:'level3'|'level4')=>{
+    if(isMode(target)){
+      const topic=topics[target],fault=cases[tests[target]][firstIssue(target)];
+      return tab==='level3'? L(topic.question)+' '+L(topic.distinction) : L(fault.question)+' '+L(fault.evidence);
+    }
+    return tab==='level3'?L(['快速变化的电压可以经分布电容产生瞬态电流。在 EFT 实验室中，分别看电源线 CDN 和信号线耦合夹两种注入方式，再沿参考平面追踪一条可能的回流路径。','A fast voltage edge can drive current through stray capacitance. Follow the power CDN or signal clamp and trace a possible return via the reference plane.']):L(['设备突然重启时，先核对电源和复位记录。进入实验室对照两种线索，再选择待验证的改动及复测方法。','For a sudden restart, compare supply and reset records. Open the lab to compare findings and plan one change and a retest.']);
+  };
   const dialogRef = useRef<HTMLDialogElement | null>(null);
 
   const items = searchTestItems(query).filter((item) => {
@@ -274,7 +288,7 @@ export function RulesMatrix({
                             <button
                               type="button"
                               className="icon-btn"
-                              onClick={() => onJumpToLab(item.labSceneId!, item.labModeId)}
+                              onClick={() => onJumpToLab(item.labSceneId!, destination(item))}
                             >
                               <Box size={13} aria-hidden="true" />
                               {tr("3D 实验室")}
@@ -381,9 +395,10 @@ export function RulesMatrix({
                 <div className="tablist" role="tablist" aria-label={tr("选择知识深度")}>
                   {(
                     [
-                      ['level1', tr('L1 入门一句话')],
-                      ['level2', tr('L2 实操布置与参数')],
-                      ['level3', tr('L3 物理原理与整改')],
+                      ['level1', tr('L1 入门')],
+                      ['level2', tr('L2 布置')],
+                      ['level3', tr('L3 原理')],
+                      ['level4', english?'L4 Debug':'L4 整改'],
                     ] as const
                   ).map(([key, label]) => (
                     <button
@@ -409,7 +424,7 @@ export function RulesMatrix({
                   aria-labelledby={`learn-tab-${learnTab}`}
                   className="tier-callout"
                 >
-                  {tr(activeItem.learn[learnTab])}
+                  {learnTab === 'level3'||learnTab==='level4'? lessonSummary(learnTab):tr(activeItem.learn[learnTab])}
                 </div>
               </div>
 
@@ -443,12 +458,14 @@ export function RulesMatrix({
                     className="icon-btn primary"
                     onClick={() => {
                       const targetLab = activeItem.labSceneId!;
-                      const targetMode = activeItem.labModeId;
-                      onJumpToLab(targetLab, targetMode);
+                      const targetMode = destination(activeItem);
+                      onJumpToLab(targetLab, targetMode,learnTab==='level4'?4:learnTab==='level3'?3:undefined);
                     }}
                   >
                     <Box size={15} aria-hidden="true" />
-                    {tr("进入对应 3D 互动实验室直观演练 →")}
+                    {learnTab === 'level3' || learnTab === 'level4'
+                      ? (english ? 'Open component notes' : '打开组件解说') + (learnTab === 'level4' ? ' · L4 →' : ' · L3 →')
+                      : tr("进入对应 3D 互动实验室直观演练 →")}
                   </button>
                 </div>
               )}

@@ -1,7 +1,7 @@
 {
   "name": "web",
   "private": true,
-  "version": "1.8.0",
+  "version": "1.9.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -9,6 +9,7 @@
     "start": "node server.mjs",
     "lint": "oxlint",
     "test:hand": "node tests/hand.mjs",
+    "test:study": "node --experimental-strip-types tests/study.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

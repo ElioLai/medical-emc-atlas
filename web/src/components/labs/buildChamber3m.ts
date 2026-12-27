@@ -731,6 +731,8 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
       };
     },
 
+    seek(seconds) { elapsed = seconds; },
+
     setHighlight(componentId) {
       applyComponentHighlight(root, componentId);
     },
