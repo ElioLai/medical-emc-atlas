@@ -419,8 +419,8 @@ export const buildEsdBench: LabSceneBuilder = (scene) => {
   const disposeLighting = lightLab(scene);
 
   return {
-    cameraDefaultPos: new THREE.Vector3(1.28, 1.85, 2.36),
-    cameraDefaultTarget: new THREE.Vector3(-0.04, 0.72, 0),
+    cameraDefaultPos: new THREE.Vector3(2.18, 1.97, 4.1),
+    cameraDefaultTarget: new THREE.Vector3(-0.04, 0.35, 0),
 
     update(dt, state): LabTelemetry {
       if (state.playing) {

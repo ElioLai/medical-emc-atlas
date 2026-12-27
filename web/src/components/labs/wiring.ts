@@ -6,7 +6,7 @@ import type { CableFinish } from './materials';
 export function createWiring() {
   const { map, tile, coat, rect, screw, disc } = atlas(192, 224);
   const sheet = tile([0, 0, 192, 128], () => {
-    rect(0, 0, 192, 128, '#bcc8d1', '#d1dbe2', '#c5d1db', '#cbd5de');
+    rect(0, 0, 192, 128, '#a5bbd7', '#d8e4f4', '#bed2ea', '#f1f6ff');
     for (let y = 0; y < 128; y++) {
       const x = (y * 73) % 171;
       rect(0, y, x, 1, '#42556905');
@@ -81,6 +81,7 @@ export function createWiring() {
   const edge = tile([134, 176, 10, 48], () => rect(0, 0, 10, 48, '#b1bfca', '#82939e'));
 
   function plane(part: Part, vertical = false) {
+    if (!vertical) part.userData.ground = true;
     coat(part, vertical ? [edge, edge, edge, edge, sheet, sheet] :
       [edge, edge, sheet, sheet, edge, edge], 0.54, 0.47);
     part.material.userData.highlightStrength = 0.07;

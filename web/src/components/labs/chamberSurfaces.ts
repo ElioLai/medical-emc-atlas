@@ -1,10 +1,40 @@
 import * as THREE from 'three';
 import { atlas, type Part } from './surfaceAtlas';
 
+// Bake the shading behind the foam once, using the existing instance positions.
+// Both walls share the same small texture and material.
+export function shadeWalls(back: Part, left: Part, foam: THREE.InstancedMesh, backCount: number) {
+  const { tile, rect, ctx, coat } = atlas(640, 240);
+  const edge = tile([0, 230, 48, 10], () => rect(0, 0, 48, 10, '#eaf6ff', '#91b6e0'));
+  const matrix = new THREE.Matrix4();
+  function panel(wall: Part, start: number, end: number, side: boolean) {
+    const { width, height, depth } = (wall.geometry as THREE.BoxGeometry).parameters;
+    const w = Math.round((side ? depth : width) * 50);
+    const h = Math.round(height * 50);
+    return tile([side ? 640 - w : 0, 0, w, h], () => {
+      rect(0, 0, w, h, '#bddfff', '#8db7eb', '#6d94c7');
+      rect(3, 3, w - 6, h - 6, '#779ed2', '#5a86bd', '#5178ae');
+      ctx.shadowBlur = 4;
+      ctx.shadowOffsetY = 2;
+      ctx.shadowColor = '#102c58';
+      for (let i = start; i < end; i++) {
+        foam.getMatrixAt(i, matrix);
+        const x = w / 2 + (side ? -matrix.elements[14] : matrix.elements[12]) * 50;
+        const y = h - matrix.elements[13] * 50;
+        rect(x - 6, y - 6, 12, 12, '#315887');
+      }
+    });
+  }
+  const rear = panel(back, 0, backCount, false);
+  const side = panel(left, backCount, foam.count, true);
+  coat(back, [edge, edge, edge, edge, rear, edge], 0.08, 0.75);
+  coat(left, [side, edge, edge, edge, edge, edge], 0.08, 0.75);
+}
+
 // A single repeatable open-cell foam grain; never generate noise in the frame loop.
 export function absorberMaterial() {
   const { map, rect } = atlas(96, 128);
-  rect(0, 0, 96, 128, '#577b9b', '#476987', '#304c6b', '#17293c');
+  rect(0, 0, 96, 128, '#d6efff', '#98c7ff', '#72a6e8', '#547fb9');
   let seed = 811;
   const noise = () => {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
@@ -14,8 +44,8 @@ export function absorberMaterial() {
     const x = noise() * 96;
     const y = noise() * 128;
     const r = 0.45 + noise() * 0.7;
-    rect(x, y, r, r, '#06192870');
-    rect(x, y + r, r, 0.55, '#c2d5ea52');
+    rect(x, y, r, r, '#203c6028');
+    rect(x, y + r, r, 0.55, '#eaf5ff45');
   }
   const material = new THREE.MeshStandardMaterial({
     map, roughness: 0.98, metalness: 0, flatShading: true,
@@ -40,7 +70,7 @@ export function tintFoam(batch: THREE.InstancedMesh<THREE.ConeGeometry>) {
 
   const tint = new THREE.Color();
   for (let i = 0; i < batch.count; i++) {
-    const shade = 0.86 + 0.14 * Math.sin(i * 73.213 + 0.8);
+    const shade = 0.94 + 0.06 * Math.sin(i * 73.213 + 0.8);
     batch.setColorAt(i, tint.setRGB(shade, shade, shade));
   }
   batch.instanceColor!.needsUpdate = true;

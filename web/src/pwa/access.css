@@ -1,34 +1,29 @@
 .app-access {
-  order: 2;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: .3rem;
   min-height: 40px;
   padding: .4rem .65rem;
-  border: 1px solid #bfceda;
-  background: white;
-  color: var(--accent-cobalt);
-  border-radius: 10px;
-  font-size: .84rem;
-  font-weight: 650;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  border-radius: 999px;
+  font-size: inherit;
+  font-weight: 550;
   white-space: nowrap;
 }
 .app-access:hover { background: var(--accent-soft); }
 .app-access[data-update=true] { color: white; background: var(--accent); border-color: var(--accent); }
 .access-panel {
   width: min(28rem, calc(100vw - 1.5rem));
-  max-height: calc(100dvh - 2rem);
+  max-height: calc(100dvh - 2rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   border: 0;
   padding: 0;
   color: var(--ink-secondary);
   background: white;
   border-radius: 18px;
-  box-shadow: 0 18px 72px #081e3750;
-  overscroll-behavior: contain;
 }
-.access-panel::backdrop { background: rgb(9 32 50 / 40%); }
-body:has(.access-panel[open]) { overflow: hidden; }
 .access-content { padding: 1.2rem; font-size: .88rem; }
 .access-content :is(h2,h3,p) { margin: 0; }
 .access-content h2 { font-size: 1.18rem; color: var(--ink-primary); line-height: 1.35; }
@@ -71,25 +66,12 @@ body:has(.access-panel[open]) { overflow: hidden; }
 .access-install summary { color: var(--accent); padding-block: .55rem; cursor: pointer; font-weight: 600; }
 .access-install p + p { margin-top: .45rem; }
 .access-install .access-note { margin-top: .7rem; color: var(--ink-muted); font-size: .81rem; }
-@media (max-width: 1060px) {
-  .app-access { order: 0; }
-}
-@media (max-width: 480px) {
-  .app-access { padding-inline: .5rem; }
-  .header-inner:has(.app-access) .brand-title { font-size: clamp(.76rem, 3.45vw, .88rem); }
-  .header-inner:has(.app-access) .brand-sub { font-family: var(--font-sans); }
-  .access-content { padding: .95rem; }
-}
-@media (max-width: 440px) {
-  .header-inner:has(.app-access) .language-switch svg, .app-access svg { display: none; }
-  .app-access { min-width: 44px; }
+@media (max-width: 760px) {
+  .app-access { padding-inline: .7rem; min-width: 44px; }
+  .access-content { padding: 1rem; }
 }
 @media (max-width: 380px) {
-  .header-inner:has(.app-access) .brand-sub { display: none; }
-}
-@media (max-width: 350px) {
-  .header-inner:has(.app-access) .brand-mark { width: 28px; height: 28px; border-radius: 7px; }
-  .header-inner:has(.app-access) .brand-title { font-size: .74rem; }
+  .app-access svg { display: none; }
   .access-head img { width: 36px; height: 36px; }
   .access-content h2 { font-size: 1rem; }
 }

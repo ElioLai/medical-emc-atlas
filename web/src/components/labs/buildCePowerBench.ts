@@ -350,8 +350,8 @@ export const buildCePowerBench: LabSceneBuilder = (scene) => {
   const disposeLighting = lightLab(scene);
 
   return {
-    cameraDefaultPos: new THREE.Vector3(1.22, 2.03, 3.22),
-    cameraDefaultTarget: new THREE.Vector3(0, 0.61, -0.04),
+    cameraDefaultPos: new THREE.Vector3(2.6, 2.45, 6.15),
+    cameraDefaultTarget: new THREE.Vector3(-0.22, 0.62, 0),
 
     update(dt, state): LabTelemetry {
       if (state.playing) elapsed += dt;

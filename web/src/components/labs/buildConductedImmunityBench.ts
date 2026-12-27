@@ -237,8 +237,8 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
   const disposeLighting = lightLab(scene);
 
   return {
-    cameraDefaultPos: new THREE.Vector3(0.32, 1.94, 2.83),
-    cameraDefaultTarget: new THREE.Vector3(-0.12, 0.23, 0.12),
+    cameraDefaultPos: new THREE.Vector3(0.75, 2.18, 4.36),
+    cameraDefaultTarget: new THREE.Vector3(-0.08, 0.06, 0),
 
     update(dt, state): LabTelemetry {
       if (state.playing) elapsed += dt;
