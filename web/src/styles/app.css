@@ -494,43 +494,35 @@
 }
 
 .canvas-hud-top {
-  position: absolute;
-  top: 0.75rem;
-  left: 0.75rem;
-  right: 0.75rem;
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.5rem;
-  pointer-events: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .4rem;
+  padding: .4rem .6rem;
+  background: #edf4f7;
 }
-
-.hud-pill {
-  pointer-events: auto;
-  background: rgb(255 255 255 / 0.9);
-  backdrop-filter: blur(8px);
-  border: 1px solid var(--border-hairline);
-  border-radius: var(--radius-sm);
-  padding: 0.35rem 0.65rem;
-  font-size: 0.76rem;
-  color: var(--ink-secondary);
-  box-shadow: var(--shadow-sm);
+.canvas-hud-top .hud-pill {
+  padding: .35rem .55rem;
+  border-radius: 8px;
+  background: white;
+  border-inline-start: 3px solid #138894;
+  color: #4c6171;
+  font-size: .8rem;
+  overflow-wrap: anywhere;
 }
-
 .hud-pill strong {
-  color: var(--accent);
-  font-family: var(--font-mono);
+  display: block;
+  color: #104456;
+  font-size: .92rem;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+  word-break: keep-all;
 }
-
 .canvas-hud-bottom {
-  background: #f1f6f9;
-  padding: .45rem .8rem;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-  pointer-events: none;
+  background: #f7fafc;
+  padding: .25rem .65rem;
+  color: #455e70;
+  font-size: .8rem;
+  text-align: center;
 }
 
 .component-quick-strip {
@@ -1232,17 +1224,6 @@ dialog.detail-dialog[open] {
 .dimension-row { border-inline-start: 3px solid #badde1; padding-inline-start: .8rem; }
 .lab-toolbar { background: linear-gradient(white, #f6f9fb); }
 .canvas-viewport { isolation: isolate; }
-.hud-pill {
-  pointer-events: none;
-  background: rgb(252 254 255 / 94%);
-  border: 1px solid rgb(255 255 255 / 75%);
-  border-radius: 9px;
-  box-shadow: 0 2px 10px rgb(20 54 73 / 12%);
-  font-variant-numeric: tabular-nums;
-}
-.canvas-hud-top .hud-pill { border-inline-start: 3px solid #138894; }
-.hud-pill strong { display: block; font-size: .92rem; line-height: 1.35; }
-.canvas-hud-bottom .hud-pill { font-size: .73rem; background: none; border: 0; box-shadow: none; padding: 0; }
 .hotspot-chip { display: inline-flex; gap: .38rem; align-items: center; }
 .hotspot-chip::before {
   content: '';
@@ -1328,10 +1309,6 @@ body:has(.detail-dialog[open]) { overflow: hidden; }
   .stage-actions:not(:has(button:nth-of-type(3))) .playback-rate { grid-column: 1 / -1; }
   .stage-actions { width: 100%; flex-wrap: wrap; gap: .25rem; }
   .stage-actions button { flex: auto; justify-content: center; padding: .3rem; font-size: .75rem; }
-  .canvas-hud-top { inset: .45rem .45rem auto; }
-  .hud-pill { padding: .25rem .45rem; font-size: .69rem; }
-  .hud-pill strong { font-size: .78rem; }
-  .canvas-hud-bottom { gap: .12rem; }
   .lab-inspector, .layer-band, .dialog-head, .dialog-body { padding: .9rem; }
   .dialog-body { padding-bottom: calc(1rem + env(safe-area-inset-bottom)); }
   .dialog-head h1 { font-size: 1.04rem; }
@@ -1361,20 +1338,6 @@ body:has(.detail-dialog[open]) { overflow: hidden; }
 
 /* Keep live readouts outside the interactive area and leave a scrollable strip
    below the canvas, even when the viewport is narrow. */
-.lab-stage-card .canvas-hud-top {
-  position: static;
-  padding: .4rem .65rem;
-  background: #edf4f7;
-  align-items: stretch;
-  gap: .45rem;
-  pointer-events: auto;
-}
-.canvas-hud-top .hud-pill {
-  flex: 1 1 0;
-  min-width: 0;
-  overflow-wrap: anywhere;
-  box-shadow: none;
-}
 .lab-render { position: absolute; inset: 0; overflow: hidden; }
 .lab-render canvas { display: block; }
 .lab-callout, .lab-leader {
@@ -1436,10 +1399,10 @@ body:has(.detail-dialog[open]) { overflow: hidden; }
 .camera-actions button:disabled { background: #eff3f6; color: var(--ink-secondary); cursor: default; }
 .camera-actions button:not(:disabled):active { background: #c2e9eb; }
 @media (max-width: 680px) {
-  .lab-stage-card .canvas-hud-top { padding: .32rem; gap: .28rem; }
-  .canvas-hud-top .hud-pill strong { font-size: .76rem; }
+  .canvas-hud-top { padding: .32rem; gap: .28rem; }
+  .canvas-hud-top .hud-pill { padding: .3rem .4rem; min-height: 4.3rem; }
+  .canvas-hud-top strong { font-size: .85rem; }
   .canvas-viewport { height: clamp(265px, 85vw, 380px); }
-  .canvas-hud-bottom .hud-pill:first-child { display: none; }
   .lab-callout { font-size: .75rem; max-width: 78%; }
   .camera-actions { padding: .3rem .45rem; }
   .component-quick-strip .hotspot-chip { min-height: 44px; }
@@ -1490,18 +1453,102 @@ body:has(.detail-dialog[open]) { overflow: hidden; }
   border-color: #0c6774;
 }
 .diagram-key { flex-wrap: wrap; gap: .1rem .7rem; }
-.diagram-key small { flex-basis: 100%; color: #526677; font-size: .72rem; }
+.diagram-key small { flex-basis: 100%; color: #526677; font-size: .78rem; }
 .diagram-key span::before {
   content: '';
   margin-right: .3rem;
+  flex: none;
   width: .58rem;
   height: .58rem;
   border-radius: 50%;
   background: #007ea6;
 }
-.diagram-key .returning::before { background: #cd641d; }
-.diagram-key .sample::before { background: #00866d; }
+.diagram-key .returning::before { background: #bd591a; border-radius: 2px; transform: rotate(45deg); }
+.diagram-key .sample::before { background: #00866d; border-radius: 1px; }
 @media (max-width: 680px) {
-  .diagram-controls { gap: .45rem; padding: .25rem .45rem; font-size: .74rem; }
+  .diagram-controls { gap: .45rem; padding: .35rem .45rem; }
   .diagram-key { column-gap: .45rem; }
+}
+
+
+/* Keep lesson navigation outside the WebGL surface. */
+#lab-lesson, #lab-notes { scroll-margin-top: 8rem; }
+.lesson-bar, .part-nav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .45rem;
+  color: #415e70;
+  font-size: .84rem;
+}
+.lesson-bar { padding: .45rem .65rem; border-top: 1px solid var(--border-hairline); }
+.lesson-picker {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  flex: 1 0 auto;
+  background: #eaf1f5;
+  padding: 3px;
+  border-radius: 12px;
+}
+.lesson-picker button, .part-nav button {
+  min-height: 44px;
+  min-width: 44px;
+  color: #365269;
+  background: transparent;
+  border: none;
+  border-radius: 9px;
+  font-size: .88rem;
+  font-weight: 650;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.lesson-picker button:hover, .part-nav button:hover { background: #d5e8ee; }
+.lesson-picker button[aria-pressed=true] { background: #105469; color: white; }
+.diagram-controls { font-size: .84rem; }
+.diagram-controls button span { display: block; font-size: .75rem; font-weight: 500; }
+.part-nav {
+  margin-bottom: .7rem;
+  padding-bottom: .6rem;
+  border-bottom: 1px solid var(--border-hairline);
+  font-variant-numeric: tabular-nums;
+}
+.part-nav button { background: white; border: 1px solid #c9dce4; }
+.part-nav svg { vertical-align: middle; }
+.part-nav .lesson-jump { margin-left: auto; }
+.lab-grid .lesson-jump { display: none; flex: none; white-space: nowrap; }
+.inspector-head { flex-wrap: wrap; }
+.inspector-title { margin-top: .5rem; font-size: 1.18rem; }
+.part-note { font-size: .85rem; color: #855016; margin-top: .4rem; }
+.lab-inspector .tier-callout {
+  margin-top: .55rem;
+  font-size: 1rem;
+  line-height: 1.75;
+  background: #f1f9fa;
+  border-color: #cee5e7;
+}
+.tier-callout-label { font-size: .86rem; }
+.lab-inspector .dimension-clause { font: inherit; font-size: .82rem; color: #226175; }
+.mode-summary, .lab-inspector .dimension-row p { font-size: .92rem; line-height: 1.7; color: #3b5265; }
+.mode-summary strong { display: block; color: #153f53; }
+.lesson-dimensions summary {
+  cursor: pointer;
+  padding-block: .7rem;
+  border-block: 1px solid var(--border-hairline);
+  font-size: .94rem;
+  font-weight: 650;
+  color: #13586b;
+}
+.lesson-dimensions svg { vertical-align: middle; }
+.lesson-dimensions .dimension-list { margin-top: .6rem; }
+.lesson-dimensions .dimension-row strong { font-size: .95rem; }
+@media (max-width: 980px) {
+  .lab-grid .lesson-jump { display: inline-flex; align-items: center; padding-inline: .5rem; font-size: .84rem; }
+  .component-quick-strip .hotspot-chip { font-size: .87rem; }
+  .lab-inspector .icon-btn { min-height: 44px; white-space: normal; }
+}
+@media (max-width: 680px) {
+  .lesson-bar { padding: .35rem; gap: .2rem; }
+  .lesson-bar span { flex-basis: 100%; text-align: center; font-size: .82rem; }
+  .camera-actions .focus-part { padding-inline: .4rem; }
+  .part-nav { gap: .3rem; }
 }

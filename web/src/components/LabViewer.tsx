@@ -8,6 +8,8 @@ import {
   Focus,
   Plus,
   Minus,
+  ChevronLeft,
+  ChevronRight,
   CheckCircle2,
   Clock,
   Compass,
@@ -35,18 +37,18 @@ interface LabViewerProps {
 const TIER_META: Record<DifficultyTier, { short: string; label: string; hint: string }> = {
   l1: {
     short: 'L1 入门',
-    label: 'L1 · 入门直观看懂流程',
-    hint: '专注动画演示与大白话说明，零基础一眼看懂测试过程',
+    label: '组件的作用',
+    hint: '点选设备，了解它在测试中的作用',
   },
   l2: {
     short: 'L2 布置',
-    label: 'L2 · 标准布局与尺寸标尺',
-    hint: '在 3D 场景中叠加标准距离/高度标尺与精确条款参数',
+    label: '布置与尺寸',
+    hint: '对照场景标尺，查看布置与距离',
   },
   l3: {
     short: 'L3 原理',
-    label: 'L3 · 电磁原理与耦合路径',
-    hint: '可视化电磁耦合/回流路径，深入理解标准背后的物理机理',
+    label: '电磁原理',
+    hint: '结合图例，理解干扰与耦合原理',
   },
 };
 
@@ -299,6 +301,27 @@ export function LabViewer({
     { label: 'Ed4.1 近场磁场', sceneId: 'magnetic-lab', modeId: 'prox-mag' },
   ];
 
+  const partIndex = config.components.indexOf(activeComp);
+  const stepPart = (step: number) => {
+    const parts = config.components;
+    setSelectedCompId(parts[(partIndex + step + parts.length) % parts.length].id);
+  };
+  const tierPicker = (prefix: string) => (
+    <div className="lesson-picker" role="group" aria-label="选择学习层级">
+      {(['l1', 'l2', 'l3'] as const).map(t => (
+        <button key={t} type="button" id={`${prefix}-tier-${t}`}
+          aria-pressed={tier === t} onClick={() => setTier(t)}>
+          {TIER_META[t].short}
+        </button>
+      ))}
+    </div>
+  );
+  const jumpTo = (id: string) => {
+    const target = document.getElementById(id);
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: 'start' });
+  };
+
   return (
     <section ref={stageRef} aria-labelledby="lab-heading">
       <div className="section-header">
@@ -383,21 +406,6 @@ export function LabViewer({
               落地式设备
             </button>
           </div>
-
-          <div className="tier-selector" role="group" aria-label="选择学习难度层级">
-            {(['l1', 'l2', 'l3'] as DifficultyTier[]).map((t) => (
-              <button
-                key={t}
-                type="button"
-                id={`lab-tier-${t}`}
-                aria-pressed={tier === t}
-                className={`tier-btn ${tier === t ? 'active' : ''}`}
-                onClick={() => setTier(t)}
-              >
-                {TIER_META[t].short}
-              </button>
-            ))}
-          </div>
         </div>
       </div>
 
@@ -472,12 +480,16 @@ export function LabViewer({
             </div>
           </div>
 
-          <div className="canvas-hud-top">
+          <div id="lab-lesson" tabIndex={-1} className="lesson-bar">
+            {tierPicker('lab')}
+            <span>{tier === 'l3' && !effects ? '开启「场与路径」查看示意' : TIER_META[tier].hint}</span>
+          </div>
+          <div className="canvas-hud-top" role="group" aria-label="当前演示参数">
             <div className="hud-pill">
-              {telemetry.primaryLabel}：<strong>{telemetry.primaryValue}</strong>
+              {telemetry.primaryLabel}<strong>{telemetry.primaryValue}</strong>
             </div>
             <div className="hud-pill">
-              {telemetry.secondaryLabel}：<strong>{telemetry.secondaryValue}</strong>
+              {telemetry.secondaryLabel}<strong>{telemetry.secondaryValue}</strong>
             </div>
           </div>
           <div className="canvas-viewport">
@@ -489,14 +501,14 @@ export function LabViewer({
           </div>
           <div className="diagram-controls">
             <button type="button" aria-pressed={effects} onClick={() => setEffects(value => !value)}>
-              场与路径
+              场与路径 <span>{effects ? '已开启' : '已关闭'}</span>
             </button>
-            <div className="diagram-key">
+            <div className="diagram-key" role="group" aria-label="场与路径图例">
               {effects ? <>
                 {diagramKey(modeId, tier === 'l3', telemetry.diagramPhase).map((label, i) =>
                   label && <span key={label} className={['outbound', 'returning', 'sample'][i]}>{label}</span>)}
                 <small>慢放示意 · 非实测时序或场强</small>
-              </> : <small>已隐藏场与路径，保留设备动作和尺寸标注</small>}
+              </> : <small>路径已隐藏 · 点左侧按钮恢复</small>}
             </div>
           </div>
           <div className="camera-actions" role="group" aria-label="镜头操作">
@@ -505,6 +517,7 @@ export function LabViewer({
               <Focus size={17} aria-hidden="true" />
               <span>{unavailable ? '当前布置未显示' : '聚焦'} · {activeComp.name.split('（')[0]}</span>
             </button>
+            <button type="button" className="lesson-jump" onClick={() => jumpTo('lab-notes')}>解说 ↓</button>
             <button type="button" aria-label="缩小视图" onClick={() => view.current?.('out', activeComp.id)}>
               <Minus size={18} aria-hidden="true" />
             </button>
@@ -513,8 +526,7 @@ export function LabViewer({
             </button>
           </div>
           <div className="canvas-hud-bottom">
-            <div className="hud-pill">{TIER_META[tier].hint}</div>
-            <div className="hud-pill">拖动旋转 · 滚轮或双指缩放 · 点选设备</div>
+            <div className="hud-pill">拖动旋转 · 双指或滚轮缩放 · 点选设备</div>
           </div>
 
           <div className="component-quick-strip" aria-label="点击切换场景组件解说">
@@ -533,8 +545,14 @@ export function LabViewer({
         </div>
 
         {/* Right: Tiered Educational Inspector */}
-        <aside className="lab-inspector" aria-label="当前组件与标准布置解说">
+        <aside id="lab-notes" tabIndex={-1} className="lab-inspector" aria-label="当前组件与标准布置解说">
           <div>
+            <div className="part-nav">
+              <button type="button" aria-label="上一个组件" onClick={() => stepPart(-1)}><ChevronLeft size={18} /></button>
+              <span>组件 {partIndex + 1} / {config.components.length}</span>
+              <button type="button" aria-label="下一个组件" onClick={() => stepPart(1)}><ChevronRight size={18} /></button>
+              <button type="button" className="lesson-jump" onClick={() => jumpTo('lab-lesson')}>↑ 回到场景</button>
+            </div>
             <div className="inspector-head">
               <span className="badge badge-neutral">{activeComp.tag}</span>
               <span
@@ -554,34 +572,27 @@ export function LabViewer({
               </span>
             </div>
             <h2 key={activeComp.id} aria-live="polite" className="inspector-title">{activeComp.name}</h2>
-            <div className="dimension-clause">{activeComp.clause}</div>
-          </div>
-
-          <div className="tier-callout">
-            <span className="tier-callout-label">{TIER_META[tier].label}</span>
-            <div>{activeComp.levels[tier]}</div>
-          </div>
-
-          <div style={{ fontSize: '0.82rem', color: 'var(--ink-secondary)' }}>
-            <strong>当前模式说明（{activeMode.badge}）：</strong>
-            {activeMode.summary}
+            {unavailable && <div className="part-note">当前布置未显示此组件，仍可阅读解说。</div>}
           </div>
 
           <div>
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.35rem',
-                fontSize: '0.84rem',
-                fontWeight: 700,
-                color: 'var(--ink-secondary)',
-                marginBottom: '0.55rem',
-              }}
-            >
-              <Ruler size={15} aria-hidden="true" />
-              标准关键布线与距离尺寸（{config.dimensions.length} 项）
+            {tierPicker('notes')}
+            <div className="tier-callout" aria-live="polite" aria-atomic="true">
+              <span className="tier-callout-label">{TIER_META[tier].label}</span>
+              <div>{activeComp.levels[tier]}</div>
+              <div className="dimension-clause">{activeComp.clause}</div>
             </div>
+          </div>
+
+          <div className="mode-summary">
+            <strong>{activeMode.badge} · 模式说明</strong>
+            {activeMode.summary}
+          </div>
+
+          <details className="lesson-dimensions" key={tier} open={tier === 'l2'}>
+            <summary>
+              <Ruler size={16} aria-hidden="true" /> 布线与距离尺寸（{config.dimensions.length} 项）
+            </summary>
             <div className="dimension-list">
               {config.dimensions.map((d) => (
                 <div key={d.id} className="dimension-row">
@@ -591,7 +602,7 @@ export function LabViewer({
                 </div>
               ))}
             </div>
-          </div>
+          </details>
 
           <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
             {config.relatedTestIds.map((tid) => (
