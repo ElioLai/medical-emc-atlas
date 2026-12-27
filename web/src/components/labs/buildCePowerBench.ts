@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import {
   applyComponentHighlight,
   createDimensionLine,
-  createLabelSprite,
+  createLabLabel,
   tagComponent,
   type LabSceneBuilder,
   type LabTelemetry,
@@ -350,10 +350,9 @@ export const buildCePowerBench: LabSceneBuilder = (scene) => {
     new THREE.MeshBasicMaterial({ color: 0xea580c })
   );
   l3Group.add(cmTube);
-  const cmLabel = createLabelSprite('共模噪声经 VCP/GRP 寄生电容闭合回流', {
+  const cmLabel = createLabLabel('共模噪声经 VCP/GRP 寄生电容闭合回流', {
     fg: '#c2410c',
     border: '#ea580c',
-    scale: 0.46,
   });
   cmLabel.position.set(-0.2, 1.32, -0.72);
   l3Group.add(cmLabel);
@@ -365,8 +364,8 @@ export const buildCePowerBench: LabSceneBuilder = (scene) => {
   const disposeLighting = lightLab(scene);
 
   return {
-    cameraDefaultPos: new THREE.Vector3(1.4, 2.05, 2.85),
-    cameraDefaultTarget: new THREE.Vector3(0.05, 0.65, -0.15),
+    cameraDefaultPos: new THREE.Vector3(1.22, 2.03, 3.22),
+    cameraDefaultTarget: new THREE.Vector3(0, 0.61, -0.04),
 
     update(dt, state): LabTelemetry {
       if (state.playing) elapsed += dt;

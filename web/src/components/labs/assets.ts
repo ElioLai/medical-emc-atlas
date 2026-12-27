@@ -55,6 +55,7 @@ export class LabAssets {
 
   housing(kind: 'display' | 'cabinet', size: XYZ, center: XYZ, metalness = 0, front: '+x' | '+z' = '+z') {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), new THREE.MeshStandardMaterial({ metalness }));
+    mesh.userData.focusBody = true;
     this.materials.finishBox(mesh, kind, front);
     mesh.position.set(...center);
     return mesh;

@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import {
   applyComponentHighlight,
   createDimensionLine,
-  createLabelSprite,
+  createLabLabel,
   tagComponent,
   type LabSceneBuilder,
   type LabTelemetry,
@@ -154,10 +154,9 @@ export const buildMagneticLab: LabSceneBuilder = (scene) => {
     new THREE.Vector3(0, 0.15, 0),
     0.44
   );
-  const proxDim = createLabelSprite('测试距离 50 ± 3 mm · 窗口 ≤ 80×80 mm', {
+  const proxDim = createLabLabel('测试距离 50 ± 3 mm · 窗口 ≤ 80×80 mm', {
     fg: '#9a5b08',
     border: '#d97706',
-    scale: 0.42,
   });
   proxDim.position.set(0.32, 1.26, 0.22);
   proxDim.visible = false;
@@ -167,10 +166,9 @@ export const buildMagneticLab: LabSceneBuilder = (scene) => {
 
   // L3 Formula Overlay
   const l3Group = new THREE.Group();
-  const formulaTag = createLabelSprite('法拉第感应 V = -dΦ/dt · 50 Hz 磁场可穿透普通铝壳', {
+  const formulaTag = createLabLabel('法拉第感应 V = -dΦ/dt · 50 Hz 磁场可穿透普通铝壳', {
     fg: '#0369a1',
     border: '#0284c7',
-    scale: 0.44,
   });
   formulaTag.position.set(0, 1.72, 0);
   l3Group.add(formulaTag);
@@ -188,8 +186,8 @@ export const buildMagneticLab: LabSceneBuilder = (scene) => {
   const disposeLighting = lightLab(scene);
 
   return {
-    cameraDefaultPos: new THREE.Vector3(1.55, 1.8, 2.35),
-    cameraDefaultTarget: new THREE.Vector3(0, 0.85, 0),
+    cameraDefaultPos: new THREE.Vector3(1.22, 1.66, 2.52),
+    cameraDefaultTarget: new THREE.Vector3(0, 0.81, 0),
 
     update(dt, state): LabTelemetry {
       if (state.playing) elapsed += dt;

@@ -49,59 +49,17 @@ export function resolveComponentId(obj: THREE.Object3D | null): string | null {
   return null;
 }
 
-/** Create a crisp, high-DPI floating label sprite for 3D dimension callouts. */
-export function createLabelSprite(
+// A world anchor for screen-space text. The viewer projects it after rendering.
+export function createLabLabel(
   text: string,
-  options?: { bg?: string; fg?: string; border?: string; scale?: number }
-): THREE.Sprite {
-  const bg = options?.bg ?? 'rgba(255, 255, 255, 0.94)';
-  const fg = options?.fg ?? '#0f172a';
-  const border = options?.border ?? '#0b6e7f';
-  const scale = options?.scale ?? 1;
-
-  const canvas = document.createElement('canvas');
-  const ctx = canvas.getContext('2d')!;
-  const fontSize = 28;
-  ctx.font = `600 ${fontSize}px "JetBrains Mono", "Noto Sans SC", sans-serif`;
-  const textW = Math.ceil(ctx.measureText(text).width);
-  const padX = 20;
-  const padY = 12;
-  canvas.width = textW + padX * 2;
-  canvas.height = fontSize + padY * 2;
-
-  ctx.font = `600 ${fontSize}px "JetBrains Mono", "Noto Sans SC", sans-serif`;
-  ctx.fillStyle = bg;
-  ctx.strokeStyle = border;
-  ctx.lineWidth = 3;
-
-  const r = 10;
-  ctx.beginPath();
-  ctx.roundRect(2, 2, canvas.width - 4, canvas.height - 4, r);
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.fillStyle = fg;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(text, canvas.width / 2, canvas.height / 2 + 1);
-
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.minFilter = THREE.LinearFilter;
-
-  const material = new THREE.SpriteMaterial({
-    map: texture,
-    transparent: true,
-    depthTest: false,
-  });
-  const sprite = new THREE.Sprite(material);
-  const aspect = canvas.width / canvas.height;
-  sprite.scale.set(0.32 * aspect * scale, 0.32 * scale, 1);
-  sprite.renderOrder = 10;
-  return sprite;
+  options: { bg?: string; fg?: string; border?: string; offsetY?: number } = {}
+) {
+  const anchor = new THREE.Object3D();
+  anchor.userData.callout = { text, ...options };
+  return anchor;
 }
 
-/** Create a 3D dimension ruler line with tick caps and centered label sprite. */
+/** Create a 3D dimension ruler line with tick caps and a label anchored to its midpoint. */
 export function createDimensionLine(
   start: THREE.Vector3,
   end: THREE.Vector3,
@@ -128,9 +86,10 @@ export function createDimensionLine(
   }
 
   const mid = new THREE.Vector3().addVectors(start, end).multiplyScalar(0.5).add(labelOffset);
-  const sprite = createLabelSprite(label, { scale: labelScale });
-  sprite.position.copy(mid);
-  group.add(sprite);
+  const anchor = createLabLabel(label);
+  anchor.position.copy(mid);
+  anchor.userData.callout.midpoint = mid.clone().sub(labelOffset);
+  group.add(anchor);
   return group;
 }
 
@@ -233,7 +192,9 @@ export function applyComponentHighlight(
     if (obj instanceof THREE.Mesh && obj.material instanceof THREE.MeshStandardMaterial) {
       const id = obj.userData.componentId;
       if (owners.has(obj.material) && owners.get(obj.material) !== id) {
-        obj.material = obj.material.clone();
+        const shared = obj.material;
+        obj.material = shared.clone();
+        obj.material.onBeforeCompile = shared.onBeforeCompile;
       }
       owners.set(obj.material, id);
       const isHit = selectedId !== null && obj.userData.componentId === selectedId;
@@ -242,8 +203,8 @@ export function applyComponentHighlight(
         obj.userData.baseEmissiveIntensity = obj.material.emissiveIntensity;
       }
       if (isHit) {
-        obj.material.emissive.setHex(0x02c3cb);
-        obj.material.emissiveIntensity = obj.material.userData.highlightStrength ?? 0.35;
+        obj.material.emissive.setHex(0x00aebd);
+        obj.material.emissiveIntensity = Math.min(0.42, (obj.material.userData.highlightStrength ?? 0.26) * 1.55);
       } else {
         obj.material.emissive.setHex(obj.userData.baseEmissive);
         obj.material.emissiveIntensity = obj.userData.baseEmissiveIntensity;

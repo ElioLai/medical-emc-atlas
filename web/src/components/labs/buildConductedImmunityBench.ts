@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import {
   applyComponentHighlight,
   createDimensionLine,
-  createLabelSprite,
+  createLabLabel,
   tagComponent,
   type LabSceneBuilder,
   type LabTelemetry,
@@ -144,14 +144,15 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
   );
   assets.wiring.lead(termWire, 'term');
   term50Group.add(termWire);
-  const termSprite = createLabelSprite('50 Ω 终端匹配负载', {
+  const termLabel = createLabLabel('50 Ω 终端匹配负载', {
+    offsetY: -78,
     fg: '#0f766e',
     border: '#0f766e',
-    scale: 0.38,
   });
-  termSprite.position.set(1.15, 0.28, 0);
-  term50Group.add(termSprite);
+  termLabel.position.copy(termBox.position);
+  term50Group.add(termLabel);
   term50Group.visible = false;
+  tagComponent(term50Group, 'ci-cdn');
   root.add(term50Group);
 
   // 5. Capacitive Coupling Clamp (1.0m long metallic trough, shown in EFT mode per Fig 11/12)
@@ -206,9 +207,9 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
       0.42
     )
   );
-  const distTagEftTable = createLabelSprite('耦合线长 0.5 m (台式图 11)', { scale: 0.42 });
-  const distTagEftFloor = createLabelSprite('耦合线长 1.0±0.1 m (落地式图 12)', { scale: 0.42 });
-  const distTagCs = createLabelSprite('注入线长 0.1–0.3 m (CS 图 10)', { scale: 0.42 });
+  const distTagEftTable = createLabLabel('耦合线长 0.5 m (台式图 11)', { offsetY: -26 });
+  const distTagEftFloor = createLabLabel('耦合线长 1.0±0.1 m (落地式图 12)', { offsetY: -26 });
+  const distTagCs = createLabLabel('注入线长 0.1–0.3 m (CS 图 10)', { offsetY: -26 });
   distTagEftFloor.visible = false;
   distTagCs.visible = false;
   l2Group.add(distTagEftTable, distTagEftFloor, distTagCs);
@@ -217,10 +218,9 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
 
   // L3 Return loop annotation
   const l3Group = new THREE.Group();
-  const l3Tag = createLabelSprite('共模注入 → EUT 对 GRP 分布电容 → 回流至发生器', {
+  const l3Tag = createLabLabel('共模注入 → EUT 对 GRP 分布电容 → 回流至发生器', {
     fg: '#c2410c',
     border: '#ea580c',
-    scale: 0.44,
   });
   l3Tag.position.set(-0.2, 0.85, -0.35);
   l3Group.add(l3Tag);
@@ -232,8 +232,8 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
   const disposeLighting = lightLab(scene);
 
   return {
-    cameraDefaultPos: new THREE.Vector3(0.35, 1.95, 2.75),
-    cameraDefaultTarget: new THREE.Vector3(-0.08, 0.42, 0.08),
+    cameraDefaultPos: new THREE.Vector3(0.32, 1.94, 2.83),
+    cameraDefaultTarget: new THREE.Vector3(-0.12, 0.23, 0.12),
 
     update(dt, state): LabTelemetry {
       if (state.playing) elapsed += dt;

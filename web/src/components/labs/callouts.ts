@@ -1,0 +1,115 @@
+import * as THREE from 'three';
+
+interface Tag {
+  node: THREE.Object3D;
+  last: THREE.Matrix4;
+  shown: boolean;
+  midpoint?: THREE.Vector3;
+  text: HTMLSpanElement;
+  leader: HTMLSpanElement;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export function isShown(node: THREE.Object3D) {
+  for (let p: THREE.Object3D | null = node; p; p = p.parent) if (!p.visible) return false;
+  return true;
+}
+
+// Keep dimension text in CSS pixels. Only the label moves to avoid collisions,
+// never its world anchor, the measured line or either endpoint.
+export function createCallouts(scene: THREE.Scene, host: HTMLElement) {
+  const tags: Tag[] = [];
+  scene.traverse((node) => {
+    const data = node.userData.callout;
+    if (!data) return;
+    const text = document.createElement('span');
+    const leader = document.createElement('span');
+    text.className = 'lab-callout';
+    leader.className = 'lab-leader';
+    text.textContent = data.text;
+    text.style.color = data.fg ?? '#104b56';
+    leader.style.background = text.style.borderColor = data.border ?? '#168490';
+    if (data.bg) text.style.background = data.bg;
+    leader.hidden = true;
+    text.style.visibility = 'hidden';
+    host.append(leader, text);
+    tags.push({ last: new THREE.Matrix4(), shown: false, node, text, leader, midpoint: data.midpoint, x: 0, y: 0, w: 0, h: 0 });
+  });
+  const point = new THREE.Vector3();
+  const placed: Tag[] = [];
+  const clamp = THREE.MathUtils.clamp;
+  const lastView = new THREE.Matrix4();
+  let dirty = true;
+  let width = 0;
+  let height = 0;
+
+  function resize(w: number, h: number) {
+    dirty = true;
+    width = w;
+    height = h;
+    for (const tag of tags) {
+      tag.w = tag.text.offsetWidth;
+      tag.h = tag.text.offsetHeight;
+    }
+  }
+
+  function update(camera: THREE.Camera) {
+    // Skip layout work on animation frames that only change equipment or waves.
+    for (const tag of tags) {
+      const shown = isShown(tag.node);
+      if (shown !== tag.shown || (shown && !tag.last.equals(tag.node.matrixWorld))) {
+        tag.shown = shown;
+        tag.last.copy(tag.node.matrixWorld);
+        dirty = true;
+      }
+    }
+    if (!dirty && camera.matrixWorld.equals(lastView)) return;
+    lastView.copy(camera.matrixWorld);
+    dirty = false;
+    placed.length = 0;
+    for (const tag of tags) {
+      const { node, text, leader, midpoint, w, h } = tag;
+      point.setFromMatrixPosition(node.matrixWorld).project(camera);
+      const px = (point.x + 1) * width / 2;
+      const py = (1 - point.y) * height / 2 + (node.userData.callout.offsetY ?? 0);
+      if (midpoint) point.copy(midpoint).applyMatrix4(node.parent!.matrixWorld).project(camera);
+      const ax = (point.x + 1) * width / 2;
+      const ay = (1 - point.y) * height / 2;
+      if (!tag.shown || Math.abs(point.z) > 1 || ax < -w / 2 || ax > width + w / 2 ||
+          ay < -h || ay > height + h) {
+        text.style.visibility = 'hidden';
+        leader.hidden = true;
+        continue;
+      }
+      const x = Math.round(clamp(px - w / 2, 6, width - w - 6));
+      let y = Math.round(clamp(py - h / 2, 6, height - h - 6));
+      let cost = Infinity;
+      // Try the nearest free row above or below, including wrapped labels.
+      for (let row = 6; row <= height - h - 6; row += 4) {
+        const distance = Math.abs(row + h / 2 - py);
+        if (distance >= cost) continue;
+        if (placed.some(t => x < t.x + t.w + 4 && x + w + 4 > t.x &&
+            row < t.y + t.h + 4 && row + h + 4 > t.y)) continue;
+        cost = distance;
+        y = row;
+      }
+      tag.x = x;
+      tag.y = y;
+      placed.push(tag);
+      text.style.visibility = 'visible';
+      text.style.transform = 'translate(' + x + 'px,' + y + 'px)';
+      const dx = clamp(ax, x + 5, x + w - 5) - ax;
+      const dy = clamp(ay, y + 4, y + h - 4) - ay;
+      const length = Math.hypot(dx, dy);
+      leader.hidden = length < 6;
+      if (!leader.hidden) {
+        leader.style.transform = 'translate(' + ax + 'px,' + ay + 'px) rotate(' +
+          Math.atan2(dy, dx) + 'rad) scaleX(' + length + ')';
+      }
+    }
+  }
+  return { resize, update };
+}

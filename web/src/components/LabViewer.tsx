@@ -1,9 +1,13 @@
 import { createRenderLoop } from './labs/renderLoop';
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { createLabCamera, type ViewAction } from './labs/labCamera';
+import { createCallouts } from './labs/callouts';
 import {
   Box,
+  Focus,
+  Plus,
+  Minus,
   CheckCircle2,
   Clock,
   Compass,
@@ -18,7 +22,7 @@ import {
 import { LAB_SCENES, LAB_SCENE_MAP } from '../data/registry';
 import type { DifficultyTier } from '../types/emc';
 import { SCENE_BUILDERS } from './labs/sceneRegistry';
-import { resolveComponentId, type EutMount, type LabTelemetry } from './labs/sceneTypes';
+import { type EutMount, type LabTelemetry } from './labs/sceneTypes';
 
 interface LabViewerProps {
   activeSceneId: string;
@@ -64,6 +68,7 @@ export function LabViewer({
   const [playing, setPlaying] = useState<boolean>(true);
   const [polarization, setPolarization] = useState<'H' | 'V'>('H');
   const [selectedCompId, setSelectedCompId] = useState<string>(config.components[0].id);
+  const [available, setAvailable] = useState<Set<string> | null>(null);
   const [telemetry, setTelemetry] = useState<LabTelemetry>({
     primaryLabel: '状态',
     primaryValue: '运行中',
@@ -81,7 +86,7 @@ export function LabViewer({
   }, [modeId, tier, playing, polarization, eutMount, coilAxis, rate]);
 
   const highlightFnRef = useRef<((id: string | null) => void) | null>(null);
-  const resetCamFnRef = useRef<(() => void) | null>(null);
+  const view = useRef<((action: ViewAction, id: string) => void) | null>(null);
 
   // Clearing a consumed deep link must not reset the selected mode.
   const previousConfig = useRef(config);
@@ -149,64 +154,16 @@ export function LabViewer({
     const camera = new THREE.PerspectiveCamera(42, width / height, 0.05, 80);
 
     const controller = builder(scene);
-    // Preserve horizontal framing on portrait screens without moving lab objects.
-    const fitCamera = () => {
-      camera.zoom = Math.min(1, Math.max(0.53, camera.aspect / 1.32));
-      camera.updateProjectionMatrix();
+    const nav = createLabCamera(scene, camera, renderer.domElement, config.id, controller, setSelectedCompId);
+    const labels = createCallouts(scene, container);
+    nav.resize();
+    labels.resize(width, height);
+    view.current = (action, id) => {
+      nav.action(action, id, stateRef.current);
+      redraw.current?.();
     };
-    fitCamera();
-    camera.position.copy(controller.cameraDefaultPos);
-
-    const controls = new OrbitControls(camera, renderer.domElement);
-    controls.enableDamping = true;
-    controls.dampingFactor = 0.07;
-    controls.maxPolarAngle = Math.PI / 2 - 0.03;
-    controls.minDistance = 1.0;
-    controls.maxDistance = 14;
-    controls.target.copy(controller.cameraDefaultTarget);
-    controls.update();
-
     highlightFnRef.current = (id) => controller.setHighlight(id);
-    resetCamFnRef.current = () => {
-      camera.position.copy(controller.cameraDefaultPos);
-      controls.target.copy(controller.cameraDefaultTarget);
-      controls.update();
-    };
     controller.setHighlight(config.components[0].id);
-
-    const raycaster = new THREE.Raycaster();
-    const pointer = new THREE.Vector2();
-    let downX = 0;
-    let downY = 0;
-
-    const onPointerDown = (e: PointerEvent) => {
-      downX = e.clientX;
-      downY = e.clientY;
-    };
-
-    const onPointerUp = (e: PointerEvent) => {
-      const dist = Math.hypot(e.clientX - downX, e.clientY - downY);
-      if (dist > 6) return;
-      const rect = renderer.domElement.getBoundingClientRect();
-      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-      raycaster.setFromCamera(pointer, camera);
-      const targets: THREE.Object3D[] = [];
-      scene.traverseVisible((node) => {
-        if (node instanceof THREE.Mesh && resolveComponentId(node)) targets.push(node);
-      });
-      const hits = raycaster.intersectObjects(targets, false);
-      for (const hit of hits) {
-        const compId = resolveComponentId(hit.object);
-        if (compId) {
-          setSelectedCompId(compId);
-          break;
-        }
-      }
-    };
-
-    renderer.domElement.addEventListener('pointerdown', onPointerDown);
-    renderer.domElement.addEventListener('pointerup', onPointerUp);
 
     const resizeObs = new ResizeObserver(() => {
       if (!container) return;
@@ -214,7 +171,8 @@ export function LabViewer({
       const h = container.clientHeight;
       if (w > 0 && h > 0) {
         camera.aspect = w / h;
-        fitCamera();
+        nav.resize();
+        labels.resize(w, h);
         renderer.setPixelRatio(pixelRatio());
         renderer.setSize(w, h);
         redraw.current?.();
@@ -229,14 +187,22 @@ export function LabViewer({
       const state = stateRef.current;
       // Freeze interpolated equipment too. If the user changes the setup while
       // paused, settle its transforms once without advancing the scene clock.
-      const setupChanged = !previous || previous.modeId !== state.modeId
-        || previous.eutMount !== state.eutMount || previous.coilAxis !== state.coilAxis
-        || previous.polarization !== state.polarization;
+      const layoutChanged = !previous || previous.modeId !== state.modeId || previous.eutMount !== state.eutMount;
+      const setupChanged = layoutChanged || previous?.coilAxis !== state.coilAxis
+        || previous?.polarization !== state.polarization;
       const step = state.playing ? dt * state.rate : setupChanged ? 1 : 0;
       const latestTelemetry = controller.update(step, state);
+      if (layoutChanged) {
+        nav.reset(state);
+        const ids = nav.visibleIds();
+        setAvailable(ids);
+        setSelectedCompId(current => ids.has(current) ? current :
+          config.components.find(part => ids.has(part.id))?.id ?? config.components[0].id);
+      }
       previous = state;
-      controls.update();
+      const moving = nav.update(dt);
       renderer.render(scene, camera);
+      labels.update(camera);
 
       hudAccum += dt;
       if (hudAccum >= 0.12 || !state.playing || setupChanged) {
@@ -249,19 +215,18 @@ export function LabViewer({
           lastHud = latestTelemetry;
         }
       }
-      return state.playing;
+      return state.playing || moving;
     });
     redraw.current = loop.invalidate;
-    controls.addEventListener('change', loop.invalidate);
+    nav.controls.addEventListener('change', loop.invalidate);
 
     return () => {
-      controls.removeEventListener('change', loop.invalidate);
+      nav.controls.removeEventListener('change', loop.invalidate);
       redraw.current = null;
       loop.dispose();
       resizeObs.disconnect();
-      renderer.domElement.removeEventListener('pointerdown', onPointerDown);
-      renderer.domElement.removeEventListener('pointerup', onPointerUp);
-      controls.dispose();
+      nav.dispose();
+      container.replaceChildren();
       // Tables, displays and cable runs may share resources within this scene.
       const geometries = new Set<THREE.BufferGeometry>();
       const materials = new Set<THREE.Material>();
@@ -282,13 +247,15 @@ export function LabViewer({
       controller.dispose();
       renderer.dispose();
       highlightFnRef.current = null;
-      resetCamFnRef.current = null;
+      view.current = null;
     };
   }, [config]);
 
   const activeComp =
     config.components.find((c) => c.id === selectedCompId) ?? config.components[0];
   const activeMode = config.modes.find((m) => m.id === modeId) ?? config.modes[0];
+
+  const unavailable = available !== null && !available.has(activeComp.id);
 
   const cycleAxis = () =>
     setCoilAxis((a) => (a === 'Z' ? 'X' : a === 'X' ? 'Y' : 'Z'));
@@ -473,7 +440,7 @@ export function LabViewer({
               <button
                 type="button"
                 className="icon-btn"
-                onClick={() => resetCamFnRef.current?.()}
+                onClick={() => view.current?.('home', activeComp.id)}
                 title="重置 3D 视角"
               >
                 <RotateCcw size={14} aria-hidden="true" />
@@ -482,25 +449,37 @@ export function LabViewer({
             </div>
           </div>
 
+          <div className="canvas-hud-top">
+            <div className="hud-pill">
+              {telemetry.primaryLabel}：<strong>{telemetry.primaryValue}</strong>
+            </div>
+            <div className="hud-pill">
+              {telemetry.secondaryLabel}：<strong>{telemetry.secondaryValue}</strong>
+            </div>
+          </div>
           <div className="canvas-viewport">
             {webglError ? (
               <div style={{ padding: '2rem', color: 'var(--ink-secondary)' }}>{webglError}</div>
             ) : (
-              <div ref={containerRef} style={{ width: '100%', height: '100%' }} />
+              <div ref={containerRef} className="lab-render" />
             )}
-
-            <div className="canvas-hud-top">
-              <div className="hud-pill">
-                {telemetry.primaryLabel}：<strong>{telemetry.primaryValue}</strong>
-              </div>
-              <div className="hud-pill">
-                {telemetry.secondaryLabel}：<strong>{telemetry.secondaryValue}</strong>
-              </div>
-            </div>
+          </div>
+          <div className="camera-actions" role="group" aria-label="镜头操作">
+            <button type="button" className="focus-part" disabled={unavailable}
+              onClick={() => view.current?.('focus', activeComp.id)}>
+              <Focus size={17} aria-hidden="true" />
+              <span>{unavailable ? '当前布置未显示' : '聚焦'} · {activeComp.name.split('（')[0]}</span>
+            </button>
+            <button type="button" aria-label="缩小视图" onClick={() => view.current?.('out', activeComp.id)}>
+              <Minus size={18} aria-hidden="true" />
+            </button>
+            <button type="button" aria-label="放大视图" onClick={() => view.current?.('in', activeComp.id)}>
+              <Plus size={18} aria-hidden="true" />
+            </button>
           </div>
           <div className="canvas-hud-bottom">
             <div className="hud-pill">{TIER_META[tier].hint}</div>
-            <div className="hud-pill">拖拽旋转 · 滚轮缩放 · 点击设备查看解说</div>
+            <div className="hud-pill">拖动旋转 · 滚轮或双指缩放 · 点选设备</div>
           </div>
 
           <div className="component-quick-strip" aria-label="点击切换场景组件解说">

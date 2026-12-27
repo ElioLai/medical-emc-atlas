@@ -1358,3 +1358,104 @@ body:has(.detail-dialog[open]) { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; }
 }
+
+/* Keep live readouts outside the interactive area and leave a scrollable strip
+   below the canvas, even when the viewport is narrow. */
+.lab-stage-card .canvas-hud-top {
+  position: static;
+  padding: .4rem .65rem;
+  background: #edf4f7;
+  align-items: stretch;
+  gap: .45rem;
+  pointer-events: auto;
+}
+.canvas-hud-top .hud-pill {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  box-shadow: none;
+}
+.lab-render { position: absolute; inset: 0; overflow: hidden; }
+.lab-render canvas { display: block; }
+.lab-callout, .lab-leader {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+.lab-callout {
+  z-index: 2;
+  width: max-content;
+  max-width: min(85%, 24rem);
+  background: rgb(255 255 255 / 96%);
+  border: 1px solid;
+  border-radius: 7px;
+  padding: 3px 7px;
+  font-size: .8rem;
+  line-height: 1.35;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 2px 5px #1934501f;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.lab-leader { z-index: 1; width: 1px; height: 1px; transform-origin: left center; }
+.camera-actions {
+  display: flex;
+  gap: .4rem;
+  padding: .35rem .65rem;
+  border-block: 1px solid var(--border-hairline);
+  background: #f7fafc;
+}
+.camera-actions button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: .4rem;
+  min-height: 44px;
+  min-width: 44px;
+  color: #175366;
+  background: white;
+  border: 1px solid #ccdce4;
+  border-radius: 10px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.camera-actions .focus-part {
+  margin-right: auto;
+  min-width: 0;
+  padding-inline: .75rem;
+  background: #e3f5f4;
+  border-color: #b3ddda;
+  color: #08636a;
+  font-size: .81rem;
+  font-weight: 650;
+}
+.focus-part svg { flex: none; }
+.focus-part span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.camera-actions button:disabled { background: #eff3f6; color: var(--ink-secondary); cursor: default; }
+.camera-actions button:not(:disabled):active { background: #c2e9eb; }
+@media (max-width: 680px) {
+  .lab-stage-card .canvas-hud-top { padding: .32rem; gap: .28rem; }
+  .canvas-hud-top .hud-pill strong { font-size: .76rem; }
+  .canvas-viewport { height: clamp(265px, 85vw, 380px); }
+  .canvas-hud-bottom .hud-pill:first-child { display: none; }
+  .lab-callout { font-size: .75rem; max-width: 78%; }
+  .camera-actions { padding: .3rem .45rem; }
+  .component-quick-strip .hotspot-chip { min-height: 44px; }
+}
+
+.lab-hit {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  border: 2px solid #087b80;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px white;
+  pointer-events: none;
+  animation: lab-hit .42s ease-out forwards;
+}
+@keyframes lab-hit {
+  from { transform: translate(-50%, -50%) scale(.55); opacity: 1; }
+  to { transform: translate(-50%, -50%) scale(1.4); opacity: 0; }
+}

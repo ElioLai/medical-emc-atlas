@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import {
   applyComponentHighlight,
   createDimensionLine,
-  createLabelSprite,
+  createLabLabel,
   tagComponent,
   type LabSceneBuilder,
   type LabTelemetry,
@@ -296,10 +296,9 @@ export const buildEsdBench: LabSceneBuilder = (scene) => {
     )
   );
   l2Group.add(esdTableL2Group);
-  const resTag = createLabelSprite('2 × 470 kΩ 泄放电阻', {
+  const resTag = createLabLabel('2 × 470 kΩ 泄放电阻', {
     fg: '#9a5b08',
     border: '#d97706',
-    scale: 0.42,
   });
   resTag.position.set(1.06, 0.68, 0.25);
   l2Group.add(resTag);
@@ -308,10 +307,9 @@ export const buildEsdBench: LabSceneBuilder = (scene) => {
 
   // 9. L3 Physics Overlay: High-frequency ESD current return loop particles
   const l3Group = new THREE.Group();
-  const loopLabel = createLabelSprite('ESD 瞬态高频闭合回流 (0.8 ns)', {
+  const loopLabel = createLabLabel('ESD 瞬态高频闭合回流 (0.8 ns)', {
     fg: '#0369a1',
     border: '#0284c7',
-    scale: 0.42,
   });
   loopLabel.position.set(-0.46, 0.56, 0.62);
   l3Group.add(loopLabel);
@@ -357,24 +355,27 @@ export const buildEsdBench: LabSceneBuilder = (scene) => {
     new THREE.Vector3(0.32, 0.24, 0.42),
     new THREE.Vector3(0.5, 0.01, 0.58),
   ]);
-  floorEsdGroup.add(
-    assets.cable(flBleedCurve, 20, 0.006, 'floorBleeder')
-  );
+  const floorBleeder = assets.cable(flBleedCurve, 20, 0.006, 'floorBleeder');
+  const bleedParts = new THREE.Group();
+  bleedParts.add(floorBleeder);
+  floorEsdGroup.add(bleedParts);
   const flResMat = new THREE.MeshStandardMaterial({ color: 0xd97706 });
   for (const u of [0.16, 0.84]) {
     const res = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.07, 10), flResMat);
     assets.wiring.resistor(res);
     res.position.copy(flBleedCurve.getPoint(u));
-    floorEsdGroup.add(res);
+    bleedParts.add(res);
   }
   floorEsdGroup.visible = false;
   tagComponent(floorEsdGroup, 'esd-eut');
+  tagComponent(flVcpStand, 'esd-vcp');
+  tagComponent(flVcpPlate, 'esd-vcp');
+  tagComponent(bleedParts, 'esd-bleeder');
   root.add(floorEsdGroup);
 
-  const floorInsTag = createLabelSprite('落地式绝缘支座 0.05–0.15 m (图 5 · 无 HCP)', {
+  const floorInsTag = createLabLabel('落地式绝缘支座 0.05–0.15 m (图 5 · 无 HCP)', {
     fg: '#0b6e7f',
     border: '#0b6e7f',
-    scale: 0.42,
   });
   floorInsTag.position.set(-0.24, 1.48, 0);
   floorInsTag.visible = false;
@@ -405,8 +406,8 @@ export const buildEsdBench: LabSceneBuilder = (scene) => {
   const disposeLighting = lightLab(scene);
 
   return {
-    cameraDefaultPos: new THREE.Vector3(1.55, 1.75, 2.25),
-    cameraDefaultTarget: new THREE.Vector3(0.0, 0.78, 0.05),
+    cameraDefaultPos: new THREE.Vector3(1.28, 1.85, 2.36),
+    cameraDefaultTarget: new THREE.Vector3(-0.04, 0.72, 0),
 
     update(dt, state): LabTelemetry {
       if (state.playing) {

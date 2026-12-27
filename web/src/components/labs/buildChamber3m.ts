@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import {
   applyComponentHighlight,
   createDimensionLine,
-  createLabelSprite,
+  createLabLabel,
   tagComponent,
   type LabSceneBuilder,
   type LabTelemetry,
@@ -453,26 +453,24 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
 
   // 9. L2 Overlay: Standard Dimension Callout Lines
   const l2Group = new THREE.Group();
-  l2Group.add(
-    createDimensionLine(
-      new THREE.Vector3(-1.5, 0.08, 1.28),
-      new THREE.Vector3(1.5, 0.08, 1.28),
-      '3.0 m 测量/照射距离',
-      0x0b6e7f,
-      new THREE.Vector3(0, 0.18, 0),
-      0.78
-    )
+  const rangeRuler = createDimensionLine(
+    new THREE.Vector3(-1.5, 0.08, 1.28),
+    new THREE.Vector3(1.5, 0.08, 1.28),
+    '3.0 m 测量/照射距离',
+    0x0b6e7f,
+    new THREE.Vector3(0, 0.18, 0),
+    0.78
   );
-  l2Group.add(
-    createDimensionLine(
-      new THREE.Vector3(-2.35, 0, 0.72),
-      new THREE.Vector3(-2.35, 0.8, 0.72),
-      '0.8 m 绝缘桌',
-      0x0b6e7f,
-      new THREE.Vector3(-0.42, 0, 0),
-      0.75
-    )
+  l2Group.add(rangeRuler);
+  const tableRuler = createDimensionLine(
+    new THREE.Vector3(-2.35, 0, 0.72),
+    new THREE.Vector3(-2.35, 0.8, 0.72),
+    '0.8 m 绝缘桌',
+    0x0b6e7f,
+    new THREE.Vector3(-0.42, 0, 0),
+    0.75
   );
+  l2Group.add(tableRuler);
   const reScanCallout = createDimensionLine(
     new THREE.Vector3(2.15, 1.0, 0),
     new THREE.Vector3(2.15, 4.0, 0),
@@ -483,10 +481,9 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
   );
   l2Group.add(reScanCallout);
 
-  const rsUfaCallout = createLabelSprite('1.5 m × 1.5 m 均匀域 (UFA)', {
+  const rsUfaCallout = createLabLabel('1.5 m × 1.5 m 均匀域 (UFA)', {
     fg: '#0e7490',
     border: '#0891b2',
-    scale: 0.75,
   });
   rsUfaCallout.position.set(-0.92, 2.52, 0);
   rsUfaCallout.visible = false;
@@ -514,16 +511,14 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
   reflectLine.renderOrder = 9;
   l3Group.add(directLine, reflectLine);
 
-  const directLabel = createLabelSprite('直达波 (Direct)', {
+  const directLabel = createLabLabel('直达波 (Direct)', {
     fg: '#0369a1',
     border: '#0284c7',
-    scale: 0.72,
   });
   directLabel.position.set(-0.05, 1.95, 0);
-  const reflectLabel = createLabelSprite('金属地板反射波 (双径干涉)', {
+  const reflectLabel = createLabLabel('金属地板反射波 (双径干涉)', {
     fg: '#c2410c',
     border: '#ea580c',
-    scale: 0.72,
   });
   reflectLabel.position.set(-0.15, 0.34, 0);
   l3Group.add(directLabel, reflectLabel);
@@ -547,19 +542,17 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
   tagComponent(floorCabinetGroup, 'eut');
   turntableRoot.add(floorCabinetGroup);
 
-  const proxDistLabel = createLabelSprite('无线近场距离 0.3 m (最高 28 V/m)', {
+  const proxDistLabel = createLabLabel('无线近场距离 0.3 m (最高 28 V/m)', {
     fg: '#b45309',
     border: '#d97706',
-    scale: 0.72,
   });
   proxDistLabel.position.set(-0.78, 2.05, 0);
   proxDistLabel.visible = false;
   l2Group.add(proxDistLabel);
 
-  const reHfLabel = createLabelSprite('1–6 GHz 喇叭天线 · 固定高度（不升降）+ 地面铺吸波块', {
+  const reHfLabel = createLabLabel('1–6 GHz 喇叭天线 · 固定高度（不升降）+ 地面铺吸波块', {
     fg: '#b45309',
     border: '#d97706',
-    scale: 0.72,
   });
   reHfLabel.position.set(0.35, 2.15, 0);
   reHfLabel.visible = false;
@@ -571,8 +564,8 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
   const disposeLighting = lightLab(scene, true);
 
   return {
-    cameraDefaultPos: new THREE.Vector3(3.8, 3.1, 5.1),
-    cameraDefaultTarget: new THREE.Vector3(0, 1.15, 0),
+    cameraDefaultPos: new THREE.Vector3(2.55, 4.25, 6.7),
+    cameraDefaultTarget: new THREE.Vector3(0, 1.96, 0),
 
     update(dt, state): LabTelemetry {
       if (state.playing) {
@@ -601,6 +594,8 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
 
       // Difficulty overlays
       l2Group.visible = state.tier === 'l2' || state.tier === 'l3';
+      tableRuler.visible = !isFloor;
+      rangeRuler.visible = !isProx;
       reScanCallout.visible = !isReHf && !isRS && !isProx;
       reHfLabel.visible = isReHf;
       rsUfaCallout.visible = isRS;
