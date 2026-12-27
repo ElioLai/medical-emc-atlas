@@ -1,3 +1,4 @@
+import { mapWood } from './wood';
 import * as THREE from 'three';
 import { LabMaterials, type CableFinish } from './materials';
 
@@ -11,7 +12,6 @@ interface TableSpec {
   legZ: [number, number];
   wood: 'wood' | 'esdWood' | 'chamberWood';
   castTop?: boolean;
-  receiveTop?: boolean;
   castLegs?: boolean;
 }
 
@@ -23,11 +23,13 @@ export class LabAssets {
     const group = new THREE.Group();
     const wood = this.materials.solid(spec.wood);
     const top = new THREE.Mesh(new THREE.BoxGeometry(...spec.size), wood);
+    mapWood(top.geometry, false);
     top.position.set(...spec.center);
     top.castShadow = !!spec.castTop;
-    top.receiveShadow = !!spec.receiveTop;
+    top.receiveShadow = true;
     group.add(top);
     const geometry = new THREE.BoxGeometry(...spec.legSize);
+    mapWood(geometry, true);
     for (const z of spec.legZ) {
       for (const x of spec.legX) {
         const leg = new THREE.Mesh(geometry, wood);

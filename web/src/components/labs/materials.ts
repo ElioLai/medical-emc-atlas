@@ -1,11 +1,12 @@
+import { createWoodTexture } from './wood';
 import * as THREE from 'three';
 import { createFinishTexture, mapBoxFaces, type Finish } from './finishes';
 import { createEcgScreenTexture } from './sceneTypes';
 
 const surfaces = {
-  wood: { color: 0xd6ad78, roughness: 0.74 },
-  esdWood: { color: 0xd6ad78, roughness: 0.74, metalness: 0.02 },
-  chamberWood: { color: 0xd9b382, roughness: 0.72, metalness: 0.02 },
+  wood: { color: 0xfffaf3, roughness: 0.57 },
+  esdWood: { color: 0xfffaf3, roughness: 0.57, metalness: 0.02 },
+  chamberWood: { color: 0xfff6eb, roughness: 0.55, metalness: 0.02 },
   insulation: { color: 0xe5d3b3, roughness: 0.82 },
   instrumentCase: { color: 0x1e293b, roughness: 0.4, metalness: 0.25 },
   copperStrip: { color: 0xd97706, metalness: 0.78, roughness: 0.25 },
@@ -25,7 +26,7 @@ export type CableFinish = 'coax' | 'signal' | 'bundle' | 'fiber' | 'bleeder' | '
 // Scoped to one lab. The viewer disposes attached resources on scene teardown.
 // Share texture data even when different devices need independent highlights.
 export class LabMaterials {
-  readonly screen = new THREE.MeshBasicMaterial({ map: createEcgScreenTexture() });
+  readonly screen = new THREE.MeshBasicMaterial({ map: createEcgScreenTexture(), toneMapped: false });
   private readonly solids = new Map<Surface, THREE.MeshStandardMaterial>();
   private readonly maps = new Map<string, THREE.CanvasTexture>();
 
@@ -33,6 +34,10 @@ export class LabMaterials {
     let material = this.solids.get(name);
     if (!material) {
       material = new THREE.MeshStandardMaterial(surfaces[name]);
+      if (name === 'wood' || name === 'esdWood' || name === 'chamberWood') {
+        material.map = createWoodTexture();
+        material.userData.highlightStrength = 0.12;
+      }
       this.solids.set(name, material);
     }
     return material;
@@ -51,10 +56,16 @@ export class LabMaterials {
       map = createFinishTexture(finish, horizontal);
       this.maps.set(key, map);
     }
-    mapBoxFaces(mesh.geometry, front);
+    const medical = finish === 'display' || finish === 'cabinet';
+    mapBoxFaces(mesh.geometry, front, medical);
     mesh.material.color.set(0xffffff);
     mesh.material.map = map;
-    mesh.material.roughness = finish === 'display' || finish === 'cabinet' ? 0.42 : 0.5;
+    mesh.material.roughness = medical ? 0.36 : 0.5;
+    if (medical) {
+      mesh.material.userData.highlightStrength = 0.12;
+      mesh.material.bumpMap = map;
+      mesh.material.bumpScale = 0.27;
+    }
     mesh.castShadow = true;
   }
 }

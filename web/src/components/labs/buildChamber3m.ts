@@ -170,7 +170,6 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
     legZ: [-0.62, 0.62],
     wood: 'chamberWood',
     castTop: true,
-    receiveTop: true,
     castLegs: true,
   });
   tagComponent(tableGroup, 'table');

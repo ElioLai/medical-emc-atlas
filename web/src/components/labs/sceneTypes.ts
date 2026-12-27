@@ -201,6 +201,22 @@ export function createEcgScreenTexture(): THREE.CanvasTexture {
   ctx.font = '500 13px sans-serif';
   ctx.fillText('SpO2', 252, 170);
 
+  // Panel divisions and a soft glass reflection, baked once for both screens.
+  ctx.fillStyle = '#85c6d82e';
+  ctx.fillRect(239, 10, 1, 180);
+  ctx.fillRect(8, 100, 304, 1);
+  ctx.fillStyle = '#65dcc4';
+  ctx.font = '600 11px sans-serif';
+  ctx.fillText('ECG', 10, 18);
+  ctx.fillStyle = '#62c6f4';
+  ctx.fillText('SpO2', 10, 117);
+  const reflection = ctx.createLinearGradient(0, 0, 230, 180);
+  reflection.addColorStop(0, '#cfedff27');
+  reflection.addColorStop(0.48, '#cde8ff0b');
+  reflection.addColorStop(0.49, '#cde8ff00');
+  ctx.fillStyle = reflection;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
@@ -227,7 +243,7 @@ export function applyComponentHighlight(
       }
       if (isHit) {
         obj.material.emissive.setHex(0x02c3cb);
-        obj.material.emissiveIntensity = 0.35;
+        obj.material.emissiveIntensity = obj.material.userData.highlightStrength ?? 0.35;
       } else {
         obj.material.emissive.setHex(obj.userData.baseEmissive);
         obj.material.emissiveIntensity = obj.userData.baseEmissiveIntensity;

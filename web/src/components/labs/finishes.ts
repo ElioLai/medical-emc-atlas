@@ -1,3 +1,4 @@
+import { paintDevicePanel } from './devicePanels';
 import * as THREE from 'three';
 
 export type Finish = 'display' | 'cabinet' | 'panel' | 'barrel' | 'grip' | 'clamp' | 'winding';
@@ -22,14 +23,26 @@ export function createFinishTexture(finish: Finish, horizontal: boolean) {
       ctx.fillRect(38, y + i * 10 + 5, 180, 2);
     }
   };
-  const light = finish === 'display' || finish === 'cabinet';
   for (let tile = 0; tile < 3; tile++) {
     ctx.save();
     ctx.translate(tile * 256, 0);
+    if (finish === 'display' || finish === 'cabinet') {
+      if (tile === 2) {
+        // Pack top and rear into the last tile without increasing atlas size.
+        ctx.scale(1, 0.5);
+        paintDevicePanel(ctx, finish === 'cabinet', 2);
+        ctx.translate(0, 256);
+        paintDevicePanel(ctx, finish === 'cabinet', 3);
+      } else {
+        paintDevicePanel(ctx, finish === 'cabinet', tile);
+      }
+      ctx.restore();
+      continue;
+    }
     const base = ctx.createLinearGradient(0, 0, 25, 256);
-    base.addColorStop(0, light ? '#fbfdff' : '#486276');
-    base.addColorStop(0.72, light ? '#e4edf4' : '#203749');
-    base.addColorStop(1, light ? '#b8cbd9' : '#122335');
+    base.addColorStop(0, '#486276');
+    base.addColorStop(0.72, '#203749');
+    base.addColorStop(1, '#122335');
     ctx.fillStyle = base;
     ctx.fillRect(0, 0, 256, 256);
     ctx.strokeStyle = '#ffffff66';
@@ -54,24 +67,6 @@ export function createFinishTexture(finish: Finish, horizontal: boolean) {
       vents(45, 9);
       ctx.fillStyle = '#18959e';
       ctx.fillRect(0, 185, 256, 12);
-    } else if (tile === 0 && finish === 'display') {
-      ctx.fillStyle = '#21394b';
-      ctx.beginPath();
-      ctx.roundRect(16, 16, 224, 202, 14);
-      ctx.fill();
-      for (let i = 0; i < 4; i++) circle(37 + 22 * i, 235, 6, '#587386');
-      circle(213, 235, 12, '#164658');
-      circle(213, 235, 8, '#43d8c5');
-    } else if (tile === 0 && finish === 'cabinet') {
-      ctx.fillStyle = '#117986';
-      ctx.fillRect(0, 24, 256, 12);
-      for (const y of [56, 106]) {
-        ctx.strokeStyle = '#92aabd';
-        ctx.strokeRect(14, y, 228, 44);
-        ctx.fillStyle = '#526b7a';
-        ctx.fillRect(88, y + 8, 80, 7);
-      }
-      vents(175, 6);
     } else if (tile === 0 && finish === 'panel') {
       for (const x of [65, 183]) {
         circle(x, 128, 39, '#0b1f2e');
@@ -94,16 +89,22 @@ export function createFinishTexture(finish: Finish, horizontal: boolean) {
 }
 
 // Apply once per geometry, before sharing it with other instances.
-export function mapBoxFaces(geometry: THREE.BoxGeometry, front: '+x' | '+z') {
+export function mapBoxFaces(geometry: THREE.BoxGeometry, front: '+x' | '+z', medical: boolean) {
   const uv = geometry.attributes.uv;
   for (const group of geometry.groups) {
     const face = group.materialIndex;
-    const tile = face === (front === '+x' ? 0 : 4) ? 0 : face === 2 || face === 3 ? 2 : 1;
+    const frontFace = front === '+x' ? 0 : 4;
+    const rear = medical && face === frontFace + 1;
+    const cap = face === 2 || face === 3;
+    const tile = face === frontFace ? 0 : cap || rear ? 2 : 1;
     const indices = new Set<number>();
     for (let i = group.start; i < group.start + group.count; i++) {
       indices.add(geometry.index!.getX(i));
     }
-    for (const i of indices) uv.setX(i, (tile + 0.01 + uv.getX(i) * 0.98) / 3);
+    for (const i of indices) {
+      uv.setX(i, (tile + 0.01 + uv.getX(i) * 0.98) / 3);
+      if (medical && tile === 2) uv.setY(i, (rear ? 0.01 : 0.51) + uv.getY(i) * 0.48);
+    }
   }
 }
 
