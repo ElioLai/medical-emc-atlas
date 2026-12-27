@@ -1,6 +1,6 @@
 import { LanguageButton } from './LanguageButton';
 import { useLocale } from '../i18n/locale';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import {
   AlertTriangle,
   Box,
@@ -22,6 +22,19 @@ interface RulesMatrixProps {
 
 type CategoryFilter = 'all' | 'emission' | 'immunity' | 'has-3d';
 type LearnTab = 'level1' | 'level2' | 'level3';
+
+function navigateTabs(event: KeyboardEvent<HTMLButtonElement>) {
+  const tabs = event.currentTarget.parentElement?.querySelectorAll('button');
+  if (!tabs) return;
+  const index = Array.from(tabs).indexOf(event.currentTarget);
+  const next = event.key === 'ArrowRight' ? (index + 1) % tabs.length
+    : event.key === 'ArrowLeft' ? (index + tabs.length - 1) % tabs.length
+    : event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : null;
+  if (next === null) return;
+  event.preventDefault();
+  tabs[next].focus();
+  tabs[next].click();
+}
 
 export function RulesMatrix({
   activeItemId,
@@ -127,7 +140,7 @@ export function RulesMatrix({
             className="search-input"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={english ? 'Search tests or clauses · ESD, 17626.2' : '搜项目或条款 · ESD、17626.2、表3'}
+            placeholder={english ? 'Test or clause · ESD, 17626.2' : '项目或条款 · ESD、17626.2'}
             aria-label={tr("搜索医疗 EMC 测试项目与标准条款")}
           />
         </div>
@@ -301,9 +314,6 @@ export function RulesMatrix({
                 <h1 id="detail-dialog-title">
                   {!english && activeItem.nameZh + ' · '}{activeItem.nameEn}
                 </h1>
-                <p style={{ margin: '0.35rem 0 0', fontSize: '0.86rem', color: 'var(--ink-secondary)' }}>
-                  {tr(activeItem.oneLiner)}
-                </p>
               </div>
               <form method="dialog">
                 <LanguageButton />
@@ -319,6 +329,7 @@ export function RulesMatrix({
             </div>
 
             <div className="dialog-body">
+              <p className="detail-description">{tr(activeItem.oneLiner)}</p>
               {/* Dual-Track Parameter Comparison */}
               <div className="detail-section">
                 <h2>{tr("跨标准试验电平与原文出处")}</h2>
@@ -382,6 +393,9 @@ export function RulesMatrix({
                       role="tab"
                       className="tab-btn"
                       aria-selected={learnTab === key}
+                      aria-controls="learn-panel"
+                      tabIndex={learnTab === key ? 0 : -1}
+                      onKeyDown={navigateTabs}
                       onClick={() => setLearnTab(key)}
                     >
                       {label}
@@ -389,7 +403,9 @@ export function RulesMatrix({
                   ))}
                 </div>
                 <div
+                  id="learn-panel"
                   role="tabpanel"
+                  tabIndex={0}
                   aria-labelledby={`learn-tab-${learnTab}`}
                   className="tier-callout"
                 >

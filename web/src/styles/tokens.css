@@ -1,22 +1,17 @@
 :root {
-  /* Palette: Swiss Medical Precision Lab (High Legibility, Warm Neutral Surfaces) */
-  --bg-canvas: #f3f7fa;
-  --bg-surface: #ffffff;
-  --bg-subtle: #eef2f6;
-  --bg-elevated: #ffffff;
-
-  --ink-primary: #0f172a;
-  --ink-secondary: #334155;
-  --ink-muted: #52687d;
-
-  --border-hairline: #dde3ec;
-  --border-strong: #c5cfdc;
-
-  /* Primary clinical teal & deep cobalt */
-  --accent: #0b6e7f;
-  --accent-hover: #095866;
-  --accent-soft: #e7f4f6;
-  --accent-cobalt: #164e63;
+  color-scheme: light;
+  --bg-canvas: #f6f7f9;
+  --bg-surface: #fff;
+  --bg-subtle: #f0f2f5;
+  --bg-hover: #f6f9ff;
+  --ink-primary: #1c2130;
+  --ink-secondary: #414c60;
+  --ink-muted: #606b7c;
+  --border-hairline: #e5e8ee;
+  --border-strong: #ccd2dd;
+  --accent: #0064cc;
+  --accent-hover: #004fa8;
+  --accent-soft: #e7f1ff;
 
   /* Semantic tokens */
   --verified-fg: #046c4e;
@@ -39,20 +34,18 @@
   --warn-border: #f5d08a;
   --warn-fg: #854d0e;
 
-  /* Typography */
-  --font-sans: 'Noto Sans SC', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei UI', 'PingFang SC', sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-
-  /* Spacing & Radius */
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --shadow-sm: 0 1px 2px rgb(15 23 42 / 0.05), 0 1px 1px rgb(15 23 42 / 0.03);
-  --shadow-md: 0 6px 22px rgb(18 60 85 / 0.055), 0 1px 3px rgb(18 60 85 / 0.05);
-  --shadow-lg: 0 18px 44px rgb(15 23 42 / 0.16);
-
-  --container-max: 1320px;
-  --header-h: 64px;
+  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --radius-sm: 9px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --shadow-sm: 0 1px 3px rgb(30 43 72 / 8%);
+  --shadow-md: 0 3px 18px rgb(29 45 80 / 5%), 0 1px 3px rgb(29 45 80 / 4%);
+  --shadow-lg: 0 14px 52px rgb(23 38 74 / 15%);
+  --container-max: 1640px;
+  --header-h: 68px;
+  --gutter: clamp(1rem, 2vw, 2rem);
+  --tab-bar-h: 0px;
 }
 
 *,
@@ -65,6 +58,8 @@ html {
   font-size: 16px;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  scroll-padding-top: calc(var(--header-h) + env(safe-area-inset-top) + .75rem);
+  scroll-padding-bottom: calc(var(--tab-bar-h) + env(safe-area-inset-bottom) + .75rem);
 }
 
 body {
@@ -82,11 +77,31 @@ select {
   color: inherit;
 }
 
-button {
+button, summary {
   cursor: pointer;
+  touch-action: manipulation;
 }
 
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+button { -webkit-tap-highlight-color: transparent; }
+button:disabled { cursor: default; }
+svg { flex-shrink: 0; }
+@media (max-width: 760px) {
+  :root {
+    --header-h: 54px;
+    --gutter: .75rem;
+    --tab-bar-h: 60px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  button { transition: background-color .14s ease, color .14s ease; }
+  button:active:not(:disabled) { opacity: .75; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; }
 }

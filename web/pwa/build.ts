@@ -25,7 +25,7 @@ export function atlasPwa(): Plugin {
       return [
         { tag: 'link', attrs: { rel: 'manifest', href: base + 'manifest.json' } },
         { tag: 'link', attrs: { rel: 'apple-touch-icon', href: base + 'apple-touch-icon.png' } },
-        { tag: 'meta', attrs: { name: 'theme-color', content: '#0b6e7f' } },
+        { tag: 'meta', attrs: { name: 'theme-color', content: '#ffffff' } },
         { tag: 'meta', attrs: { name: 'apple-mobile-web-app-title', content: 'EMC Atlas' } },
       ];
     },
@@ -37,7 +37,7 @@ export function atlasPwa(): Plugin {
         id: base, scope: base, start_url: base, display: 'standalone',
         name: 'Medical EMC Atlas · 医疗 EMC 图谱', short_name: 'EMC Atlas',
         description: '医疗 EMC 标准对照与 3D 实验室 · Medical EMC standards and interactive 3D labs',
-        lang: 'zh-CN', theme_color: '#0b6e7f', background_color: '#f3f7fa',
+        lang: 'zh-CN', theme_color: '#ffffff', background_color: '#f6f7f9',
         categories: ['education', 'medical'], icons,
       };
       this.emitFile({ type: 'asset', fileName: 'manifest.json', source: JSON.stringify(manifest) });

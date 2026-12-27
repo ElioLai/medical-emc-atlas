@@ -1,12 +1,17 @@
+import { TestDirectory } from './TestDirectory';
+import { useActiveShortcut } from './useActiveShortcut';
 import { useLocale } from '../i18n/locale';
 import { useStudyChoice } from '../useStudyChoice';
 import { createRenderLoop } from './labs/renderLoop';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { createLabCamera, type ViewAction } from './labs/labCamera';
 import { createCallouts } from './labs/callouts';
 import {
-  List,
+  Maximize2,
+  Minimize2,
+  PanelLeft,
+  PanelRight,
   Focus,
   Plus,
   Minus,
@@ -84,7 +89,32 @@ export function LabViewer({
   const config = LAB_SCENE_MAP.get(activeSceneId) ?? LAB_SCENES[0];
   const activeMode = config.modes.find(m => m.id === activeModeId) ?? config.modes[0];
   const modeId = activeMode.id;
-  const [expanded, setExpanded] = useState(false);
+  const [showTests, setShowTests] = useStudyChoice('tests-open', true, [true, false]);
+  const [showNotes, setShowNotes] = useStudyChoice('notes-open', true, [true, false]);
+  const [immersive, setImmersive] = useState(false);
+  const expandButton = useRef<HTMLButtonElement>(null);
+  const returnScroll = useRef<number | null>(null);
+  const testsLabel = showTests ? tr('收起测试目录') : tr('显示测试目录');
+  const notesLabel = showNotes ? tr('收起组件解说') : tr('显示组件解说');
+  const expandLabel = immersive ? tr('退出大图') : tr('放大实验场景');
+
+  useLayoutEffect(() => {
+    if (!immersive && returnScroll.current !== null) {
+      window.scrollTo(0, returnScroll.current);
+      returnScroll.current = null;
+    }
+  }, [immersive]);
+
+  useEffect(() => {
+    if (!immersive) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      setImmersive(false);
+      expandButton.current?.focus({ preventScroll: true });
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [immersive]);
   const [tier, setTier] = useStudyChoice<DifficultyTier>('tier', 'l1', ['l1', 'l2', 'l3']);
   const [eutMount, setEutMount] = useStudyChoice<EutMount>('mount', 'tabletop', ['tabletop', 'floor']);
   const [coilAxis, setCoilAxis] = useStudyChoice<'X' | 'Y' | 'Z'>('axis', 'Z', ['X', 'Y', 'Z']);
@@ -117,17 +147,7 @@ export function LabViewer({
   const highlightFnRef = useRef<((id: string | null) => void) | null>(null);
   const view = useRef<((action: ViewAction, id: string) => void) | null>(null);
 
-  const stageRef = useRef<HTMLElement>(null);
-  useEffect(() => {
-    stageRef.current?.querySelectorAll<HTMLElement>('.active').forEach((button) => {
-      const strip = button.closest<HTMLElement>('.quick-test-bar') ?? button.parentElement;
-      if (!strip || strip.scrollWidth <= strip.clientWidth) return;
-      const offset = button.getBoundingClientRect().left - strip.getBoundingClientRect().left;
-      if (offset < 0 || offset + button.offsetWidth > strip.clientWidth) {
-        strip.scrollLeft += offset - (strip.clientWidth - button.offsetWidth) / 2;
-      }
-    });
-  }, [config, modeId, selectedCompId, expanded, tr]);
+  const partsRef = useActiveShortcut(selectedCompId);
 
   const refreshLabels = useRef<((translate: typeof tr) => void) | null>(null);
 
@@ -151,9 +171,15 @@ export function LabViewer({
 
     const width = container.clientWidth || 720;
     const height = container.clientHeight || 460;
-    const pixelRatio = () => Math.min(window.devicePixelRatio, container.clientWidth < 600 ? 1.5 : 2);
-    renderer.setPixelRatio(pixelRatio());
-    renderer.setSize(width, height);
+    // Bound the drawing buffer on high-DPI displays, including expanded view.
+    // The DOM labels and controls stay at the screen's native resolution.
+    const sizeCanvas = (w: number, h: number) => {
+      const cap = Math.sqrt((2560 * 1440) / (w * h));
+      const ratio = Math.min(window.devicePixelRatio, w < 600 ? 1.5 : 2, cap);
+      // Set both in one pass to avoid allocating the previous size at the new ratio.
+      renderer.setDrawingBufferSize(w, h, ratio);
+    };
+    sizeCanvas(width, height);
     renderer.localClippingEnabled = config.id === 'chamber-3m';
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -189,8 +215,7 @@ export function LabViewer({
         camera.aspect = w / h;
         nav.resize();
         labels.resize(w, h);
-        renderer.setPixelRatio(pixelRatio());
-        renderer.setSize(w, h);
+        sizeCanvas(w, h);
         redraw.current?.();
       }
     });
@@ -290,28 +315,14 @@ export function LabViewer({
 
   const activeComp =
     config.components.find((c) => c.id === selectedCompId) ?? config.components[0];
+  const componentName = tr(activeComp.name);
+  // Keep a trailing model or dimension together when the heading wraps.
+  const qualifier = componentName.match(/^([^（(]+)([（(][^（）()]+[）)])$/u);
 
   const unavailable = available !== null && !available.has(activeComp.id);
 
   const cycleAxis = () =>
     setCoilAxis((a) => (a === 'Z' ? 'X' : a === 'X' ? 'Y' : 'Z'));
-
-  const shortLabels: Record<string, string> = {
-    're': tr('RE 低频 30M–1G'),
-    're-hf': tr('RE 高频 1–6G 喇叭'),
-    'rs': tr('RS 辐射抗扰'),
-    'prox': tr('无线近场 28V/m'),
-    'ce': tr('CE 传导发射'),
-    'power': tr('谐波 / 闪烁'),
-    'eft': tr('EFT 脉冲群'),
-    'surge': tr('Surge 浪涌'),
-    'cs': tr('CS 传导抗扰'),
-    'dips': tr('Dips 电压暂降'),
-    'pfmf': tr('PFMF 工频磁场'),
-    'prox-mag': tr('Ed4.1 近场磁场'),
-    contact: english ? 'ESD contact' : 'ESD 接触放电',
-    air: english ? 'ESD air' : 'ESD 空气放电',
-  };
 
   const partIndex = config.components.indexOf(activeComp);
   const stepPart = (step: number) => {
@@ -335,57 +346,17 @@ export function LabViewer({
   };
 
   return (
-    <section ref={stageRef} aria-labelledby="lab-heading">
-      <div className="section-header">
-        <div>
-          <h1 id="lab-heading">{tr("3D 互动 EMC 实验室（全 13 项覆盖）")}</h1>
-          <details className="lab-intro">
-            <summary>{tr("实验室导览")}</summary>
-            <p className="section-desc">
-              {tr("完整涵盖辐射低频/1–6 GHz 喇叭高频、辐射抗扰度、无线近场、静电放电、传导发射/谐波闪烁、脉冲群/浪涌/传导抗扰/电压暂降及工频/近场磁场。支持一键切换")}{' '}
-              <strong>{tr("台式 ↔ 落地式")}</strong> {tr("布置与")} <strong>L1 → L2 → L3</strong> {tr("分层教学。")}
-            </p>
-          </details>
-        </div>
-      </div>
-
-      <div className="lab-grid">
-        <div className="test-directory">
-          <button type="button" className="directory-toggle" aria-expanded={expanded}
-            aria-controls="lab-tests" onClick={() => setExpanded(!expanded)}>
-            <List size={17} aria-hidden="true" />
-            {expanded ? (english ? 'Less' : '收起') : tr('全部')}
-          </button>
-          <div id="lab-tests" className="quick-test-bar" role="group" aria-label={tr("全部 EMC 测试项目一键直达")}>
-            {LAB_SCENES.map(scene => (
-              <div className="test-group" key={scene.id} role="group" aria-label={tr(scene.shortTitle)}>
-                <strong>{tr(scene.shortTitle)}</strong>
-                {scene.modes.map(mode => {
-                  const selected = config.id === scene.id && modeId === mode.id;
-                  return (
-                    <button type="button" key={mode.id} id={`lab-mode-${mode.id}`}
-                      title={tr(mode.label)} aria-pressed={selected}
-                      className={`quick-test-pill ${selected ? 'active' : ''}`}
-                      onClick={() => {
-                        onSelectScene(scene.id, mode.id);
-                        setExpanded(false);
-                        const directory = stageRef.current?.querySelector('.test-directory');
-                        const header = document.querySelector('.app-header');
-                        if (directory && header && directory.getBoundingClientRect().top < header.getBoundingClientRect().bottom) {
-                          directory.scrollIntoView({ block: 'start' });
-                        }
-                      }}>
-                      {shortLabels[mode.id] ?? tr(mode.label)}
-                    </button>
-                  );
-                })}
-              </div>
-            ))}
-          </div>
-        </div>
+    <section aria-labelledby="lab-heading">
+      <h1 id="lab-heading" className="visually-hidden">{tr("3D 互动 EMC 实验室（全 13 项覆盖）")}</h1>
+      <div className="lab-grid" data-tests={showTests} data-notes={showNotes} data-immersive={immersive}>
+        <TestDirectory activeScene={config.id} activeMode={modeId} onSelectScene={onSelectScene} />
 
         <div className="lab-stage-card" id="lab-lesson" tabIndex={-1}>
           <div className="lab-toolbar">
+            <button type="button" className="tool-button toggle-tests" aria-controls="test-directory"
+              aria-expanded={showTests} aria-label={testsLabel} title={testsLabel} onClick={() => setShowTests(v => !v)}>
+              <PanelLeft size={19} aria-hidden="true" />
+            </button>
             <div className="current-mode">
               <span>{tr(config.shortTitle)}</span>
               <h2>{tr(activeMode.label)}</h2>
@@ -399,7 +370,7 @@ export function LabViewer({
                 onClick={() => setEutMount('tabletop')}
                 title={tr("台式/桌面医疗设备布置")}
               >
-                <Monitor size={13} aria-hidden="true" style={{ verticalAlign: '-2px', marginRight: 4 }} />
+                <Monitor size={15} aria-hidden="true" />
                 {tr("台式设备")}
               </button>
               <button
@@ -410,10 +381,21 @@ export function LabViewer({
                 onClick={() => setEutMount('floor')}
                 title={tr("落地式大型医疗机柜/推车布置")}
               >
-                <Server size={13} aria-hidden="true" style={{ verticalAlign: '-2px', marginRight: 4 }} />
+                <Server size={15} aria-hidden="true" />
                 {tr("落地式设备")}
               </button>
             </div>
+            <button type="button" className="tool-button toggle-view" ref={expandButton} aria-pressed={immersive}
+              aria-label={expandLabel} title={expandLabel} onClick={() => {
+                if (!immersive) returnScroll.current = window.scrollY;
+                setImmersive(!immersive);
+              }}>
+              {immersive ? <Minimize2 size={18} aria-hidden="true" /> : <Maximize2 size={18} aria-hidden="true" />}
+            </button>
+            <button type="button" className="tool-button toggle-notes" aria-controls="lab-notes"
+              aria-expanded={showNotes} aria-label={notesLabel} title={notesLabel} onClick={() => setShowNotes(v => !v)}>
+              <PanelRight size={19} aria-hidden="true" />
+            </button>
           </div>
           <div className="canvas-hud-top" role="group" aria-label={tr("当前演示参数")}>
             <div className="hud-pill">
@@ -431,8 +413,8 @@ export function LabViewer({
           </div>
           <div className="stage-actions">
             <label className="playback-rate">
-              {tr("演示速度")}
-              <select value={rate} onChange={(event) => setRate(Number(event.target.value))}>
+              <span className="action-context">{tr("演示速度")}</span>
+              <select aria-label={tr('演示速度')} value={rate} onChange={(event) => setRate(Number(event.target.value))}>
                 <option value={0.25}>0.25×</option>
                 <option value={0.5}>0.5×</option>
                 <option value={0.75}>0.75×</option>
@@ -445,9 +427,10 @@ export function LabViewer({
                 className="icon-btn"
                 onClick={() => setPolarization((p) => (p === 'H' ? 'V' : 'H'))}
                 title={tr("切换天线水平/垂直极化")}
+                aria-label={tr('极化：') + (polarization === 'H' ? tr('水平 H') : tr('垂直 V'))}
               >
                 <SlidersHorizontal size={14} aria-hidden="true" />
-                {tr("极化：")}{polarization === 'H' ? tr('水平 H') : tr('垂直 V')}
+                <span className="action-context">{tr("极化：")}</span>{polarization === 'H' ? tr('水平 H') : tr('垂直 V')}
               </button>
             )}
             {config.id === 'magnetic-lab' && modeId === 'pfmf' && (
@@ -456,31 +439,35 @@ export function LabViewer({
                 className="icon-btn"
                 onClick={cycleAxis}
                 title={tr("旋转工频磁场感应线圈 X/Y/Z 轴向")}
+                aria-label={tr('磁场轴向：') + coilAxis + ' ' + tr('轴')}
               >
                 <Compass size={14} aria-hidden="true" />
-                {tr("磁场轴向：")}{coilAxis} {tr("轴")}
+                <span className="action-context">{tr("磁场轴向：")}</span>{coilAxis} {tr("轴")}
               </button>
             )}
             <button
               type="button"
               className="icon-btn primary"
+              aria-label={playing ? tr('暂停动画') : tr('播放动画')}
               onClick={() => setPlaying((p) => !p)}
             >
               {playing ? <Pause size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
-              {playing ? tr('暂停动画') : tr('播放动画')}
+              <span>{playing ? tr('暂停动画') : tr('播放动画')}</span>
             </button>
             <button
               type="button"
               className="icon-btn"
               onClick={() => view.current?.('home', activeComp.id)}
               title={tr("重置 3D 视角")}
+              aria-label={tr('重置视角')}
             >
               <RotateCcw size={14} aria-hidden="true" />
-              {tr("重置视角")}
+              <span className="reset-label">{tr("重置视角")}</span>
             </button>
           </div>
           <div className="lesson-bar">
             {tierPicker('lab')}
+            <button type="button" className="lesson-jump" onClick={() => jumpTo('lab-notes')}>{tr("解说 ↓")}</button>
             <span>{tier === 'l3' && !effects ? tr('开启「场与路径」查看示意') : tr(TIER_META[tier].hint)}</span>
           </div>
           <div className="diagram-controls">
@@ -499,9 +486,8 @@ export function LabViewer({
             <button type="button" className="focus-part" disabled={unavailable}
               onClick={() => view.current?.('focus', activeComp.id)}>
               <Focus size={17} aria-hidden="true" />
-              <span>{unavailable ? tr('当前布置未显示') : tr('聚焦')} · {tr(activeComp.name).split(/[（(]/)[0].trim()}</span>
+              <span>{unavailable ? tr('当前布置未显示') : tr('聚焦')} · {componentName.split(/[（(]/)[0].trim()}</span>
             </button>
-            <button type="button" className="lesson-jump" onClick={() => jumpTo('lab-notes')}>{tr("解说 ↓")}</button>
             <button type="button" aria-label={tr("缩小视图")} onClick={() => view.current?.('out', activeComp.id)}>
               <Minus size={18} aria-hidden="true" />
             </button>
@@ -513,7 +499,7 @@ export function LabViewer({
             <div className="hud-pill">{tr("拖动旋转 · 双指或滚轮缩放 · 点选设备")}</div>
           </div>
 
-          <div className="component-quick-strip" aria-label={tr("点击切换场景组件解说")}>
+          <div ref={partsRef} className="component-quick-strip" aria-label={tr("点击切换场景组件解说")}>
             {config.components.map((comp) => (
               <button
                 key={comp.id}
@@ -532,8 +518,9 @@ export function LabViewer({
         <aside id="lab-notes" tabIndex={-1} className="lab-inspector" aria-label={tr("当前组件与标准布置解说")}>
           <div>
             <div className="part-nav">
+              <strong>{tr('组件解说')}</strong>
               <button type="button" aria-label={tr("上一个组件")} onClick={() => stepPart(-1)}><ChevronLeft size={18} /></button>
-              <span>{tr("组件")} {partIndex + 1} / {config.components.length}</span>
+              <span>{partIndex + 1} / {config.components.length}</span>
               <button type="button" aria-label={tr("下一个组件")} onClick={() => stepPart(1)}><ChevronRight size={18} /></button>
               <button type="button" className="lesson-jump" onClick={() => jumpTo('lab-lesson')}>{tr("↑ 回到场景")}</button>
             </div>
@@ -555,7 +542,9 @@ export function LabViewer({
                 )}
               </span>
             </div>
-            <h2 key={activeComp.id} aria-live="polite" className="inspector-title">{tr(activeComp.name)}</h2>
+            <h2 aria-live="polite" className="inspector-title">
+              {qualifier ? <>{qualifier[1]}<span>{qualifier[2]}</span></> : componentName}
+            </h2>
             {unavailable && <div className="part-note">{tr("当前布置未显示此组件，仍可阅读解说。")}</div>}
           </div>
 
@@ -569,7 +558,7 @@ export function LabViewer({
           </div>
 
           <details className="mode-summary" open>
-            <summary>{tr(activeMode.badge)} {tr("· 模式说明")}</summary>
+            <summary>{tr(activeMode.badge)} <span className="visually-hidden">{tr("· 模式说明")}</span></summary>
             {tr(activeMode.summary)}
           </details>
 
@@ -588,7 +577,7 @@ export function LabViewer({
             </div>
           </details>
 
-          <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
+          <div className="rule-links">
             {config.relatedTestIds.map((tid) => (
               <button
                 key={tid}
