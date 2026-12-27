@@ -1276,6 +1276,9 @@ body:has(.detail-dialog[open]) { overflow: hidden; }
    below the canvas, even when the viewport is narrow. */
 .lab-render { position: absolute; inset: 0; overflow: hidden; }
 .lab-render canvas { display: block; }
+.lab-fallback { padding: 2rem; color: var(--ink-secondary); }
+.lab-render:not([hidden]) + .lab-fallback { display: none; }
+.canvas-viewport:has(.lab-render[hidden]) { touch-action: auto; cursor: default; }
 .lab-callout, .lab-leader {
   position: absolute;
   top: 0;

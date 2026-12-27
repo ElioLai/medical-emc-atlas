@@ -1,5 +1,5 @@
 import { useLocale } from '../i18n/locale';
-import { useState } from 'react';
+import { useStudyChoice } from '../useStudyChoice';
 import { ArrowRight, CheckCircle2, Clock, Layers } from 'lucide-react';
 import { LAYERS, RELATIONS, STANDARDS, STANDARD_MAP, TEST_ITEMS } from '../data/registry';
 
@@ -9,7 +9,7 @@ interface StandardAtlasProps {
 
 export function StandardAtlas({ onOpenTestItem }: StandardAtlasProps) {
   const { tr, english } = useLocale();
-  const [selectedId, setSelectedId] = useState<string>('yy9706-102-2021');
+  const [selectedId, setSelectedId] = useStudyChoice('standard', 'yy9706-102-2021', STANDARDS.map(s => s.id));
   const selectedStd = STANDARD_MAP.get(selectedId) ?? STANDARDS[0];
 
   const relatedEdges = RELATIONS.filter(

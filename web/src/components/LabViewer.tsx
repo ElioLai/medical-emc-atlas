@@ -1,4 +1,5 @@
 import { useLocale } from '../i18n/locale';
+import { useStudyChoice } from '../useStudyChoice';
 import { createRenderLoop } from './labs/renderLoop';
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
@@ -84,16 +85,17 @@ export function LabViewer({
   const activeMode = config.modes.find(m => m.id === activeModeId) ?? config.modes[0];
   const modeId = activeMode.id;
   const [expanded, setExpanded] = useState(false);
-  const [tier, setTier] = useState<DifficultyTier>('l1');
-  const [eutMount, setEutMount] = useState<EutMount>('tabletop');
-  const [coilAxis, setCoilAxis] = useState<'X' | 'Y' | 'Z'>('Z');
-  const [rate, setRate] = useState(() =>
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0.5 : 1
+  const [tier, setTier] = useStudyChoice<DifficultyTier>('tier', 'l1', ['l1', 'l2', 'l3']);
+  const [eutMount, setEutMount] = useStudyChoice<EutMount>('mount', 'tabletop', ['tabletop', 'floor']);
+  const [coilAxis, setCoilAxis] = useStudyChoice<'X' | 'Y' | 'Z'>('axis', 'Z', ['X', 'Y', 'Z']);
+  const [reduced] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const [rate, setRate] = useStudyChoice<number>('speed', reduced ? 0.5 : 1, [0.25, 0.5, 0.75, 1]);
+  const [playing, setPlaying] = useStudyChoice(reduced ? 'reduced-play' : 'play', !reduced, [true, false]);
+  const [effects, setEffects] = useStudyChoice('paths', true, [true, false]);
+  const [polarization, setPolarization] = useStudyChoice<'H' | 'V'>('polarization', 'H', ['H', 'V']);
+  const [selectedCompId, setSelectedCompId] = useStudyChoice(
+    'part.' + config.id, config.components[0].id, config.components.map(part => part.id)
   );
-  const [playing, setPlaying] = useState(() => !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  const [effects, setEffects] = useState(true);
-  const [polarization, setPolarization] = useState<'H' | 'V'>('H');
-  const [selectedCompId, setSelectedCompId] = useState<string>(config.components[0].id);
   const [available, setAvailable] = useState<Set<string> | null>(null);
   const [telemetry, setTelemetry] = useState<LabTelemetry>({
     primaryLabel: tr('状态'),
@@ -101,7 +103,6 @@ export function LabViewer({
     secondaryLabel: tr('参数'),
     secondaryValue: '--',
   });
-  const [webglError, setWebglError] = useState<string | null>(null);
 
   // Translate each part independently of live angles and numeric readings.
   const reading = (value: string) => english ? value.split(' · ').map(tr).join(' · ') : value;
@@ -115,15 +116,6 @@ export function LabViewer({
 
   const highlightFnRef = useRef<((id: string | null) => void) | null>(null);
   const view = useRef<((action: ViewAction, id: string) => void) | null>(null);
-
-  useEffect(() => {
-    setSelectedCompId(config.components[0].id);
-  }, [config]);
-
-  useEffect(() => {
-    highlightFnRef.current?.(selectedCompId);
-    redraw.current?.();
-  }, [selectedCompId]);
 
   const stageRef = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -148,13 +140,14 @@ export function LabViewer({
     if (!builder) return;
 
     let renderer: THREE.WebGLRenderer;
+    const showFallback = () => { container.hidden = true; };
     try {
       renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     } catch {
-      setWebglError('当前浏览器环境暂不支持 WebGL 3D 渲染，您仍可点击下方组件标签阅读全部标准布局与原理说明。');
+      showFallback();
       return;
     }
-    setWebglError(null);
+    container.hidden = false;
 
     const width = container.clientWidth || 720;
     const height = container.clientHeight || 460;
@@ -187,7 +180,6 @@ export function LabViewer({
       redraw.current?.();
     };
     highlightFnRef.current = (id) => controller.setHighlight(id);
-    controller.setHighlight(config.components[0].id);
 
     const resizeObs = new ResizeObserver(() => {
       if (!container) return;
@@ -244,8 +236,18 @@ export function LabViewer({
     });
     redraw.current = loop.invalidate;
     nav.controls.addEventListener('change', loop.invalidate);
+    // Mobile browsers can discard a background app's graphics context.
+    // Three restores GPU resources; wake paused scenes for one redraw too.
+    const resume = () => {
+      container.hidden = false;
+      loop.invalidate();
+    };
+    renderer.domElement.addEventListener('webglcontextlost', showFallback);
+    renderer.domElement.addEventListener('webglcontextrestored', resume);
 
     return () => {
+      renderer.domElement.removeEventListener('webglcontextlost', showFallback);
+      renderer.domElement.removeEventListener('webglcontextrestored', resume);
       nav.controls.removeEventListener('change', loop.invalidate);
       redraw.current = null;
       loop.dispose();
@@ -275,7 +277,12 @@ export function LabViewer({
       view.current = null;
       refreshLabels.current = null;
     };
-  }, [config]);
+  }, [config, setSelectedCompId]);
+
+  useEffect(() => {
+    highlightFnRef.current?.(selectedCompId);
+    redraw.current?.();
+  }, [selectedCompId]);
 
   useEffect(() => {
     refreshLabels.current?.(tr);
@@ -417,11 +424,10 @@ export function LabViewer({
             </div>
           </div>
           <div className="canvas-viewport">
-            {webglError ? (
-              <div style={{ padding: '2rem', color: 'var(--ink-secondary)' }}>{tr(webglError)}</div>
-            ) : (
-              <div ref={containerRef} className="lab-render" />
-            )}
+            <div ref={containerRef} className="lab-render" />
+            <div className="lab-fallback" role="status">
+              {tr('当前浏览器环境暂不支持 WebGL 3D 渲染，您仍可点击下方组件标签阅读全部标准布局与原理说明。')}
+            </div>
           </div>
           <div className="stage-actions">
             <label className="playback-rate">

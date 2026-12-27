@@ -11,12 +11,12 @@ import {
   Search,
   X,
 } from 'lucide-react';
-import { STANDARD_MAP, searchTestItems } from '../data/registry';
-import type { TestItem } from '../types/emc';
+import { STANDARD_MAP, TEST_ITEMS, searchTestItems } from '../data/registry';
+import { useStudyChoice } from '../useStudyChoice';
 
 interface RulesMatrixProps {
-  initialItemId: string | null;
-  onClearInitialItem: () => void;
+  activeItemId: string | null;
+  onSelectItem: (id: string | null) => void;
   onJumpToLab: (labSceneId: string, labModeId?: string) => void;
 }
 
@@ -24,15 +24,17 @@ type CategoryFilter = 'all' | 'emission' | 'immunity' | 'has-3d';
 type LearnTab = 'level1' | 'level2' | 'level3';
 
 export function RulesMatrix({
-  initialItemId,
-  onClearInitialItem,
+  activeItemId,
+  onSelectItem,
   onJumpToLab,
 }: RulesMatrixProps) {
   const { tr, english } = useLocale();
   const [query, setQuery] = useState('');
-  const [filter, setFilter] = useState<CategoryFilter>('all');
-  const [activeItem, setActiveItem] = useState<TestItem | null>(null);
-  const [learnTab, setLearnTab] = useState<LearnTab>('level1');
+  const [filter, setFilter] = useStudyChoice<CategoryFilter>(
+    'filter', 'all', ['all', 'emission', 'immunity', 'has-3d']
+  );
+  const activeItem = TEST_ITEMS.find(item => item.id === activeItemId);
+  const [learnTab, setLearnTab] = useStudyChoice<LearnTab>('rule-tier', 'level1', ['level1', 'level2', 'level3']);
   const dialogRef = useRef<HTMLDialogElement | null>(null);
 
   const items = searchTestItems(query).filter((item) => {
@@ -41,17 +43,6 @@ export function RulesMatrix({
     if (filter === 'has-3d') return item.labSceneId !== null;
     return true;
   });
-
-  // Support external deep-link opening (e.g., jumping from 3D Lab or Atlas)
-  useEffect(() => {
-    if (!initialItemId) return;
-    const hit = searchTestItems('').find((x) => x.id === initialItemId);
-    if (hit) {
-      setActiveItem(hit);
-      setLearnTab('level1');
-    }
-    onClearInitialItem();
-  }, [initialItemId, onClearInitialItem]);
 
   // Native <dialog> showModal() lifecycle + light-dismiss fallback (Modern Web Guidance)
   useEffect(() => {
@@ -91,7 +82,7 @@ export function RulesMatrix({
     };
     const onClose = () => {
       dialog.returnValue = '';
-      setActiveItem(null);
+      onSelectItem(null);
     };
 
     dialog.addEventListener('pointerdown', onPointerDown);
@@ -102,7 +93,7 @@ export function RulesMatrix({
       dialog.removeEventListener('pointerup', onPointerUp);
       dialog.removeEventListener('close', onClose);
     };
-  }, []);
+  }, [onSelectItem]);
 
   const renderStatusBadge = (status: 'verified' | 'draft') =>
     status === 'verified' ? (
@@ -208,7 +199,7 @@ export function RulesMatrix({
                   const baseStd = STANDARD_MAP.get(item.baseStandardId);
                   const showDetails = () => {
                     setLearnTab('level1');
-                    setActiveItem(item);
+                    onSelectItem(item.id);
                   };
                   return (
                     <tr key={item.id}>
@@ -437,7 +428,6 @@ export function RulesMatrix({
                     onClick={() => {
                       const targetLab = activeItem.labSceneId!;
                       const targetMode = activeItem.labModeId;
-                      setActiveItem(null);
                       onJumpToLab(targetLab, targetMode);
                     }}
                   >

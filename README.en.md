@@ -1,4 +1,4 @@
-# Medical EMC Atlas
+# Medical EMC Atlas v1.6
 
 [中文说明](README.md) · **English** and **中文** are available in the same build.
 
@@ -14,6 +14,20 @@ Choose **English** or **中文** in the header or an open rule dialog. Switching
 - Choose a test and a tabletop or floor setup. Use **L1 Basics** to identify components, **L2 Setup** to inspect dimensions, and **L3 Theory** to explore coupling.
 - Drag to orbit, pinch or scroll to zoom, and select a component to read its notes. On a phone, use **Notes** and **Back to lab**.
 - Search **Rules** by test, abbreviation, standard or clause in either language. Try `ESD`, `life support` or `Table 10`.
+
+## Install and use offline
+
+Open [Medical EMC Atlas](https://eliolai.github.io/medical-emc-atlas/) and choose **Install** in the header. Use **Install app** when offered or use your browser menu.
+
+- On Android or desktop, look for **Install app** or **Add to Home screen** in Chrome or Edge.
+- On iPhone and iPad, use **Share → Add to Home Screen** in Safari. Enable **Open as Web App** if offered.
+- On Mac, use **Share → Add to Dock** in Safari.
+
+Launch the installed app once while online. Open **App** and wait for **Ready offline**. Both languages, rules, the standards map and all five labs are included. WebGL is required for 3D graphics. Notes remain accessible without WebGL. Reconnect if the browser clears site storage.
+
+The app checks for updates at launch, on reconnect and when returning after an hour. You can also check manually. Choose **Reload to update** when ready, or close every app window and browser tab for the site before reopening. Check the data date when offline.
+
+When storage is available, this browser or app remembers your page, lab setup, component, lesson level, rule filter and selected standard. Search text is never stored. Progress does not sync across devices.
 
 ## Run a fork
 
@@ -51,6 +65,8 @@ Remove-Item Env:SINGLE_FILE
 ```
 
 Open `web/dist-single/index.html` directly. Both languages, the data and the scene assets are embedded. WebGL is needed for the interactive view.
+
+Only the production web build includes the manifest and service worker. Serve the entire `web/dist/` directory over HTTPS or localhost to test installation. After both builds, run `node scripts/validate_pwa.mjs` with the same `BASE_PATH` as the web build to check scope, icon sizes, asset integrity and standalone packaging. The portable file never auto-updates.
 
 ## Maintain translations
 
