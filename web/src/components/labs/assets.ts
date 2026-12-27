@@ -1,3 +1,4 @@
+import { createSupportFinish } from './fixtureSurfaces';
 import { createWiring } from './wiring';
 import { mapWood } from './wood';
 import * as THREE from 'three';
@@ -43,8 +44,12 @@ export class LabAssets {
     return group;
   }
 
+  private finishSupport?: ReturnType<typeof createSupportFinish>;
+
   support(size: XYZ, center: XYZ) {
     const pad = new THREE.Mesh(new THREE.BoxGeometry(...size), this.materials.solid('insulation'));
+    this.finishSupport ??= createSupportFinish();
+    this.finishSupport(pad);
     pad.position.set(...center);
     return pad;
   }

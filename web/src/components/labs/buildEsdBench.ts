@@ -1,3 +1,4 @@
+import { finishCouplingPlates } from './fixtureSurfaces';
 import { finishGun } from './instrumentAtlas';
 import { createPulseTrail } from './pulseTrail';
 import { LabAssets } from './assets';
@@ -352,6 +353,7 @@ export const buildEsdBench: LabSceneBuilder = (scene) => {
     new THREE.BoxGeometry(0.012, 0.5, 0.5),
     new THREE.MeshStandardMaterial({ color: 0x8ea7c4, metalness: 0.78, roughness: 0.22 })
   );
+  finishCouplingPlates(hcpMesh, vcpPlate, flVcpPlate, vcpBase, flVcpStand);
   flVcpPlate.position.set(0.16, 0.67, -0.02);
   floorEsdGroup.add(flVcpPlate);
 

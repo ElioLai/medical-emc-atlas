@@ -1,3 +1,4 @@
+import { finishChamberFixtures } from './fixtureSurfaces';
 import { createAntennaFinish } from './instrumentAtlas';
 import { LabAssets } from './assets';
 import { absorberMaterial, finishTurntable, tintFoam } from './chamberSurfaces';
@@ -251,6 +252,7 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
   mastGroup.add(mastBase);
 
   const mastPole = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.06, 4.35, 20), mastMat);
+  finishChamberFixtures(mastBase, mastPole, simBox);
   mastPole.position.set(0.32, 2.2, 0);
   mastPole.castShadow = true;
   mastGroup.add(mastPole);

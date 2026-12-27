@@ -175,7 +175,13 @@ export function createAntennaFinish() {
   const carriage = tile([80, 96, 48, 32], () => {
     rect(0, 0, 48, 32, '#4595a1', '#115064');
     for (const x of [7, 41]) for (const y of [7, 25]) screw(x, y, 2.5);
-    rect(14, 13, 20, 6, '#102535');
+    for (const x of [11, 34]) {
+      rect(x, 0, 3, 32, '#143745');
+      rect(x, 0, 1, 32, '#89afb4');
+    }
+    rect(15, 6, 18, 20, '#aec3c8', '#3b5663');
+    rect(16, 8, 16, 16, '#183745');
+    rect(18, 15, 12, 2, '#7ad5c7');
   });
   const tiles = { horn, wing, rod, spar, feed, carriage };
   return (part: Part, finish: keyof typeof tiles) => {
@@ -185,7 +191,11 @@ export function createAntennaFinish() {
       const uv = part.geometry.attributes.uv;
       for (let i = 0; i < uv.count; i++) uv.setX(i, Math.round(uv.getX(i) * 4) % 2);
     }
-    coat(part, [tiles[finish]], finish === 'carriage' ? 0.15 : 0.46, 0.31);
+    if (finish === 'carriage') {
+      coat(part, [feed, feed, feed, feed, carriage, carriage], 0.1, 0.43);
+    } else {
+      coat(part, [tiles[finish]], 0.46, 0.31);
+    }
     part.material.flatShading = finish === 'horn' || finish === 'wing';
   };
 }
