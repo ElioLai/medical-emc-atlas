@@ -1,4 +1,5 @@
 import { createSupportFinish } from './fixtureSurfaces';
+import { createMetalPanel } from './metalPanel';
 import { createWiring } from './wiring';
 import { mapWood } from './wood';
 import * as THREE from 'three';
@@ -42,6 +43,20 @@ export class LabAssets {
     return group;
   }
 
+  private finishPlate?: ReturnType<typeof createMetalPanel>;
+
+  plate(size: XYZ, pitch?: number) {
+    this.finishPlate ??= createMetalPanel();
+    return this.finishPlate(size, pitch);
+  }
+
+  ground(size: XYZ, pitch?: number) {
+    const part = this.plate(size, pitch);
+    part.userData.ground = true;
+    part.receiveShadow = true;
+    return part;
+  }
+
   private finishSupport?: ReturnType<typeof createSupportFinish>;
 
   support(size: XYZ, center: XYZ) {
@@ -53,16 +68,16 @@ export class LabAssets {
     return pad;
   }
 
-  housing(kind: 'display' | 'cabinet', size: XYZ, center: XYZ, metalness = 0, front: '+x' | '+z' = '+z') {
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), new THREE.MeshStandardMaterial({ metalness }));
-    mesh.userData.focusBody = true;
+  housing(kind: 'display' | 'cabinet', size: XYZ, center: XYZ, front: '+x' | '+z' = '+z') {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), new THREE.MeshStandardMaterial());
+    mesh.userData.focusBody = front;
     this.materials.finishBox(mesh, kind, front);
     mesh.position.set(...center);
     return mesh;
   }
 
   screen(size: [number, number], center: XYZ, front: '+x' | '+z' = '+z') {
-    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(...size), this.materials.screen);
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(...size), this.materials.screen(front));
     if (front === '+x') mesh.rotation.y = Math.PI / 2;
     mesh.position.set(...center);
     return mesh;

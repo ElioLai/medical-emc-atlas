@@ -1,11 +1,11 @@
 import * as THREE from 'three';
-import { atlas, type Part } from './surfaceAtlas';
+import { atlas, equipment, type Part } from './surfaceAtlas';
 
 // All four sides use the same jacket. Rotate only the UVs for vertical runs.
 export function finishCoil(bars: THREE.Mesh<THREE.BoxGeometry, THREE.MeshStandardMaterial>[]) {
   const { tile, coat, ctx, rect, screw } = atlas(512, 24);
   const jacket = tile([0, 0, 488, 24], () => {
-    rect(0, 0, 488, 24, '#064753', '#42a7aa', '#187b85', '#104251');
+    rect(0, 0, 488, 24, '#172e44', '#7195ad', '#386282', '#1a3f57');
     // Subtle overlap of the insulating wrap, with strain relief at the corners.
     for (let x = 20; x < 464; x += 7) {
       rect(x, 0, 1, 24, '#052c3b60');
@@ -20,7 +20,7 @@ export function finishCoil(bars: THREE.Mesh<THREE.BoxGeometry, THREE.MeshStandar
       ctx.restore();
     }
     for (const x of [30, 450]) rect(x, 0, 8, 24, '#91a0ab', '#ecf2f4', '#738692');
-    for (const x of [45, 435]) rect(x, 0, 8, 24, '#1a3544', '#385466', '#152939');
+    for (const x of [45, 435]) rect(x, 0, 8, 24, '#c17b24', equipment.amber, '#de942a');
   });
   const end = tile([488, 0, 24, 24], () => {
     rect(0, 0, 24, 24, '#8194a1', '#324352');
@@ -42,7 +42,7 @@ export function finishCoil(bars: THREE.Mesh<THREE.BoxGeometry, THREE.MeshStandar
 }
 
 export function finishProbe(loop: Part, handle: Part, spacer: Part) {
-  const { tile, coat, rect, disc, screw, socket } = atlas(256, 128);
+  const { tile, coat, rect, disc, screw, socket, cover, vent } = atlas(256, 128);
   const ring = tile([0, 0, 256, 36], () => {
     rect(0, 0, 256, 36, '#ab5228', '#fac28c', '#b96537', '#df955e', '#ab5228');
     for (let x = 0; x < 256; x += 4) {
@@ -56,12 +56,12 @@ export function finishProbe(loop: Part, handle: Part, spacer: Part) {
     }
   });
   const side = tile([0, 36, 128, 66], () => {
-    rect(0, 0, 128, 66, '#667c8e', '#233747', '#162531');
+    cover(128, 66, equipment.panel);
     rect(0, 13, 128, 2, '#0d1921');
     rect(0, 15, 128, 1, '#859aa8');
-    rect(0, 50, 128, 5, '#1b969c');
+    rect(0, 50, 128, 4, equipment.amber);
     for (const x of [10, 118]) screw(x, 32);
-    for (let x = 28; x < 101; x += 6) rect(x, 22, 3, 21, '#101d27');
+    for (let x = 28; x < 101; x += 6) vent(x, 22, 3, 21);
   });
   const face = tile([128, 36, 82, 66], () => {
     rect(0, 0, 82, 66, '#7593a3', '#3a5264', '#1d3343');
@@ -71,9 +71,9 @@ export function finishProbe(loop: Part, handle: Part, spacer: Part) {
   const top = tile([210, 36, 46, 92], () => {
     rect(0, 0, 46, 92, '#344554', '#4a6576', '#172836');
     rect(4, 3, 38, 86, '#223748');
-    rect(7, 6, 32, 80, '#0d5866', '#16878c');
+    rect(7, 6, 32, 80, equipment.panel, equipment.trim);
     disc(23, 52, 11, '#dfeff2');
-    disc(23, 52, 8, '#116d79');
+    disc(23, 52, 8, equipment.amber);
     rect(21, 61, 4, 9, '#e4f1f2');
     for (const y of [13, 80]) screw(23, y, 3);
   });
@@ -82,6 +82,6 @@ export function finishProbe(loop: Part, handle: Part, spacer: Part) {
     rect(0, 20, 64, 4, '#536b79');
   });
   coat(loop, [ring], 0.47, 0.34);
-  coat(handle, [side, side, top, top, face, side], 0.18, 0.44);
+  coat(handle, [side, side, top, top, face, side], 'case');
   coat(spacer, [pin], 0, 0.62);
 }

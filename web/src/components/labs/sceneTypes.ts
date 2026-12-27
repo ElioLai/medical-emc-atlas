@@ -96,12 +96,18 @@ export function createDimensionLine(
 }
 
 /** Create an ECG monitor screen canvas texture for realistic medical EUTs. */
-export function createEcgScreenTexture(): THREE.CanvasTexture {
+export function createEcgScreenTexture(portrait = false): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 320;
   canvas.height = 200;
   const ctx = canvas.getContext('2d')!;
 
+  // Narrow +X housings have legacy screen planes wider than the fascia.
+  // Inset the artwork only, keeping the screen plane and hitbox unchanged.
+  if (portrait) {
+    ctx.translate(64, 0);
+    ctx.scale(0.60, 1);
+  }
   ctx.fillStyle = '#081a24';
   ctx.fillRect(0, 0, 320, 200);
 

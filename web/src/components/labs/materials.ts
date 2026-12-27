@@ -1,3 +1,4 @@
+import { applyCaseFinish } from './surfaceAtlas';
 import { createWoodTexture } from './wood';
 import * as THREE from 'three';
 import { createFinishTexture, mapBoxFaces, type Finish } from './finishes';
@@ -26,7 +27,19 @@ export type CableFinish = 'coax' | 'signal' | 'bundle' | 'fiber' | 'bleeder' | '
 // Scoped to one lab. The viewer disposes attached resources on scene teardown.
 // Share texture data even when different devices need independent highlights.
 export class LabMaterials {
-  readonly screen = new THREE.MeshBasicMaterial({ map: createEcgScreenTexture(), toneMapped: false });
+  private readonly displays = new Map<'+x' | '+z', THREE.MeshBasicMaterial>();
+
+  screen(front: '+x' | '+z') {
+    let material = this.displays.get(front);
+    if (!material) {
+      material = new THREE.MeshBasicMaterial({
+        map: createEcgScreenTexture(front === '+x'), toneMapped: false, alphaTest: 0.5,
+      });
+      this.displays.set(front, material);
+    }
+    return material;
+  }
+
   private readonly solids = new Map<Surface, THREE.MeshStandardMaterial>();
   private readonly maps = new Map<Finish, THREE.CanvasTexture>();
 
@@ -56,10 +69,10 @@ export class LabMaterials {
     mapBoxFaces(mesh.geometry, front);
     mesh.material.color.set(0xffffff);
     mesh.material.map = map;
-    mesh.material.roughness = 0.36;
+    applyCaseFinish(mesh.material);
     mesh.material.userData.highlightStrength = 0.12;
     mesh.material.bumpMap = map;
-    mesh.material.bumpScale = 0.27;
+    mesh.material.bumpScale = 0.18;
     mesh.castShadow = true;
   }
 }

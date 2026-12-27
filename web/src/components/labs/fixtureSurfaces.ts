@@ -1,4 +1,4 @@
-import { atlas, type Part } from './surfaceAtlas';
+import { atlas, equipment, type Part } from './surfaceAtlas';
 
 // Fine closed-cell texture with a matte cut edge. Keep all support sizes in the builders.
 export function createSupportFinish() {
@@ -29,20 +29,9 @@ export function createSupportFinish() {
   return (pad: Part) => coat(pad, [side, side, top, top, side, side], 0, 0.84);
 }
 
-export function finishCouplingPlates(horizontal: Part, vertical: Part, floor: Part, base: Part, stand: Part) {
-  const { tile, coat, rect, disc, screw } = atlas(160, 128);
-  const face = tile([0, 0, 128, 96], () => {
-    rect(0, 0, 128, 96, '#97acbb', '#d3dfe6', '#b2c3cd', '#dce4e9', '#a0b4c2');
-    for (let y = 0; y < 96; y++) {
-      const x = (y * 47) % 119;
-      rect(0, y, x, 1, '#354d6405');
-      rect(x, y, 128 - x, 1, '#ffffff09');
-    }
-    for (const x of [2, 125]) rect(x, 1, 1, 94, '#eff8ff90');
-    for (const y of [2, 93]) rect(1, y, 126, 1, '#5c748680');
-  });
-  const edge = tile([128, 0, 32, 32], () => rect(0, 0, 32, 32, '#ecf3f8', '#647a89', '#bbccd7'));
-  const pedestal = tile([0, 96, 96, 32], () => {
+export function finishPlateSupports(base: Part, stand: Part) {
+  const { tile, coat, rect, disc, screw } = atlas(128, 96);
+  const pedestal = tile([0, 0, 96, 32], () => {
     rect(0, 0, 96, 32, '#f5f6f1', '#bfccd1', '#e2e8e7');
     for (const x of [6, 86]) {
       rect(x, 0, 4, 32, '#a1b3bc');
@@ -50,7 +39,7 @@ export function finishCouplingPlates(horizontal: Part, vertical: Part, floor: Pa
     }
     for (const y of [3, 28]) rect(0, y, 96, 1, '#778e99');
   });
-  const slot = tile([128, 32, 32, 96], () => {
+  const slot = tile([96, 0, 32, 96], () => {
     rect(0, 0, 32, 96, '#b9c8d2', '#e8eeee', '#c0ccd1');
     rect(12, 0, 8, 96, '#8296a1');
     rect(14, 0, 4, 96, '#344c5b');
@@ -59,15 +48,13 @@ export function finishCouplingPlates(horizontal: Part, vertical: Part, floor: Pa
       screw(x, y, 2.2);
     }
   });
-  const end = tile([96, 96, 32, 32], () => rect(0, 0, 32, 32, '#f6f8fa', '#a0b0bc'));
-  coat(horizontal, [edge, edge, face, face, edge, edge], 0.55, 0.39);
-  for (const plate of [vertical, floor]) coat(plate, [face, face, edge, edge, edge, edge], 0.5, 0.41);
+  const end = tile([0, 32, 32, 32], () => rect(0, 0, 32, 32, '#f6f8fa', '#a0b0bc'));
   for (const holder of [base, stand]) coat(holder, [pedestal, pedestal, slot, end, end, end], 0, 0.63);
 }
 
 // The nonconductive mast and its foot share the same material and atlas.
 export function finishChamberFixtures(base: Part, pole: Part, simulator: Part) {
-  const { tile, coat, rect, screw, socket, disc, label } = atlas(224, 160);
+  const { tile, coat, rect, screw, socket, disc, label, cover, vent } = atlas(224, 160);
   const rail = tile([0, 0, 32, 160], () => {
     rect(0, 0, 32, 160, '#c2cdd2', '#f6f5e9', '#dce4e6');
     for (const x of [6, 21]) {
@@ -102,8 +89,7 @@ export function finishChamberFixtures(base: Part, pole: Part, simulator: Part) {
   coat(pole, [rail, rim, rim], 0.04, 0.51);
 
   const panel = tile([112, 0, 112, 88], () => {
-    rect(0, 0, 112, 88, '#365165', '#132738');
-    rect(5, 5, 102, 78, '#e3ecef', '#a4b9c5');
+    cover(112, 88);
     rect(10, 10, 92, 12, '#1e4958');
     label('PATIENT SIM', 15, 19, 9);
     rect(11, 26, 57, 29, '#617886', '#0e2737');
@@ -129,11 +115,11 @@ export function finishChamberFixtures(base: Part, pole: Part, simulator: Part) {
     for (const x of [9, 71]) for (const y of [10, 54]) screw(x, y, 3);
   });
   const shell = tile([112, 88, 112, 72], () => {
-    rect(0, 0, 112, 72, '#5b7280', '#203546', '#0f2130');
-    rect(0, 16, 112, 4, '#087c84');
+    rect(0, 0, 112, 72, '#b9cbde', '#718da6', equipment.panel);
+    rect(0, 16, 112, 4, equipment.amber);
     rect(0, 21, 112, 2, '#10222d');
     for (const x of [9, 103]) screw(x, 54);
-    for (let x = 27; x <= 85; x += 6) rect(x, 35, 3, 16, '#0e1f2a');
+    for (let x = 27; x <= 85; x += 6) vent(x, 35, 3, 16);
   });
-  coat(simulator, [shell, shell, panel, shell, shell, rear], 0.08, 0.46);
+  coat(simulator, [shell, shell, panel, shell, shell, rear], 'case');
 }

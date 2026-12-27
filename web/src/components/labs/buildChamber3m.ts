@@ -25,18 +25,12 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
   scene.add(root);
 
   // 1. Metallic Ground Plane Floor (SAC reflective floor)
-  const floorMat = new THREE.MeshStandardMaterial({
-    color: 0xd8e0ea,
-    metalness: 0.48,
-    roughness: 0.36,
-  });
-  const floor = new THREE.Mesh(new THREE.BoxGeometry(7.6, 0.08, 5.2), floorMat);
-  assets.wiring.plane(floor);
+  const gridSpan = 7.4, gridDivisions = 15;
+  const floor = assets.ground([7.6, 0.08, 5.2], gridSpan / gridDivisions);
   floor.position.set(0, -0.04, 0);
-  floor.receiveShadow = true;
   root.add(floor);
 
-  const floorGrid = new THREE.GridHelper(7.4, 15, 0xc3d2e4, 0xe0ecfc);
+  const floorGrid = new THREE.GridHelper(gridSpan, gridDivisions, 0xb5c5d9, 0xc1cfdf);
   floorGrid.position.set(0, 0.002, 0);
   root.add(floorGrid);
 
@@ -163,7 +157,7 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
   const eutGroup = new THREE.Group();
   eutGroup.position.set(0, 0.805, 0);
 
-  const monitorBody = assets.housing('display', [0.42, 0.34, 0.24], [0, 0.19, 0], 0.08, '+x');
+  const monitorBody = assets.housing('display', [0.42, 0.34, 0.24], [0, 0.19, 0], '+x');
   eutGroup.add(monitorBody);
 
   // Monitor base stand
@@ -533,10 +527,10 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
   const floorIns = assets.support([0.76, 0.1, 0.68], [0, 0.05, 0]);
   floorCabinetGroup.add(floorIns);
 
-  const floorRack = assets.housing('cabinet', [0.56, 0.96, 0.48], [0, 0.58, 0], 0.08, '+x');
+  const floorRack = assets.housing('cabinet', [0.56, 0.96, 0.48], [0, 0.58, 0], '+x');
   floorCabinetGroup.add(floorRack);
 
-  const floorHead = assets.housing('display', [0.44, 0.34, 0.26], [0, 1.23, 0], 0, '+x');
+  const floorHead = assets.housing('display', [0.44, 0.34, 0.26], [0, 1.23, 0], '+x');
   floorCabinetGroup.add(floorHead);
 
   const floorScreen = assets.screen([0.28, 0.22], [0.222, 1.24, 0], '+x');

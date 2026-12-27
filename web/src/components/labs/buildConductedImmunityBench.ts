@@ -28,13 +28,8 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
 
   // 1. GRP Ground Reference Plane
   const grpGroup = new THREE.Group();
-  const grpMesh = new THREE.Mesh(
-    new THREE.BoxGeometry(3.4, 0.02, 2.2),
-    new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.65, roughness: 0.3 })
-  );
-  assets.wiring.plane(grpMesh);
+  const grpMesh = assets.ground([3.4, 0.02, 2.2]);
   grpMesh.position.y = -0.01;
-  grpMesh.receiveShadow = true;
   grpGroup.add(grpMesh);
   const grpEdges = new THREE.LineSegments(
     new THREE.EdgesGeometry(new THREE.BoxGeometry(3.4, 0.024, 2.2)),
