@@ -111,5 +111,10 @@ export function createCallouts(scene: THREE.Scene, host: HTMLElement) {
       }
     }
   }
-  return { resize, update };
+  function translate(tr: (text: string) => string) {
+    for (const tag of tags) tag.text.textContent = tr(tag.node.userData.callout.text);
+    resize(width, height);
+  }
+
+  return { resize, update, translate };
 }

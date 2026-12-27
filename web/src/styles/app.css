@@ -1552,3 +1552,68 @@ body:has(.detail-dialog[open]) { overflow: hidden; }
   .camera-actions .focus-part { padding-inline: .4rem; }
   .part-nav { gap: .3rem; }
 }
+
+/* Keep both languages available in the native modal and at narrow widths. */
+.language-switch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .35rem;
+  flex: none;
+  min-height: 40px;
+  padding: .4rem .65rem;
+  border: 1px solid #b6d7db;
+  background: #effafa;
+  color: #075d69;
+  border-radius: 10px;
+  font-size: .84rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+.language-switch:hover { background: #d8f2f2; }
+.header-inner .language-switch { order: 1; }
+.header-inner .main-nav { margin-inline-start: auto; }
+.dialog-head form { display: grid; justify-items: end; gap: .4rem; }
+.dialog-head .language-switch { order: 1; padding: .3rem; }
+.dialog-head .language-switch svg { display: none; }
+:lang(en).emc-table {
+  --label-2: 'Category';
+  --label-3: 'YY 9706.102—2021 (China)';
+  --label-4: 'IEC 60601-1-2 Ed 4.1';
+  --label-5: 'Basic standard';
+  --label-6: 'Actions';
+}
+html:lang(en) :is(.dialog-body, .dialog-head, .lab-inspector, .layer-band, .emc-table, .guide-card) {
+  overflow-wrap: anywhere;
+}
+html:lang(en) .badge { white-space: normal; }
+html:lang(en) .hud-pill strong { word-break: normal; text-wrap: pretty; }
+html:lang(en) .lesson-picker button { font-size: .82rem; padding: .2rem; }
+html:lang(en) .stage-actions button { white-space: normal; }
+html:lang(en) .mode-chip { white-space: normal; }
+html:lang(en) .mode-group .mode-chip { max-width: min(16rem, 75vw); }
+@media (max-width: 1060px) {
+  .header-inner .language-switch { order: 0; margin-left: auto; }
+  .header-inner .main-nav { width: 100%; }
+  .header-inner { gap: .35rem; padding-block: .4rem; }
+  .brand { min-width: 0; flex: 1; }
+  .brand-sub { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .brand-text { min-width: 0; }
+}
+@media (max-width: 440px) {
+  .header-inner .language-switch { padding-inline: .45rem; }
+  .brand { gap: .4rem; }
+  .brand-title { font-size: .85rem; }
+  html:lang(en) .camera-actions { gap: .25rem; }
+  html:lang(en) .lesson-bar span { font-size: .77rem; }
+  html:lang(en) .canvas-hud-top .hud-pill { font-size: .75rem; }
+}
+@media (max-width: 365px) {
+  .brand-sub, .header-inner .language-switch svg { display: none; }
+  html:lang(en) .lesson-picker button { font-size: .76rem; }
+}
+
+@media (max-width: 440px) {
+  html:lang(en) .tab-btn { flex: 1; padding-inline: .15rem; font-size: .83rem; }
+  html:lang(en) .filter-group button { min-height: 40px; }
+}

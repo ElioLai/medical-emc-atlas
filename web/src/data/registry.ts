@@ -1,3 +1,4 @@
+import { englishText } from '../i18n/locale';
 import standardsData from '@data/standards.json';
 import relationsData from '@data/relations.json';
 import testItemsData from '@data/test-items.json';
@@ -56,6 +57,7 @@ export function searchTestItems(query: string): TestItem[] {
       baseStd?.code ?? '',
       baseStd?.baseIec ?? '',
     ]
+      .flatMap(value => [value, englishText(value)])
       .join(' ')
       .toLowerCase();
     return terms.every((t) => haystack.includes(t));
