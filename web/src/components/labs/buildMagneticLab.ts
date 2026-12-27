@@ -1,3 +1,4 @@
+import { lightLab } from './lighting';
 import { finishCoil, finishProbe } from './magneticSurfaces';
 import { LabAssets } from './assets';
 import * as THREE from 'three';
@@ -19,12 +20,6 @@ export const buildMagneticLab: LabSceneBuilder = (scene) => {
   const assets = new LabAssets();
   const root = new THREE.Group();
   scene.add(root);
-
-  root.add(new THREE.HemisphereLight(0xffffff, 0x94a3b8, 1.12));
-  const keyLight = new THREE.DirectionalLight(0xffffff, 1.15);
-  keyLight.position.set(3.0, 4.8, 3.6);
-  keyLight.castShadow = true;
-  root.add(keyLight);
 
   // 1. Non-Magnetic Aluminum/Copper GRP
   const grpGroup = new THREE.Group();
@@ -116,6 +111,7 @@ export const buildMagneticLab: LabSceneBuilder = (scene) => {
     new THREE.TorusGeometry(0.065, 0.01, 12, 32),
     assets.materials.solid('copperLoop')
   );
+  copperRing.castShadow = true;
   loopGroup.add(copperRing);
 
   // 50 mm insulating spacer pin pointing toward EUT (-Z)
@@ -132,6 +128,7 @@ export const buildMagneticLab: LabSceneBuilder = (scene) => {
     new THREE.BoxGeometry(0.09, 0.07, 0.14),
     new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4 })
   );
+  matchBox.castShadow = true;
   matchBox.position.set(0, -0.09, 0.07);
   finishProbe(copperRing, matchBox, spacerPin);
   loopGroup.add(matchBox);
@@ -187,6 +184,8 @@ export const buildMagneticLab: LabSceneBuilder = (scene) => {
   ];
 
   let elapsed = 0;
+
+  const disposeLighting = lightLab(scene);
 
   return {
     cameraDefaultPos: new THREE.Vector3(1.55, 1.8, 2.35),
@@ -264,6 +263,7 @@ export const buildMagneticLab: LabSceneBuilder = (scene) => {
     },
 
     dispose() {
+      disposeLighting();
       scene.remove(root);
     },
   };

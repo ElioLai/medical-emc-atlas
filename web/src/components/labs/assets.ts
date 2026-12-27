@@ -13,8 +13,6 @@ interface TableSpec {
   legX: [number, number];
   legZ: [number, number];
   wood: 'wood' | 'esdWood' | 'chamberWood';
-  castTop?: boolean;
-  castLegs?: boolean;
 }
 
 // Dimensions and local coordinates belong to the scene, never to a shared preset.
@@ -28,7 +26,7 @@ export class LabAssets {
     const top = new THREE.Mesh(new THREE.BoxGeometry(...spec.size), wood);
     mapWood(top.geometry, false);
     top.position.set(...spec.center);
-    top.castShadow = !!spec.castTop;
+    top.castShadow = true;
     top.receiveShadow = true;
     group.add(top);
     const geometry = new THREE.BoxGeometry(...spec.legSize);
@@ -37,7 +35,7 @@ export class LabAssets {
       for (const x of spec.legX) {
         const leg = new THREE.Mesh(geometry, wood);
         leg.position.set(x, spec.legY, z);
-        leg.castShadow = !!spec.castLegs;
+        leg.castShadow = true;
         group.add(leg);
       }
     }
@@ -50,6 +48,7 @@ export class LabAssets {
     const pad = new THREE.Mesh(new THREE.BoxGeometry(...size), this.materials.solid('insulation'));
     this.finishSupport ??= createSupportFinish();
     this.finishSupport(pad);
+    pad.castShadow = pad.receiveShadow = true;
     pad.position.set(...center);
     return pad;
   }

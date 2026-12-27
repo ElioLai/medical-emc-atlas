@@ -1,3 +1,4 @@
+import { lightLab } from './lighting';
 import { finishBench } from './benchInstruments';
 import { finishNetwork } from './instrumentAtlas';
 import { createPulseTrail } from './pulseTrail';
@@ -100,12 +101,6 @@ export const buildCePowerBench: LabSceneBuilder = (scene) => {
   const root = new THREE.Group();
   scene.add(root);
 
-  root.add(new THREE.HemisphereLight(0xf8fafc, 0x94a3b8, 1.08));
-  const keyLight = new THREE.DirectionalLight(0xffffff, 1.15);
-  keyLight.position.set(3.5, 5.2, 4.2);
-  keyLight.castShadow = true;
-  root.add(keyLight);
-
   // 1. Metallic Shielded Floor (GRP) + 2m x 2m Vertical Reference Wall (VCP at z = -0.78)
   const wallGroup = new THREE.Group();
   const metalMat = new THREE.MeshStandardMaterial({
@@ -123,6 +118,7 @@ export const buildCePowerBench: LabSceneBuilder = (scene) => {
     new THREE.BoxGeometry(3.6, 2.2, 0.04),
     new THREE.MeshStandardMaterial({ color: 0xb8c5d6, metalness: 0.58, roughness: 0.36 })
   );
+  vcpWall.receiveShadow = true;
   assets.wiring.plane(vcpWall, true);
   vcpWall.position.set(0, 1.1, -0.82);
   wallGroup.add(vcpWall);
@@ -184,6 +180,7 @@ export const buildCePowerBench: LabSceneBuilder = (scene) => {
     new THREE.BoxGeometry(0.36, 0.24, 0.32),
     new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.65, roughness: 0.3 })
   );
+  lisnBody.castShadow = true;
   lisnBody.position.set(0.28, 0.12, -0.25);
   lisnGroup.add(lisnBody);
 
@@ -200,6 +197,7 @@ export const buildCePowerBench: LabSceneBuilder = (scene) => {
     new THREE.BoxGeometry(0.46, 0.012, 0.4),
     assets.materials.solid('copperPlate')
   );
+  lisnBond.receiveShadow = true;
   assets.wiring.pad(lisnBond);
   lisnBond.position.set(0.28, 0.006, -0.25);
   lisnGroup.add(lisnBond);
@@ -213,6 +211,7 @@ export const buildCePowerBench: LabSceneBuilder = (scene) => {
     new THREE.BoxGeometry(0.46, 0.42, 0.38),
     new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4, metalness: 0.3 })
   );
+  acBox.castShadow = true;
   acBox.position.set(0.28, 0.21, -0.25);
   cleanSourceGroup.add(acBox);
   const acAccent = new THREE.Mesh(
@@ -231,6 +230,8 @@ export const buildCePowerBench: LabSceneBuilder = (scene) => {
     new THREE.BoxGeometry(0.56, 0.65, 0.46),
     new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.5 })
   );
+  rackBase.receiveShadow = true;
+  rackBase.castShadow = true;
   rackBase.position.set(1.15, 0.325, 0.15);
   receiverGroup.add(rackBase);
 
@@ -238,6 +239,7 @@ export const buildCePowerBench: LabSceneBuilder = (scene) => {
     new THREE.BoxGeometry(0.5, 0.28, 0.38),
     assets.materials.solid('instrumentCase')
   );
+  recBody.castShadow = true;
   finishBench({ kind: 'power', source: acBox, panel: acAccent, receiver: recBody, rack: rackBase });
   recBody.position.set(1.15, 0.79, 0.15);
   receiverGroup.add(recBody);
@@ -360,6 +362,8 @@ export const buildCePowerBench: LabSceneBuilder = (scene) => {
 
   let elapsed = 0;
 
+  const disposeLighting = lightLab(scene);
+
   return {
     cameraDefaultPos: new THREE.Vector3(1.4, 2.05, 2.85),
     cameraDefaultTarget: new THREE.Vector3(0.05, 0.65, -0.15),
@@ -405,6 +409,7 @@ export const buildCePowerBench: LabSceneBuilder = (scene) => {
     },
 
     dispose() {
+      disposeLighting();
       scene.remove(root);
       // The viewer owns the currently attached map.
       (recScreenMat.map === ceTex ? harmTex : ceTex).dispose();

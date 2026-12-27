@@ -1,3 +1,4 @@
+import { lightLab } from './lighting';
 import { finishChamberFixtures } from './fixtureSurfaces';
 import { createAntennaFinish } from './instrumentAtlas';
 import { LabAssets } from './assets';
@@ -21,20 +22,6 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
   const assets = new LabAssets();
   const root = new THREE.Group();
   scene.add(root);
-
-  // Studio-grade clinical lighting
-  const ambient = new THREE.HemisphereLight(0xf8fafc, 0x94a3b8, 1.05);
-  root.add(ambient);
-
-  const keyLight = new THREE.DirectionalLight(0xffffff, 1.15);
-  keyLight.position.set(5, 8, 6);
-  keyLight.castShadow = true;
-  keyLight.shadow.mapSize.set(1024, 1024);
-  root.add(keyLight);
-
-  const fillLight = new THREE.DirectionalLight(0xdbeafe, 0.45);
-  fillLight.position.set(-5, 4, -4);
-  root.add(fillLight);
 
   // 1. Metallic Ground Plane Floor (SAC reflective floor)
   const floorMat = new THREE.MeshStandardMaterial({
@@ -107,6 +94,7 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
   const floorConeGeo = new THREE.ConeGeometry(0.14, 0.28, 4);
   floorConeGeo.rotateY(Math.PI / 4);
   const floorCones = new THREE.InstancedMesh(floorConeGeo, coneMat.clone(), 20);
+  floorCones.castShadow = true;
   let fIdx = 0;
   for (let r = 0; r < 4; r++) {
     for (let c = 0; c < 5; c++) {
@@ -169,8 +157,6 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
     legX: [-0.62, 0.62],
     legZ: [-0.62, 0.62],
     wood: 'chamberWood',
-    castTop: true,
-    castLegs: true,
   });
   tagComponent(tableGroup, 'table');
   turntableRoot.add(tableGroup);
@@ -211,6 +197,7 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
     new THREE.BoxGeometry(0.16, 0.08, 0.12),
     new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45 })
   );
+  simBox.castShadow = true;
   simBox.position.set(0.05, 0.04, 0.52);
   eutGroup.add(simBox);
 
@@ -248,6 +235,8 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
     metalness: 0.05,
   });
   const mastBase = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.08, 0.62), mastMat);
+  mastBase.receiveShadow = true;
+  mastBase.castShadow = true;
   mastBase.position.y = 0.04;
   mastGroup.add(mastBase);
 
@@ -261,6 +250,7 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
     new THREE.BoxGeometry(0.18, 0.22, 0.18),
     new THREE.MeshStandardMaterial({ color: 0x0b6e7f, roughness: 0.4 })
   );
+  carriage.castShadow = true;
   finishAntenna(carriage, 'carriage');
   carriage.position.set(0.32, 1.55, 0);
   mastGroup.add(carriage);
@@ -353,6 +343,7 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
     new THREE.CylinderGeometry(0.24, 0.09, 0.34, 4, 1, true),
     hornMat
   );
+  hornFlare.castShadow = true;
   hornFlare.rotation.z = Math.PI / 2; // Open wide mouth faces -X
   hornFlare.rotation.x = Math.PI / 4; // Square aperture aligned cleanly with Y/Z
   finishAntenna(hornFlare, 'horn');
@@ -577,6 +568,8 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
   // Animation clock state
   let elapsed = 0;
 
+  const disposeLighting = lightLab(scene, true);
+
   return {
     cameraDefaultPos: new THREE.Vector3(3.8, 3.1, 5.1),
     cameraDefaultTarget: new THREE.Vector3(0, 1.15, 0),
@@ -743,6 +736,7 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
     },
 
     dispose() {
+      disposeLighting();
       scene.remove(root);
     },
   };

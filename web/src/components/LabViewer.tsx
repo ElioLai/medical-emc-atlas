@@ -149,15 +149,6 @@ export function LabViewer({
     const camera = new THREE.PerspectiveCamera(42, width / height, 0.05, 80);
 
     const controller = builder(scene);
-    const rim = new THREE.DirectionalLight(0xd4eeff, 0.68);
-    rim.position.set(-3, 4, -4);
-    scene.add(rim);
-    scene.traverse((node) => {
-      if (node instanceof THREE.DirectionalLight && node.castShadow) {
-        node.shadow.radius = 2.5;
-        node.shadow.normalBias = 0.008;
-      }
-    });
     // Preserve horizontal framing on portrait screens without moving lab objects.
     const fitCamera = () => {
       camera.zoom = Math.min(1, Math.max(0.53, camera.aspect / 1.32));
@@ -284,7 +275,6 @@ export function LabViewer({
             materials.add(material);
           }
         }
-        if (node instanceof THREE.DirectionalLight) node.shadow.dispose();
       });
       geometries.forEach((geometry) => geometry.dispose());
       materials.forEach((material) => material.dispose());

@@ -1,3 +1,4 @@
+import { lightLab } from './lighting';
 import { finishBench } from './benchInstruments';
 import { finishClamp, finishNetwork } from './instrumentAtlas';
 import { createPulseTrail } from './pulseTrail';
@@ -24,12 +25,6 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
   const assets = new LabAssets();
   const root = new THREE.Group();
   scene.add(root);
-
-  root.add(new THREE.HemisphereLight(0xffffff, 0x94a3b8, 1.1));
-  const keyLight = new THREE.DirectionalLight(0xffffff, 1.15);
-  keyLight.position.set(3.2, 5.0, 3.8);
-  keyLight.castShadow = true;
-  root.add(keyLight);
 
   // 1. GRP Ground Reference Plane
   const grpGroup = new THREE.Group();
@@ -96,6 +91,7 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
     new THREE.BoxGeometry(0.54, 0.36, 0.42),
     assets.materials.solid('instrumentCase')
   );
+  genBody.castShadow = true;
   genBody.position.set(-1.15, 0.18, 0);
   genGroup.add(genBody);
 
@@ -115,6 +111,7 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
     new THREE.BoxGeometry(0.28, 0.18, 0.26),
     new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.7, roughness: 0.26 })
   );
+  cdnBox.castShadow = true;
   cdnBox.position.y = 0.09;
   cdnGroup.add(cdnBox);
   const cdnBadge = new THREE.Mesh(
@@ -134,6 +131,7 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
     new THREE.BoxGeometry(0.18, 0.12, 0.16),
     new THREE.MeshStandardMaterial({ color: 0x0f766e, metalness: 0.5, roughness: 0.35 })
   );
+  termBox.castShadow = true;
   finishBench({ kind: 'immunity', generator: genBody, panel: genStrip, load: termBox });
   termBox.position.set(1.15, 0.06, 0);
   term50Group.add(termBox);
@@ -162,6 +160,7 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
     new THREE.BoxGeometry(0.95, 0.015, 0.22),
     new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.78, roughness: 0.25 })
   );
+  clampBase.castShadow = true;
   clampBase.position.set(-0.32, 0.01, 0.56);
   clampGroup.add(clampBase);
 
@@ -229,6 +228,8 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
   root.add(l3Group);
 
   let elapsed = 0;
+
+  const disposeLighting = lightLab(scene);
 
   return {
     cameraDefaultPos: new THREE.Vector3(0.35, 1.95, 2.75),
@@ -334,6 +335,7 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
     },
 
     dispose() {
+      disposeLighting();
       scene.remove(root);
     },
   };

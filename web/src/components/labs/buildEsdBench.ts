@@ -1,3 +1,4 @@
+import { lightLab } from './lighting';
 import { finishCouplingPlates } from './fixtureSurfaces';
 import { finishGun } from './instrumentAtlas';
 import { createPulseTrail } from './pulseTrail';
@@ -26,18 +27,6 @@ export const buildEsdBench: LabSceneBuilder = (scene) => {
   const assets = new LabAssets();
   const root = new THREE.Group();
   scene.add(root);
-
-  const ambient = new THREE.HemisphereLight(0xffffff, 0x94a3b8, 1.1);
-  root.add(ambient);
-
-  const keyLight = new THREE.DirectionalLight(0xffffff, 1.15);
-  keyLight.position.set(3.2, 5.0, 3.8);
-  keyLight.castShadow = true;
-  root.add(keyLight);
-
-  const fillLight = new THREE.DirectionalLight(0xe0f2fe, 0.45);
-  fillLight.position.set(-3.0, 3.0, -2.5);
-  root.add(fillLight);
 
   // 1. GRP (Ground Reference Plane) >= 0.25mm Cu/Al extending >= 0.5m beyond HCP
   const grpGroup = new THREE.Group();
@@ -81,7 +70,6 @@ export const buildEsdBench: LabSceneBuilder = (scene) => {
     legX: [-0.74, 0.74],
     legZ: [-0.34, 0.34],
     wood: 'esdWood',
-    castTop: true,
   });
   root.add(woodTableGroup);
 
@@ -95,6 +83,7 @@ export const buildEsdBench: LabSceneBuilder = (scene) => {
       roughness: 0.24,
     })
   );
+  hcpMesh.receiveShadow = true;
   hcpMesh.position.set(0, 0.805, 0);
   hcpGroup.add(hcpMesh);
   tagComponent(hcpGroup, 'esd-hcp');
@@ -111,6 +100,7 @@ export const buildEsdBench: LabSceneBuilder = (scene) => {
       roughness: 0.6,
     })
   );
+  insPad.receiveShadow = true;
   insPad.position.set(-0.18, 0.812, -0.02);
   eutGroup.add(insPad);
 
@@ -152,6 +142,7 @@ export const buildEsdBench: LabSceneBuilder = (scene) => {
       roughness: 0.22,
     })
   );
+  vcpPlate.castShadow = true;
   vcpPlate.position.set(0.11, 1.07, -0.02);
   vcpGroup.add(vcpPlate);
 
@@ -160,6 +151,7 @@ export const buildEsdBench: LabSceneBuilder = (scene) => {
     new THREE.BoxGeometry(0.12, 0.018, 0.52),
     new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.65 })
   );
+  vcpBase.receiveShadow = true;
   vcpBase.position.set(0.11, 0.818, -0.02);
   vcpGroup.add(vcpBase);
 
@@ -347,12 +339,14 @@ export const buildEsdBench: LabSceneBuilder = (scene) => {
     new THREE.BoxGeometry(0.08, 0.42, 0.36),
     new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.65 })
   );
+  flVcpStand.castShadow = true;
   flVcpStand.position.set(0.16, 0.21, -0.02);
   floorEsdGroup.add(flVcpStand);
   const flVcpPlate = new THREE.Mesh(
     new THREE.BoxGeometry(0.012, 0.5, 0.5),
     new THREE.MeshStandardMaterial({ color: 0x8ea7c4, metalness: 0.78, roughness: 0.22 })
   );
+  flVcpPlate.castShadow = true;
   finishCouplingPlates(hcpMesh, vcpPlate, flVcpPlate, vcpBase, flVcpStand);
   flVcpPlate.position.set(0.16, 0.67, -0.02);
   floorEsdGroup.add(flVcpPlate);
@@ -407,6 +401,8 @@ export const buildEsdBench: LabSceneBuilder = (scene) => {
 
   let elapsed = 0;
   const grpAnchor = new THREE.Vector3(-0.55, 0.015, 0.72);
+
+  const disposeLighting = lightLab(scene);
 
   return {
     cameraDefaultPos: new THREE.Vector3(1.55, 1.75, 2.25),
@@ -505,6 +501,7 @@ export const buildEsdBench: LabSceneBuilder = (scene) => {
     },
 
     dispose() {
+      disposeLighting();
       scene.remove(root);
     },
   };
