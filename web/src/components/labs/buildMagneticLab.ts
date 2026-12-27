@@ -24,13 +24,8 @@ export const buildMagneticLab: LabSceneBuilder = (scene) => {
 
   // 1. Non-Magnetic Aluminum/Copper GRP
   const grpGroup = new THREE.Group();
-  const grpMesh = new THREE.Mesh(
-    new THREE.BoxGeometry(2.8, 0.02, 2.2),
-    new THREE.MeshStandardMaterial({ color: 0xd2dce6, metalness: 0.62, roughness: 0.28 })
-  );
-  assets.wiring.plane(grpMesh);
+  const grpMesh = assets.ground([2.8, 0.02, 2.2]);
   grpMesh.position.y = -0.01;
-  grpMesh.receiveShadow = true;
   grpGroup.add(grpMesh);
   const peBar = new THREE.Mesh(
     new THREE.BoxGeometry(0.18, 0.014, 0.045),

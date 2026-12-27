@@ -103,23 +103,12 @@ export const buildCePowerBench: LabSceneBuilder = (scene) => {
 
   // 1. Metallic Shielded Floor (GRP) + 2m x 2m Vertical Reference Wall (VCP at z = -0.78)
   const wallGroup = new THREE.Group();
-  const metalMat = new THREE.MeshStandardMaterial({
-    color: 0xcbd5e1,
-    metalness: 0.62,
-    roughness: 0.34,
-  });
-  const grp = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.03, 2.6), metalMat);
-  assets.wiring.plane(grp);
+  const grp = assets.ground([3.8, 0.03, 2.6]);
   grp.position.set(0, -0.015, 0.25);
-  grp.receiveShadow = true;
   wallGroup.add(grp);
 
-  const vcpWall = new THREE.Mesh(
-    new THREE.BoxGeometry(3.6, 2.2, 0.04),
-    new THREE.MeshStandardMaterial({ color: 0xb8c5d6, metalness: 0.58, roughness: 0.36 })
-  );
+  const vcpWall = assets.plate([3.6, 2.2, 0.04]);
   vcpWall.receiveShadow = true;
-  assets.wiring.plane(vcpWall, true);
   vcpWall.position.set(0, 1.1, -0.82);
   wallGroup.add(vcpWall);
 
@@ -161,7 +150,7 @@ export const buildCePowerBench: LabSceneBuilder = (scene) => {
   const insBlock = assets.support([0.68, 0.1, 0.58], [-0.65, 0.05, -0.2]);
   floorEutGroup.add(insBlock);
 
-  const cabBody = assets.housing('cabinet', [0.54, 0.92, 0.44], [-0.65, 0.56, -0.2], 0.08);
+  const cabBody = assets.housing('cabinet', [0.54, 0.92, 0.44], [-0.65, 0.56, -0.2]);
   floorEutGroup.add(cabBody);
 
   const cabTop = assets.housing('display', [0.46, 0.3, 0.24], [-0.65, 1.17, -0.2]);

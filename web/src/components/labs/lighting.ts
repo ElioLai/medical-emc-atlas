@@ -14,6 +14,41 @@ const ceilingReflection: THREE.MeshStandardMaterial['onBeforeCompile'] = (shader
   `);
 };
 
+// Shade a small round-over entirely in the material. The box stays the exact
+// target for ray picking, shadow casting, cable connections and dimensions.
+const mouldedCase: THREE.MeshStandardMaterial['onBeforeCompile'] = (shader) => {
+  const varying = 'varying vec3 vCaseUV, vCaseRay; varying mat3 vCaseBasis;\n';
+  shader.vertexShader = varying + shader.vertexShader.replace('#include <beginnormal_vertex>', `
+    #include <beginnormal_vertex>
+    vCaseUV = sign(position);
+    vCaseBasis = normalMatrix;
+    vCaseRay = transpose(mat3(modelViewMatrix)) * (modelViewMatrix * vec4(position, 1.)).xyz / abs(position);
+  `);
+  shader.fragmentShader = varying + shader.fragmentShader.replace('#include <normal_fragment_maps>', `
+    #include <normal_fragment_maps>
+    // Project just the rim pixels onto the rounded profile. Re-evaluate all
+    // three distances as the ray crosses from a corner onto a straight edge.
+    const float radius = 0.11;
+    vec3 offset = (abs(vCaseUV) - (1.0 - radius)) / radius;
+    vec3 rim = max(offset, vec3(0.0));
+    float excess = dot(rim, rim) - 1.0;
+    if (excess > 0.0001) {
+      vec3 dir = normalize(vCaseRay) * sign(vCaseUV);
+      for (int stepIndex = 0; stepIndex < 5; stepIndex++) {
+        float error = dot(rim, rim) - 1.0;
+        float slope = dot(rim, dir);
+        if (error < 0.0001 || slope >= -0.0001) break;
+        offset -= dir * (0.5 * error / slope);
+        rim = max(offset, vec3(0.0));
+      }
+      if (dot(rim, rim) > 1.025) discard;
+    }
+    // Blend outside the branch so the face keeps its bump detail at the seam.
+    normal = normalize(mix(normal, vCaseBasis * (sign(vCaseUV) * rim), smoothstep(0.0, 0.02, excess)));
+    totalEmissiveRadiance *= 0.04 + smoothstep(0.1, 0.9, excess);
+  `);
+};
+
 export function lightLab(scene: THREE.Scene, chamber = false) {
   const sky = new THREE.HemisphereLight(0xf2f8ff, 0xcad6ed, chamber ? 1.42 : 1.28);
   const key = new THREE.DirectionalLight(0xfff7ee, chamber ? 2.15 : 1.84);
@@ -44,7 +79,9 @@ export function lightLab(scene: THREE.Scene, chamber = false) {
     if (!(mesh instanceof THREE.Mesh)) return;
     if (mesh.castShadow) casters.push({ mesh, last: new THREE.Matrix4(), visible: false });
     const mat = mesh.material;
-    if (mat instanceof THREE.MeshStandardMaterial && !mat.transparent && mat.metalness >= 0.3) {
+    if (mat instanceof THREE.MeshStandardMaterial && mat.userData.moulded) {
+      mat.onBeforeCompile = mouldedCase;
+    } else if (mat instanceof THREE.MeshStandardMaterial && !mat.transparent && mat.metalness >= 0.3) {
       mat.onBeforeCompile = ceilingReflection;
     }
   });

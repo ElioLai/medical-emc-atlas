@@ -1,4 +1,4 @@
-# Medical EMC Atlas v1.7
+# Medical EMC Atlas v1.8
 
 [中文说明](README.md) · **English** and **中文** are available in the same build.
 
@@ -13,6 +13,7 @@ Choose **English** or **中文** in the header or an open rule dialog. Switching
 - Add `?lang=en` or `?lang=zh` to a page URL to share a specific language.
 - Choose a test and a tabletop or floor setup. Use **L1 Basics** to identify components, **L2 Setup** to inspect dimensions, and **L3 Theory** to explore coupling.
 - The lab opens with both panels closed. Use **Test directory** to switch tests and **Component notes** to read explanations, source clauses and live parameters. Desktop panels open independently. Select the same control or press `Esc` to close a panel.
+- In EFT, CS or CE, select **Artificial hand** (**Hand** on phones). Purple hatching identifies the foil and the EUT badge identifies the host. Compare standards and coupling points, select a node to inspect it, then use **Back to setup** to restore your view. **Wiring pending review · Not to scale.** The illustration is for discussion only. Do not use it to set up a test.
 - Drag to orbit, pinch or scroll to zoom, and select a device in the scene or by name below it. Use the focus button in the notes to inspect it up close. The playback controls include speed, zoom and reset. Use the diagonal arrows to expand the scene and press them again or use `Esc` to return.
 - On phones, **Tests** and **Notes** open as sheets. The animation pauses underneath and returns to its previous state when the sheet closes. Use **Fields** in the notes to control the overlays. In landscape the playback controls move to the right.
 - Search **Rules** by test, abbreviation, standard or clause in either language. Try `ESD`, `life support` or `Table 10`.

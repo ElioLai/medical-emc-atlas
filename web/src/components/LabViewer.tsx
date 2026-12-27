@@ -1,14 +1,19 @@
+import { HandDetail } from './hand/HandDetail';
+import { type HandOptions, isHandMode } from './hand/rules';
+import { shareCanvas, type BorrowCanvas } from './hand/sharedCanvas';
 import { LabReadings } from './LabReadings';
 import { TestDirectory } from './TestDirectory';
 import { LabPanel, type Panel } from './LabPanel';
 import { useLocale } from '../i18n/locale';
 import { useStudyChoice } from '../useStudyChoice';
 import { createRenderLoop } from './labs/renderLoop';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { createLabCamera, type ViewAction } from './labs/labCamera';
 import { createCallouts } from './labs/callouts';
 import {
+  ArrowLeft,
+  Hand,
   Maximize2,
   Minimize2,
   List,
@@ -73,16 +78,19 @@ function useLabPanels() {
     return () => narrow.removeEventListener('change', resize);
   }, [narrow]);
 
-  function toggle(panel: Panel) {
+  const toggle = useCallback((panel: Panel) => {
     setOpen(previous => previous.includes(panel) ? previous.filter(id => id !== panel)
       : compact ? [panel] : [...previous, panel]);
-  }
+  }, [compact]);
   return { compact, open, toggle };
 }
 
 export function LabViewer(props: LabViewerProps) {
   const panels = useLabPanels();
-  return <LabScene key={props.activeSceneId} {...props} {...panels} />;
+  const [detail, setDetail] = useState(false);
+  const [handOptions, changeHandOptions] = useState<HandOptions>({ role: 'both', std: 'yy', contact: 'foil' });
+  return <LabScene key={props.activeSceneId} {...props} {...panels} detail={detail} setDetail={setDetail}
+    handOptions={handOptions} changeHandOptions={changeHandOptions} />;
 }
 
 function LabScene({
@@ -93,14 +101,31 @@ function LabScene({
   compact,
   open,
   toggle,
-}: LabViewerProps & ReturnType<typeof useLabPanels>) {
-  const { tr } = useLocale();
+  detail, setDetail, handOptions, changeHandOptions,
+}: LabViewerProps & ReturnType<typeof useLabPanels> & {
+  detail: boolean;
+  setDetail: (value: boolean) => void;
+  handOptions: HandOptions;
+  changeHandOptions: (value: HandOptions) => void;
+}) {
+  const { tr, english } = useLocale();
   const config = LAB_SCENE_MAP.get(activeSceneId) ?? LAB_SCENES[0];
   const activeMode = config.modes.find(m => m.id === activeModeId) ?? config.modes[0];
   const modeId = activeMode.id;
   const [immersive, setImmersive] = useState(false);
+  const hand = detail && isHandMode(modeId);
+  const handLabel = english ? 'Artificial hand' : '模拟手接线';
+  const backLabel = english ? 'Back to setup' : '返回试验布置';
+  const borrow = useRef<BorrowCanvas | null>(null);
+  const viewHand = useCallback((value: boolean) => {
+    if (value && compact && open.includes('lab-notes')) toggle('lab-notes');
+    setDetail(value);
+    requestAnimationFrame(() => {
+      document.getElementById(value ? 'hand-back' : 'open-hand')?.focus({ preventScroll: true });
+    });
+  }, [compact, open, toggle, setDetail]);
   const showTests = !immersive && open.includes('test-directory');
-  const showNotes = !immersive && open.includes('lab-notes');
+  const showNotes = !hand && !immersive && open.includes('lab-notes');
   const expandButton = useRef<HTMLButtonElement>(null);
   const returnScroll = useRef<number | null>(null);
   const testsLabel = showTests ? tr('收起测试目录') : tr('显示测试目录');
@@ -115,10 +140,14 @@ function LabScene({
   }, [immersive]);
 
   useEffect(() => {
-    if (!immersive && (!open.length || compact)) return;
+    if (!hand && !immersive && (!open.length || compact)) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented || document.querySelector('dialog[open]')) return;
-      if (immersive) {
+      if (hand && showTests) {
+        toggle('test-directory');
+      } else if (hand && !immersive) {
+        viewHand(false);
+      } else if (immersive) {
         setImmersive(false);
         expandButton.current?.focus({ preventScroll: true });
       } else {
@@ -129,7 +158,7 @@ function LabScene({
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [immersive, open, compact, toggle]);
+  }, [immersive, open, compact, toggle, hand, showTests, viewHand]);
   const [tier, setTier] = useStudyChoice<DifficultyTier>('tier', 'l1', ['l1', 'l2', 'l3']);
   const [eutMount, setEutMount] = useStudyChoice<EutMount>('mount', 'tabletop', ['tabletop', 'floor']);
   const [coilAxis, setCoilAxis] = useStudyChoice<'X' | 'Y' | 'Z'>('axis', 'Z', ['X', 'Y', 'Z']);
@@ -143,7 +172,7 @@ function LabScene({
   );
   const [available, setAvailable] = useState<Set<string> | null>(null);
   // A sheet covers the lab on small screens. Freeze only the demo clock underneath it.
-  const animate = playing && !(compact && open.length);
+  const animate = playing && !hand && !(compact && open.length);
   const readings = useRef<((value: LabTelemetry) => void) | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const redraw = useRef<(() => void) | null>(null);
@@ -158,8 +187,8 @@ function LabScene({
 
   const refreshLabels = useRef<((translate: typeof tr) => void) | null>(null);
 
-  // Mount & animate Three.js scene
-  useEffect(() => {
+  // Make the canvas available to the detail view on first mount as well.
+  useLayoutEffect(() => {
     const container = containerRef.current;
     if (!container) return;
 
@@ -202,6 +231,7 @@ function LabScene({
 
     const controller = builder(scene);
     const nav = createLabCamera(scene, camera, renderer.domElement, config.id, controller, setSelectedCompId);
+    borrow.current = shareCanvas(renderer, nav.controls, () => redraw.current?.());
     const labels = createCallouts(scene, container);
     refreshLabels.current = translate => {
       labels.translate(translate);
@@ -216,7 +246,7 @@ function LabScene({
     highlightFnRef.current = (id) => controller.setHighlight(id);
 
     const resizeObs = new ResizeObserver(() => {
-      if (!container) return;
+      if (renderer.domElement.parentNode !== container) return;
       const w = container.clientWidth;
       const h = container.clientHeight;
       if (w > 0 && h > 0) {
@@ -233,6 +263,7 @@ function LabScene({
     let previous: typeof stateRef.current | undefined;
     let lastHud: LabTelemetry | undefined;
     const loop = createRenderLoop(container, (dt) => {
+      if (renderer.domElement.parentNode !== container) return false;
       const state = stateRef.current;
       // Freeze interpolated equipment too. If the user changes the setup while
       // paused, settle its transforms once without advancing the scene clock.
@@ -283,6 +314,7 @@ function LabScene({
       renderer.domElement.removeEventListener('webglcontextlost', showFallback);
       renderer.domElement.removeEventListener('webglcontextrestored', resume);
       nav.controls.removeEventListener('change', loop.cameraChanged);
+      borrow.current = null;
       redraw.current = null;
       loop.dispose();
       resizeObs.disconnect();
@@ -374,7 +406,7 @@ function LabScene({
   );
 
   return (
-    <section className="lab-grid" aria-labelledby="lab-heading" data-immersive={immersive}>
+    <section className="lab-grid" aria-labelledby="lab-heading" data-immersive={immersive} data-hand={hand}>
       <div className="lab-toolbar">
         <button type="button" className="directory-toggle toggle-tests" aria-expanded={showTests}
           aria-controls={showTests ? 'test-directory' : undefined} aria-haspopup={compact ? 'dialog' : undefined}
@@ -387,7 +419,9 @@ function LabScene({
           <h1 id="lab-heading">{modeTitle ? modeTitle[1] : modeLabel}</h1>
           <span>{modeTitle ? modeTitle[2] : tr(config.shortTitle)}</span>
         </div>
-        <div className="tier-selector" role="group" aria-label={tr("切换台式或落地式样品形态")}>
+        {hand ? <button type="button" className="hand-back" id="hand-back" onClick={() => viewHand(false)}>
+          <ArrowLeft size={18} aria-hidden="true" />{backLabel}
+        </button> : <div className="tier-selector" role="group" aria-label={tr("切换台式或落地式样品形态")}>
           <button type="button" id="lab-mount-tabletop" aria-pressed={eutMount === 'tabletop'}
             onClick={() => setEutMount('tabletop')} title={tr("台式/桌面医疗设备布置")}>
             {tr("台式设备")}
@@ -396,7 +430,7 @@ function LabScene({
             onClick={() => setEutMount('floor')} title={tr("落地式大型医疗机柜/推车布置")}>
             {tr("落地式设备")}
           </button>
-        </div>
+        </div>}
         <button type="button" className="tool-button toggle-view" ref={expandButton} aria-pressed={immersive}
           aria-label={expandLabel} title={expandLabel} onClick={() => {
             if (!immersive) returnScroll.current = window.scrollY;
@@ -411,11 +445,12 @@ function LabScene({
           <LabPanel id="test-directory" title={tr('测试目录')} compact={compact} close={() => toggle('test-directory')}>
             <TestDirectory activeScene={config.id} activeMode={modeId} onSelectScene={(scene, mode) => {
               if (compact) toggle('test-directory');
+              if (!isHandMode(mode)) setDetail(false);
               onSelectScene(scene, mode);
             }} />
           </LabPanel>
         )}
-        <div className="lab-stage-card">
+        <div className="lab-stage-card" inert={hand}>
           <div className="canvas-viewport">
             <div ref={containerRef} className="lab-render" role="group" aria-label={tr("拖动旋转 · 双指或滚轮缩放 · 点选设备")} />
             <div className="lab-fallback" role="status">
@@ -433,6 +468,11 @@ function LabScene({
               </select>
               <ChevronDown size={16} aria-hidden="true" />
             </label>
+            {isHandMode(modeId) && <button id="open-hand" type="button" className="hand-entry"
+              aria-label={handLabel} title={handLabel} onClick={() => viewHand(true)}>
+              <Hand size={18} aria-hidden="true" /><span className="lab-long">{handLabel}</span>
+              <span className="lab-short">{english ? 'Hand' : '模拟手'}</span>
+            </button>}
             {config.id === 'chamber-3m' && (
               <button type="button" className="adjust-scene"
                 onClick={() => setPolarization(p => (p === 'H' ? 'V' : 'H'))}
@@ -462,6 +502,8 @@ function LabScene({
             </button>
           </div>
         </div>
+        {hand && <HandDetail key={modeId} mode={modeId} canvas={borrow} compact={compact} immersive={immersive}
+          options={handOptions} changeOptions={changeHandOptions} />}
         {showNotes && (
           <LabPanel id="lab-notes" title={tr('组件解说')} compact={compact}
             topic={activeComp.id + modeId + tier} close={() => toggle('lab-notes')}>
@@ -494,6 +536,11 @@ function LabScene({
                 <div className="dimension-clause">{tr(activeComp.clause)}</div>
               </div>
 
+              {isHandMode(modeId) && activeComp.id.endsWith('eut') && (
+                <button type="button" className="hand-note" onClick={() => viewHand(true)}>
+                  <Hand size={18} aria-hidden="true" />{handLabel}<ChevronRight size={16} aria-hidden="true" />
+                </button>
+              )}
               <LabReadings ref={readings} modeId={modeId} detail={tier === 'l3'} effects={effects}
                 onToggle={() => setEffects(value => !value)} />
 
@@ -534,7 +581,7 @@ function LabScene({
         )}
       </div>
 
-      <div className="lesson-bar">
+      {!hand && <div className="lesson-bar">
         {partPicker}
         {tierPicker('lab')}
         <button type="button" className="toggle-notes" aria-expanded={showNotes}
@@ -544,7 +591,7 @@ function LabScene({
           <span className="lab-long">{tr('组件解说')}</span><span className="lab-short">{tr('解说')}</span>
           <ChevronRight size={17} aria-hidden="true" />
         </button>
-      </div>
+      </div>}
     </section>
   );
 }

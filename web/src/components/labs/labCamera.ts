@@ -47,6 +47,7 @@ export function createLabCamera(
   function stop() { tween = undefined; }
   controls.addEventListener('start', stop);
   function onDown(e: PointerEvent) {
+    if (!controls.enabled) return;
     contacts.add(e.pointerId);
     tap = contacts.size === 1 && e.isPrimary && e.button === 0;
     down.set(e.clientX, e.clientY);
@@ -124,10 +125,21 @@ export function createLabCamera(
       const housings = parts.filter(mesh => mesh.userData.focusBody);
       for (const mesh of housings.length ? housings : parts) box.expandByObject(mesh);
       if (box.isEmpty()) return;
+      const body = housings[0];
+      if (body) {
+        // Use the local front so focus follows the current turntable angle.
+        if (body.userData.focusBody === 'wide') axis.set(0.19, 0.66, 1);
+        else if (body.userData.focusBody === '+x') axis.set(1, 0.37, 0.48);
+        else axis.set(lab === 'esd-bench' ? -0.34 : 0.44, 0.35, 1);
+        axis.transformDirection(body.matrixWorld);
+      }
       box.getCenter(to);
       const size = box.getSize(new THREE.Vector3());
       const slope = Math.tan(THREE.MathUtils.degToRad(camera.getEffectiveFOV() / 2));
-      distance = 0.64 * size.length() / (slope * Math.min(1, camera.aspect));
+      distance = (housings.length ? 0.58 : 0.64) * size.length() / (slope * Math.min(1, camera.aspect));
+      if (body?.userData.focusBody === 'wide') {
+        distance = 0.74 * Math.max(size.x / camera.aspect, size.z * 2) / slope;
+      }
     }
     controls.saveState();
     controls.reset();

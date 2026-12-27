@@ -1,5 +1,5 @@
 import { lightLab } from './lighting';
-import { finishCouplingPlates } from './fixtureSurfaces';
+import { finishPlateSupports } from './fixtureSurfaces';
 import { finishGun } from './instrumentAtlas';
 import { createRoute, returning } from './pulseTrail';
 import { LabAssets } from './assets';
@@ -30,17 +30,8 @@ export const buildEsdBench: LabSceneBuilder = (scene) => {
 
   // 1. GRP (Ground Reference Plane) >= 0.25mm Cu/Al extending >= 0.5m beyond HCP
   const grpGroup = new THREE.Group();
-  const grpMesh = new THREE.Mesh(
-    new THREE.BoxGeometry(2.8, 0.018, 2.0),
-    new THREE.MeshStandardMaterial({
-      color: 0xcbd5e1,
-      metalness: 0.65,
-      roughness: 0.3,
-    })
-  );
-  assets.wiring.plane(grpMesh);
+  const grpMesh = assets.ground([2.8, 0.018, 2.0]);
   grpMesh.position.y = -0.009;
-  grpMesh.receiveShadow = true;
   grpGroup.add(grpMesh);
 
   const grpBorder = new THREE.LineSegments(
@@ -75,14 +66,7 @@ export const buildEsdBench: LabSceneBuilder = (scene) => {
 
   // 3. HCP (Horizontal Coupling Plane, 1.6 m x 0.8 m brushed aluminum/copper)
   const hcpGroup = new THREE.Group();
-  const hcpMesh = new THREE.Mesh(
-    new THREE.BoxGeometry(1.6, 0.008, 0.8),
-    new THREE.MeshStandardMaterial({
-      color: 0x93a8bf,
-      metalness: 0.74,
-      roughness: 0.24,
-    })
-  );
+  const hcpMesh = assets.plate([1.6, 0.008, 0.8]);
   hcpMesh.receiveShadow = true;
   hcpMesh.position.set(0, 0.805, 0);
   hcpGroup.add(hcpMesh);
@@ -104,7 +88,7 @@ export const buildEsdBench: LabSceneBuilder = (scene) => {
   insPad.position.set(-0.18, 0.812, -0.02);
   eutGroup.add(insPad);
 
-  const eutBody = assets.housing('display', [0.36, 0.25, 0.22], [-0.18, 0.94, -0.02], 0.08);
+  const eutBody = assets.housing('display', [0.36, 0.25, 0.22], [-0.18, 0.94, -0.02]);
   eutGroup.add(eutBody);
 
   // Metal bezel frame around front screen (Contact discharge point!)
@@ -112,6 +96,7 @@ export const buildEsdBench: LabSceneBuilder = (scene) => {
     new THREE.BoxGeometry(0.28, 0.19, 0.015),
     new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.8, roughness: 0.25 })
   );
+  bezel.material.userData.highlightStrength = 0.035;
   bezel.position.set(-0.18, 0.95, 0.089);
   eutGroup.add(bezel);
 
@@ -124,6 +109,7 @@ export const buildEsdBench: LabSceneBuilder = (scene) => {
       new THREE.CylinderGeometry(0.012, 0.012, 0.012, 12),
       new THREE.MeshStandardMaterial({ color: 0x0b6e7f, roughness: 0.4 })
     );
+    btn.material.userData.highlightStrength = 0.04;
     btn.rotation.x = Math.PI / 2;
     btn.position.set(-0.26 + i * 0.04, 0.84, 0.094);
     eutGroup.add(btn);
@@ -134,14 +120,7 @@ export const buildEsdBench: LabSceneBuilder = (scene) => {
 
   // 5. VCP (Vertical Coupling Plane, 0.5 m x 0.5 m placed 0.1 m from EUT)
   const vcpGroup = new THREE.Group();
-  const vcpPlate = new THREE.Mesh(
-    new THREE.BoxGeometry(0.012, 0.5, 0.5),
-    new THREE.MeshStandardMaterial({
-      color: 0x8ea7c4,
-      metalness: 0.78,
-      roughness: 0.22,
-    })
-  );
+  const vcpPlate = assets.plate([0.012, 0.5, 0.5]);
   vcpPlate.castShadow = true;
   vcpPlate.position.set(0.11, 1.07, -0.02);
   vcpGroup.add(vcpPlate);
@@ -324,7 +303,7 @@ export const buildEsdBench: LabSceneBuilder = (scene) => {
   const flInsPad = assets.support([0.68, 0.1, 0.56], [-0.24, 0.05, -0.02]);
   floorEsdGroup.add(flInsPad);
 
-  const flCab = assets.housing('cabinet', [0.5, 0.88, 0.42], [-0.24, 0.54, -0.02], 0.08);
+  const flCab = assets.housing('cabinet', [0.5, 0.88, 0.42], [-0.24, 0.54, -0.02]);
   floorEsdGroup.add(flCab);
 
   const flHead = assets.housing('display', [0.42, 0.26, 0.24], [-0.24, 1.11, -0.02]);
@@ -341,12 +320,9 @@ export const buildEsdBench: LabSceneBuilder = (scene) => {
   flVcpStand.castShadow = true;
   flVcpStand.position.set(0.16, 0.21, -0.02);
   floorEsdGroup.add(flVcpStand);
-  const flVcpPlate = new THREE.Mesh(
-    new THREE.BoxGeometry(0.012, 0.5, 0.5),
-    new THREE.MeshStandardMaterial({ color: 0x8ea7c4, metalness: 0.78, roughness: 0.22 })
-  );
+  const flVcpPlate = assets.plate([0.012, 0.5, 0.5]);
   flVcpPlate.castShadow = true;
-  finishCouplingPlates(hcpMesh, vcpPlate, flVcpPlate, vcpBase, flVcpStand);
+  finishPlateSupports(vcpBase, flVcpStand);
   flVcpPlate.position.set(0.16, 0.67, -0.02);
   floorEsdGroup.add(flVcpPlate);
 

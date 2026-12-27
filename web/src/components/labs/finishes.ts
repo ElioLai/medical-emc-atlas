@@ -42,8 +42,12 @@ export function mapBoxFaces(geometry: THREE.BoxGeometry, front: '+x' | '+z') {
       indices.add(geometry.index!.getX(i));
     }
     for (const i of indices) {
-      uv.setX(i, (tile + 0.01 + uv.getX(i) * 0.98) / 3);
-      if (tile === 2) uv.setY(i, (rear ? 0.01 : 0.51) + uv.getY(i) * 0.48);
+      // The handle follows the front of the case, including the rotated chamber units.
+      const rotate = cap && front === '+x';
+      const x = rotate ? uv.getY(i) : uv.getX(i);
+      const y = rotate ? 1 - uv.getX(i) : uv.getY(i);
+      uv.setX(i, (tile + 0.01 + x * 0.98) / 3);
+      if (tile === 2) uv.setY(i, (rear ? 0.01 : 0.51) + y * 0.48);
     }
   }
 }

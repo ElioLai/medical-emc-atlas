@@ -1,16 +1,16 @@
-import { atlas, type Part } from './surfaceAtlas';
+import { atlas, equipment, type Part } from './surfaceAtlas';
 
 export function finishNetwork(body: Part, panel: Part, kind: 'LISN' | 'CDN') {
-  const { tile, coat, rect, disc, screw, socket, label } = atlas(384, 192);
+  const { tile, coat, rect, round, disc, screw, socket, badge, vent, cover } = atlas(384, 192);
   const lisn = kind === 'LISN';
   const face = tile([0, 0, 256, lisn ? 160 : 72], () => {
     const h = lisn ? 160 : 72;
-    rect(0, 0, 256, h, '#8b9fab', '#405463', '#273b48');
-    rect(4, 4, 248, h - 8, '#283d4b', '#152633');
+    rect(0, 0, 256, h, equipment.steel, '#ffffff', '#96aabd');
+    round(3, 3, 250, h - 6, 9, equipment.panel, '#162f45');
     for (const x of [12, 244]) for (const y of [12, h - 12]) screw(x, y);
     if (lisn) {
-      rect(23, 35, 210, 3, '#35babc');
-      label(kind, 25, 28, 18);
+      round(24, 34, 208, 3, 1, equipment.amber);
+      badge(kind, 24, 6, 70, 26, equipment.panel);
       // Recessed outlet and knurled measuring connector. No rating markings.
       rect(28, 51, 93, 90, '#576a74', '#263642');
       rect(31, 54, 87, 84, '#192630');
@@ -27,47 +27,44 @@ export function finishNetwork(body: Part, panel: Part, kind: 'LISN' | 'CDN') {
         disc(x, 126, 2.5, '#13191d');
       }
     } else {
-      label(kind, 28, 43, 19);
-      rect(30, 49, 42, 3, '#33bbbb');
+      badge(kind, 19, 16, 67, 32, equipment.panel);
+      round(31, 49, 42, 4, 2, equipment.amber);
       socket(123, 36, 23);
       socket(198, 36, 23);
     }
   });
   const side = tile([256, 0, 128, 88], () => {
-    rect(0, 0, 128, 88, '#81919c', '#425664', '#263746');
-    for (const x of [9, 119]) for (const y of [9, 79]) screw(x, y, 3);
+    cover(128, 88, equipment.panel);
     // Leave the cable termination clear of the ventilation slots.
     const center = lisn ? 52 : 64;
     socket(center, lisn ? 37 : 35, 14);
     for (let i = 0; i < 14; i++) {
       if (Math.abs(17 + 7 * i - center) < 18) continue;
-      rect(15 + 7 * i, 19, 4, 18, '#b1bfc6');
-      rect(15 + 7 * i, 18, 4, 18, '#102331');
+      vent(15 + 7 * i, 18, 4, 18);
     }
-    rect(0, 68, 128, 2, '#17242d');
-    rect(0, 70, 128, 1, '#b7c5cc');
   });
   const lid = tile([256, 88, 128, 104], () => {
-    rect(0, 0, 128, 104, '#607888', '#354c5e');
-    for (const x of [6, 121]) {
-      rect(x, 0, 1, 104, '#172932');
-      for (const y of [9, 52, 95]) screw(x, y, 3);
-    }
-    for (let i = 0; i < 6; i++) rect(32, 15 + i * 5, 64, 2.5, '#243946', '#102531', '#849ba6');
-    rect(21, 67, 86, 23, '#192e3d');
-    rect(21, 67, 5, 23, '#1ca2a7');
-    label(kind, 34, 84, 15);
+    cover(128, 104);
+    for (let i = 0; i < 6; i++) vent(32, 16 + i * 5, 64, 2.2);
+    badge(kind, 24, 58, 80, 31, equipment.panel);
+    round(30, 64, 4, 19, 2, equipment.amber);
   });
-  const rim = tile([0, 160, 256, 32], () => rect(0, 0, 256, 32, '#95a5b2', '#344553', '#192a33'));
-  coat(body, [side, side, lid, rim, rim, side], 0.3);
+  const rim = tile([0, 160, 256, 32], () => {
+    rect(0, 0, 256, 32, '#edf4ff', '#d4e3f1', '#b6cbe1');
+    rect(0, 26, 256, 2, equipment.panel);
+  });
+  coat(body, [side, side, lid, rim, rim, side], 'case');
   panel.castShadow = true;
-  coat(panel, [rim, rim, rim, rim, face, rim], 0.18);
+  coat(panel, [rim, rim, rim, rim, face, rim], 'case');
 }
 
 export function finishClamp(trough: Part) {
-  const { tile, coat, rect, screw, socket } = atlas(512, 96);
+  const { tile, coat, rect, screw, socket, badge } = atlas(512, 96);
   const lid = tile([0, 0, 432, 56], () => {
-    rect(0, 0, 432, 56, '#905b35', '#f7cd91', '#cd8a50', '#eab87a', '#9e6035');
+    rect(0, 0, 432, 56, '#486c88', '#355873', '#21435b');
+    rect(5, 11, 422, 35, '#b77946', '#f8d4a1', '#d5955a');
+    for (const x of [30, 386]) rect(x, 0, 15, 56, equipment.amber);
+    badge('EFT', 184, 16, 64, 24);
     for (const y of [7, 48]) rect(0, y, 432, 2, '#795237', '#ffe2ba');
     for (let i = 0; i < 7; i++) {
       const x = 16 + i * 65;
@@ -77,8 +74,9 @@ export function finishClamp(trough: Part) {
     for (const x of [9, 423]) for (const y of [15, 41]) screw(x, y, 3);
   });
   const side = tile([0, 56, 432, 40], () => {
-    rect(0, 0, 432, 40, '#f6cd94', '#a76639', '#884526');
-    rect(0, 13, 432, 4, '#341f15', '#794127');
+    rect(0, 0, 432, 40, '#557d96', equipment.panel, '#132e41');
+    for (const x of [30, 386]) rect(x, 0, 15, 14, equipment.amber);
+    rect(0, 13, 432, 4, '#35291e', '#cb8a4b');
     rect(0, 17, 432, 23, '#b9c6cf', '#718997', '#394a57');
     for (const x of [50, 202, 354]) {
       rect(x, 5, 28, 29, '#253845');
@@ -88,9 +86,11 @@ export function finishClamp(trough: Part) {
     }
   });
   const end = tile([432, 0, 80, 56], () => {
-    rect(0, 0, 80, 56, '#bd7741', '#fcda99', '#604124');
+    rect(0, 0, 80, 56, '#40647f', '#23445b', '#6d8293');
+    rect(0, 12, 80, 5, equipment.amber);
     socket(40, 28, 14);
   });
+  trough.userData.focusBody = 'wide';
   trough.castShadow = true;
   coat(trough, [end, end, lid, lid, side, side], 0.42, 0.32);
 }
@@ -101,7 +101,8 @@ export function finishGun(barrel: Part, grip: Part) {
   const side = tile([0, 0, 288, 92], () => {
     rect(0, 0, 288, 92, '#85929a', '#364b5c', '#182a38');
     rect(0, 16, 288, 60, '#f3f5f2', '#d4dce1', '#98abb9');
-    rect(0, 62, 288, 9, '#087985');
+    rect(0, 62, 288, 9, equipment.panel);
+    rect(200, 62, 60, 9, equipment.amber);
     for (const x of [0, 260]) {
       rect(x, 0, 28, 92, '#607384', '#192d3b', '#0c1926');
       for (let i = 0; i < 3; i++) rect(x + 4 + i * 8, 0, 3, 92, '#17212b');
@@ -109,7 +110,7 @@ export function finishGun(barrel: Part, grip: Part) {
     for (const x of [39, 249]) for (const y of [26, 54]) screw(x, y, 3);
     for (let i = 0; i < 6; i++) rect(53 + i * 9, 28, 5, 25, '#182c39');
     label('ESD', 159, 50, 25, '#18374b');
-    rect(146, 29, 5, 21, '#15858a');
+    rect(146, 29, 5, 21, equipment.amber);
   });
   const back = tile([288, 0, 96, 96], () => {
     rect(0, 0, 96, 96, '#566572', '#172638');
@@ -124,7 +125,7 @@ export function finishGun(barrel: Part, grip: Part) {
   const handle = tile([0, 92, 72, 100], () => {
     rect(0, 0, 72, 100, '#276978', '#132936', '#0e1e2a');
     for (let i = 0; i < 9; i++) rect(10, 24 + i * 7, 52, 4, '#596d76', '#0a1820');
-    rect(0, 91, 72, 5, '#2495a0');
+    rect(0, 91, 72, 5, equipment.amber);
     screw(36, 14);
   });
   const collar = tile([72, 92, 96, 100], () => {
@@ -137,8 +138,8 @@ export function finishGun(barrel: Part, grip: Part) {
     for (let i = 0; i < 8; i++) rect(33, 23 + i * 6.5, 150, 3, '#47616e');
   });
   barrel.castShadow = grip.castShadow = true;
-  coat(barrel, [side, side, cover, cover, back, collar], 0.12);
-  coat(grip, [handle], 0.04, 0.72);
+  coat(barrel, [side, side, cover, cover, back, collar], 'case');
+  coat(grip, [handle], 'case');
 }
 
 export function createAntennaFinish() {
@@ -168,12 +169,12 @@ export function createAntennaFinish() {
     for (const y of [3, 20, 26]) rect(0, y, 16, 2, '#dee5eb');
   });
   const feed = tile([32, 96, 48, 32], () => {
-    rect(0, 0, 48, 32, '#83909a', '#293b44');
-    rect(4, 2, 3, 28, '#d9bb80');
+    rect(0, 0, 48, 32, '#b4c8d9', equipment.panel);
+    rect(4, 2, 3, 28, equipment.amber);
     for (const x of [11, 41]) for (const y of [6, 26]) screw(x, y, 2);
   });
   const carriage = tile([80, 96, 48, 32], () => {
-    rect(0, 0, 48, 32, '#4595a1', '#115064');
+    rect(0, 0, 48, 32, '#e8f3fe', equipment.steel);
     for (const x of [7, 41]) for (const y of [7, 25]) screw(x, y, 2.5);
     for (const x of [11, 34]) {
       rect(x, 0, 3, 32, '#143745');
@@ -181,7 +182,7 @@ export function createAntennaFinish() {
     }
     rect(15, 6, 18, 20, '#aec3c8', '#3b5663');
     rect(16, 8, 16, 16, '#183745');
-    rect(18, 15, 12, 2, '#7ad5c7');
+    rect(18, 15, 12, 2, equipment.amber);
   });
   const tiles = { horn, wing, rod, spar, feed, carriage };
   return (part: Part, finish: keyof typeof tiles) => {
@@ -191,8 +192,8 @@ export function createAntennaFinish() {
       const uv = part.geometry.attributes.uv;
       for (let i = 0; i < uv.count; i++) uv.setX(i, Math.round(uv.getX(i) * 4) % 2);
     }
-    if (finish === 'carriage') {
-      coat(part, [feed, feed, feed, feed, carriage, carriage], 0.1, 0.43);
+    if (finish === 'carriage' || finish === 'feed') {
+      coat(part, finish === 'carriage' ? [feed, feed, feed, feed, carriage, carriage] : [feed], 'case');
     } else {
       coat(part, [tiles[finish]], 0.46, 0.31);
     }
