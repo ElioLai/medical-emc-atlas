@@ -24,7 +24,7 @@ export function createLabCamera(
   const target = controller.cameraDefaultTarget.clone();
   const meshes: THREE.Mesh[] = [];
   scene.traverse(node => {
-    if (node instanceof THREE.Mesh && resolveComponentId(node)) meshes.push(node);
+    if (node instanceof THREE.Mesh && !node.userData.illustration && resolveComponentId(node)) meshes.push(node);
   });
   function visibleIds() {
     const ids = new Set<string>();

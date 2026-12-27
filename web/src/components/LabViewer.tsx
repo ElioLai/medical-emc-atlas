@@ -50,6 +50,27 @@ const TIER_META: Record<DifficultyTier, { short: string; label: string; hint: st
   },
 };
 
+// Diagram keys describe only the current overlay, not additional test settings.
+function diagramKey(mode: string, detail: boolean, phase?: string) {
+  switch (mode) {
+    case 're': return ['直达波', '地面反射'];
+    case 're-hf': return ['受试设备向外辐射'];
+    case 'rs': return ['天线向均匀域照射'];
+    case 'prox': return ['近距离照射'];
+    case 'contact':
+    case 'air': return ['放电位置', detail ? '分布耦合与枪线回流' : ''];
+    case 'ce': return ['电源线骚扰', detail ? '共模回流' : '', '接收机取样'];
+    case 'power': return ['交流供电'];
+    case 'eft': return [phase ?? '交替耦合', detail ? '共模回流' : ''];
+    case 'surge': return ['浪涌施加路径'];
+    case 'dips': return [phase ?? '供电状态'];
+    case 'cs': return ['射频注入', detail ? '共模回流' : ''];
+    case 'pfmf': return ['磁场沿线圈轴向交替换向'];
+    case 'prox-mag': return ['探头附近的局部交变磁场'];
+    default: return [];
+  }
+}
+
 export function LabViewer({
   activeSceneId,
   initialModeId,
@@ -65,7 +86,8 @@ export function LabViewer({
   const [rate, setRate] = useState(() =>
     window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0.5 : 1
   );
-  const [playing, setPlaying] = useState<boolean>(true);
+  const [playing, setPlaying] = useState(() => !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const [effects, setEffects] = useState(true);
   const [polarization, setPolarization] = useState<'H' | 'V'>('H');
   const [selectedCompId, setSelectedCompId] = useState<string>(config.components[0].id);
   const [available, setAvailable] = useState<Set<string> | null>(null);
@@ -79,11 +101,11 @@ export function LabViewer({
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const redraw = useRef<(() => void) | null>(null);
-  const stateRef = useRef({ modeId, tier, playing, polarization, eutMount, coilAxis, rate });
+  const stateRef = useRef({ modeId, tier, playing, polarization, eutMount, coilAxis, effects, rate });
   useEffect(() => {
-    stateRef.current = { modeId, tier, playing, polarization, eutMount, coilAxis, rate };
+    stateRef.current = { modeId, tier, playing, polarization, eutMount, coilAxis, effects, rate };
     redraw.current?.();
-  }, [modeId, tier, playing, polarization, eutMount, coilAxis, rate]);
+  }, [modeId, tier, playing, polarization, eutMount, coilAxis, effects, rate]);
 
   const highlightFnRef = useRef<((id: string | null) => void) | null>(null);
   const view = useRef<((action: ViewAction, id: string) => void) | null>(null);
@@ -210,6 +232,7 @@ export function LabViewer({
         if (!lastHud || lastHud.primaryLabel !== latestTelemetry.primaryLabel
           || lastHud.primaryValue !== latestTelemetry.primaryValue
           || lastHud.secondaryLabel !== latestTelemetry.secondaryLabel
+          || lastHud.diagramPhase !== latestTelemetry.diagramPhase
           || lastHud.secondaryValue !== latestTelemetry.secondaryValue) {
           setTelemetry(latestTelemetry);
           lastHud = latestTelemetry;
@@ -463,6 +486,18 @@ export function LabViewer({
             ) : (
               <div ref={containerRef} className="lab-render" />
             )}
+          </div>
+          <div className="diagram-controls">
+            <button type="button" aria-pressed={effects} onClick={() => setEffects(value => !value)}>
+              场与路径
+            </button>
+            <div className="diagram-key">
+              {effects ? <>
+                {diagramKey(modeId, tier === 'l3', telemetry.diagramPhase).map((label, i) =>
+                  label && <span key={label} className={['outbound', 'returning', 'sample'][i]}>{label}</span>)}
+                <small>慢放示意 · 非实测时序或场强</small>
+              </> : <small>已隐藏场与路径，保留设备动作和尺寸标注</small>}
+            </div>
           </div>
           <div className="camera-actions" role="group" aria-label="镜头操作">
             <button type="button" className="focus-part" disabled={unavailable}

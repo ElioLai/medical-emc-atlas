@@ -1,7 +1,7 @@
 import { lightLab } from './lighting';
 import { finishCouplingPlates } from './fixtureSurfaces';
 import { finishGun } from './instrumentAtlas';
-import { createPulseTrail } from './pulseTrail';
+import { createRoute, returning } from './pulseTrail';
 import { LabAssets } from './assets';
 import * as THREE from 'three';
 import {
@@ -247,6 +247,7 @@ export const buildEsdBench: LabSceneBuilder = (scene) => {
       color: 0x38bdf8,
       transparent: true,
       opacity: 0,
+      depthWrite: false,
     })
   );
   root.add(sparkMesh);
@@ -305,7 +306,7 @@ export const buildEsdBench: LabSceneBuilder = (scene) => {
   l2Group.visible = false;
   root.add(l2Group);
 
-  // 9. L3 Physics Overlay: High-frequency ESD current return loop particles
+  // 9. L3 high-frequency return path
   const l3Group = new THREE.Group();
   const loopLabel = createLabLabel('ESD 瞬态高频闭合回流 (0.8 ns)', {
     fg: '#0369a1',
@@ -314,7 +315,7 @@ export const buildEsdBench: LabSceneBuilder = (scene) => {
   loopLabel.position.set(-0.46, 0.56, 0.62);
   l3Group.add(loopLabel);
 
-  const returnTrail = createPulseTrail(l3Group, 0.022);
+
   l3Group.visible = false;
   root.add(l3Group);
 
@@ -403,6 +404,18 @@ export const buildEsdBench: LabSceneBuilder = (scene) => {
   let elapsed = 0;
   const grpAnchor = new THREE.Vector3(-0.55, 0.015, 0.72);
 
+  // Keep the original cable samples, but reuse the curve and its points.
+  const gripWorld = new THREE.Vector3();
+  const bend = new THREE.Vector3();
+  const cableCurve = new THREE.CatmullRomCurve3([
+    gripWorld, bend, new THREE.Vector3(-0.42, 0.12, 0.66), grpAnchor,
+  ]);
+  const samples = Array.from({ length: 12 }, () => new THREE.Vector3());
+  const desired = new THREE.Vector3();
+  const coupling = new THREE.Vector3();
+  const plane = new THREE.Vector3();
+  const returnPath = createRoute(l3Group, [coupling, plane, ...samples.slice().reverse()], returning, 0.029);
+
   const disposeLighting = lightLab(scene);
 
   return {
@@ -430,7 +443,7 @@ export const buildEsdBench: LabSceneBuilder = (scene) => {
       l2Group.visible = state.tier === 'l2' || state.tier === 'l3';
       esdTableL2Group.visible = !isFloor;
       floorInsTag.visible = isFloor;
-      l3Group.visible = state.tier === 'l3';
+      l3Group.visible = state.tier === 'l3' && state.effects !== false;
 
       const targets = isFloor
         ? isAir
@@ -446,47 +459,41 @@ export const buildEsdBench: LabSceneBuilder = (scene) => {
 
       // Smooth gun approach & pulse trigger
       const approach = Math.sin(Math.min(1, localT * 1.4) * Math.PI);
-      const desiredPos = target.pos.clone().add(new THREE.Vector3(0, 0, (1 - approach) * 0.12));
+      const desiredPos = desired.copy(target.pos);
+      desiredPos.z += (1 - approach) * 0.12;
       gunGroup.position.lerp(desiredPos, Math.min(1, dt * 7));
 
       // Deterministic envelope: one smooth highlight per discharge, even when paused.
       const sparkPhase = THREE.MathUtils.clamp((localT - 0.3) / 0.2, 0, 1);
       const envelope = Math.sin(sparkPhase * Math.PI) ** 2;
-      sparkMesh.visible = sparkPhase > 0 && sparkPhase < 1;
+      sparkMesh.visible = state.effects !== false && sparkPhase > 0 && sparkPhase < 1;
       sparkMesh.position.copy(target.spark);
-      sparkMesh.material.opacity = 0.8 * envelope;
+      sparkMesh.material.opacity = 0.63 * envelope;
       sparkMesh.material.color.setHex(isAir ? 0x60a5fa : 0x38bdf8);
       sparkMesh.rotation.y = sparkPhase * Math.PI / 2;
       sparkMesh.scale.setScalar(0.85 + 0.32 * envelope);
 
       // Update 2m return cable curve from gun grip to GRP clamp
-      const gripWorld = gunGroup.position.clone().add(new THREE.Vector3(0, -0.14, 0.17));
-      const cableCurve = new THREE.CatmullRomCurve3([
-        gripWorld,
-        new THREE.Vector3(gripWorld.x - 0.18, 0.45, gripWorld.z + 0.28),
-        new THREE.Vector3(-0.42, 0.12, 0.66),
-        grpAnchor,
-      ]);
-      const sampled = cableCurve.getPoints(11);
+      gripWorld.copy(gunGroup.position);
+      gripWorld.y -= 0.14;
+      gripWorld.z += 0.17;
+      bend.set(gripWorld.x - 0.18, 0.45, gripWorld.z + 0.28);
       const attr = returnLineGeo.attributes.position as THREE.BufferAttribute;
-      sampled.forEach((pt, i) => attr.setXYZ(i, pt.x, pt.y, pt.z));
+      for (let i = 0; i < samples.length; i++) {
+        const pt = cableCurve.getPoint(i / 11, samples[i]);
+        attr.setXYZ(i, pt.x, pt.y, pt.z);
+      }
       attr.needsUpdate = true;
 
-      // Animate L3 current return loop particles
+      // The first leg denotes distributed coupling, not a conductive jumper
+      // through the table. Follow the actual return lead from GRP to gun.
       if (l3Group.visible) {
-        const loopCurve = new THREE.CatmullRomCurve3([
-          target.spark,
-          new THREE.Vector3(target.spark.x, isFloor ? 0.15 : 0.81, target.spark.z),
-          new THREE.Vector3(target.spark.x, 0.02, target.spark.z),
-          grpAnchor,
-          new THREE.Vector3(gripWorld.x - 0.18, 0.45, gripWorld.z + 0.28),
-          gripWorld,
-        ]);
-        // Show one return after the discharge, before the next target is selected.
-        loopCurve.arcLengthDivisions = 48;
-        returnTrail((localT - 0.4) / 0.55, 0x0284c7, (position, u) => {
-          loopCurve.getPointAt(u, position);
-        });
+        coupling.copy(target.spark);
+        plane.set(coupling.x, grpAnchor.y, coupling.z);
+        returnPath.refresh();
+        const u = (localT - 0.39) / 0.55;
+        returnPath.show(u, 0.62 * THREE.MathUtils.smoothstep(u, -0.12, 0.1)
+          * (1 - THREE.MathUtils.smoothstep(u, 0.85, 1.08)));
       }
 
       return {

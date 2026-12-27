@@ -1,7 +1,7 @@
 import { lightLab } from './lighting';
 import { finishBench } from './benchInstruments';
 import { finishNetwork } from './instrumentAtlas';
-import { createPulseTrail } from './pulseTrail';
+import { createRoute, forward, returning, sample } from './pulseTrail';
 import { LabAssets } from './assets';
 import * as THREE from 'three';
 import {
@@ -276,21 +276,11 @@ export const buildCePowerBench: LabSceneBuilder = (scene) => {
   const coaxMesh = assets.cable(coaxCurve, 24, 0.009, 'coax');
   root.add(coaxMesh);
 
-  // Animated noise pulses traveling along EUT -> LISN -> Receiver
-  const noiseTrail = createPulseTrail(root, 0.024);
-  // Cache the original two illustration paths and sample by distance.
-  const paths = [false, true].map((isFloor) => {
-    const startPt = isFloor
-      ? new THREE.Vector3(-0.38, 0.35, -0.22)
-      : new THREE.Vector3(-0.44, 0.86, -0.25);
-    return new THREE.CatmullRomCurve3([
-      startPt,
-      new THREE.Vector3(-0.1, isFloor ? 0.2 : 0.45, -0.24),
-      new THREE.Vector3(0.28, 0.14, -0.24),
-      new THREE.Vector3(0.75, 0.12, 0.02),
-      new THREE.Vector3(0.95, 0.72, 0.14),
-    ]);
-  });
+  // Separate the supply lead, receiver pickup and common-mode return.
+  const lead = powerCordLine.geometry.attributes.position;
+  const supply = createRoute(root, Array.from({ length: lead.count }, (_, i) =>
+    new THREE.Vector3().fromBufferAttribute(lead, i)), forward);
+  const pickup = createRoute(root, coaxCurve.getSpacedPoints(24), sample);
 
   // L2 Dimension Overlays
   const l2Group = new THREE.Group();
@@ -339,17 +329,13 @@ export const buildCePowerBench: LabSceneBuilder = (scene) => {
 
   // L3 Common-mode parasitic loop overlay
   const l3Group = new THREE.Group();
-  const cmLoopCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-0.65, 0.95, -0.41),
-    new THREE.Vector3(-0.65, 0.95, -0.79),
-    new THREE.Vector3(-0.18, 0.04, -0.78),
+  const common = createRoute(l3Group, [
     new THREE.Vector3(0.28, 0.06, -0.26),
-  ]);
-  const cmTube = new THREE.Mesh(
-    new THREE.TubeGeometry(cmLoopCurve, 32, 0.008, 8, false),
-    new THREE.MeshBasicMaterial({ color: 0xea580c })
-  );
-  l3Group.add(cmTube);
+    new THREE.Vector3(0.28, 0.015, -0.78),
+    new THREE.Vector3(-0.65, 0.015, -0.78),
+    new THREE.Vector3(-0.65, 0.95, -0.79),
+    new THREE.Vector3(-0.65, 0.95, -0.41),
+  ], returning);
   const cmLabel = createLabLabel('共模噪声经 VCP/GRP 寄生电容闭合回流', {
     fg: '#c2410c',
     border: '#ea580c',
@@ -388,12 +374,22 @@ export const buildCePowerBench: LabSceneBuilder = (scene) => {
 
       l2Group.visible = state.tier === 'l2' || state.tier === 'l3';
       ceOnlyL2.visible = !isPower;
-      l3Group.visible = state.tier === 'l3' && !isPower;
-
-      const flowCurve = paths[isFloor ? 1 : 0];
-      noiseTrail((elapsed % 4.5) / 4, isPower ? 0x10b981 : 0x0284c7, (position, u) => {
-        flowCurve.getPointAt(u, position);
-      });
+      const enabled = state.effects !== false;
+      l3Group.visible = enabled && state.tier === 'l3' && !isPower;
+      if (!enabled) {
+        supply.hide();
+        pickup.hide();
+      } else if (isPower) {
+        // Modulate the supply guide without implying one-way current.
+        const cycle = elapsed / 3.6;
+        supply.show(-1, 0.26 + 0.5 * Math.cos(cycle * Math.PI) ** 2);
+        pickup.hide();
+      } else {
+        const t = elapsed % 6.4;
+        supply.show(t / 2.65);
+        pickup.show((t - 2.6) / 2.9, 0.6);
+        if (l3Group.visible) common.show((t - 2.6) / 3.5, 0.62);
+      }
 
       return {
         primaryLabel: '样品形态',

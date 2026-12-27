@@ -1,7 +1,7 @@
 import { lightLab } from './lighting';
 import { finishBench } from './benchInstruments';
 import { finishClamp, finishNetwork } from './instrumentAtlas';
-import { createPulseTrail } from './pulseTrail';
+import { createRoute, forward, returning } from './pulseTrail';
 import { LabAssets } from './assets';
 import * as THREE from 'three';
 import {
@@ -192,8 +192,8 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
   assets.wiring.lead(pwrLine, 'power');
   root.add(pwrLine);
 
-  // Animated injected pulse spheres traveling CDN -> EUT
-  const injectionTrail = createPulseTrail(root, 0.024);
+  const injection = createRoute(root, Array.from({ length: 4 }, () => new THREE.Vector3()), forward);
+  const signal = createRoute(root, sigCurve.getSpacedPoints(28), forward);
 
   // L2 Dimension Overlays
   const l2Group = new THREE.Group();
@@ -224,6 +224,11 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
   });
   l3Tag.position.set(-0.2, 0.85, -0.35);
   l3Group.add(l3Tag);
+  const common = createRoute(l3Group, [
+    new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(0.45, 0.012, 0.36),
+    new THREE.Vector3(-1.15, 0.012, 0.36), new THREE.Vector3(-1.15, 0.012, 0.2),
+  ], returning);
+  let lastCdn = NaN;
   l3Group.visible = false;
   root.add(l3Group);
 
@@ -246,7 +251,8 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
       clampGroup.visible = mode === 'eft';
       term50Group.visible = mode === 'cs';
       l2Group.visible = state.tier === 'l2' || state.tier === 'l3';
-      l3Group.visible = state.tier === 'l3';
+      const enabled = state.effects !== false;
+      l3Group.visible = enabled && state.tier === 'l3' && (mode === 'cs' || mode === 'eft');
 
       // Set exact CDN position by standard mode & mount type
       let cdnX = -0.25;
@@ -283,20 +289,11 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
       attr.setXYZ(3, 0.25, 0.15, 0);
       attr.needsUpdate = true;
 
-      // Mode-specific pulse color, speed, and Dips voltage dropout simulation
-      const modeColor =
-        mode === 'surge'
-          ? 0xf97316
-          : mode === 'cs'
-          ? 0x06b6d4
-          : mode === 'dips'
-          ? 0xeab308
-          : 0x0ea5e9;
-      // Keep the Dips window and status LED in sync. Do not restart midway through a trail.
-      const period = mode === 'eft' ? 2.4 : mode === 'surge' ? 4.5 : 3.2;
-      const progress = mode === 'dips'
-        ? ((elapsed + 0.55) % period) / 2.35
-        : (elapsed % period) / (period * 0.86);
+      if (lastCdn !== cdnGroup.position.x) {
+        for (let i = 0; i < 4; i++) injection.points[i].fromBufferAttribute(attr, i);
+        injection.refresh();
+        lastCdn = cdnGroup.position.x;
+      }
 
       // Simulate voltage dip/interruption alarm LED in Dips mode
       const isDipWindow = mode === 'dips' && (elapsed % 3.2) > 1.8 && (elapsed % 3.2) < 2.65;
@@ -306,14 +303,37 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
       (flStatusLed.material as THREE.MeshStandardMaterial).color.setHex(ledColor);
       (flStatusLed.material as THREE.MeshStandardMaterial).emissive.setHex(ledColor);
 
-      injectionTrail(isDipWindow ? -1 : progress, modeColor, (position, u) => {
-        // Follow the visible cable between its existing endpoints as the CDN moves.
-        position.set(
-          THREE.MathUtils.lerp(attr.getX(2), attr.getX(3), u),
-          THREE.MathUtils.lerp(attr.getY(2), attr.getY(3), u),
-          0
-        );
-      });
+      // Distinct illustrations: a dip is a supply state, not an injected pulse.
+      const t = elapsed % 6;
+      const viaClamp = mode === 'eft' && Math.floor(elapsed / 6) % 2 === 1;
+      if (!enabled) {
+        signal.hide();
+        injection.hide();
+      } else if (mode === 'dips') {
+        signal.hide();
+        const phase = elapsed % 3.2;
+        const drop = THREE.MathUtils.smoothstep(phase, 1.8, 1.98)
+          * (1 - THREE.MathUtils.smoothstep(phase, 2.47, 2.65));
+        injection.show(-1, 0.86 - 0.82 * drop);
+      } else {
+        const progress = t / (mode === 'surge' ? 3.8 : 3.1);
+        if (viaClamp) {
+          injection.hide();
+          signal.show(progress);
+        } else {
+          signal.hide();
+          injection.show(progress);
+        }
+        if (l3Group.visible) {
+          const end = viaClamp ? signal.points[signal.points.length - 1] : injection.points[3];
+          if (!common.points[0].equals(end)) {
+            common.points[0].copy(end);
+            common.points[1].set(end.x, 0.012, end.z);
+            common.refresh();
+          }
+          common.show((t - 3) / 2.8, 0.62);
+        }
+      }
 
       const levelMap: Record<string, string> = {
         eft: '±2 kV 电源 / ±1 kV 信号',
@@ -327,6 +347,8 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
         primaryValue: `${isFloor ? '落地式' : '台式'} · ${lengthText}`,
         secondaryLabel: '当前注入参数',
         secondaryValue: levelMap[mode] ?? '--',
+        diagramPhase: mode === 'eft' ? (viaClamp ? '信号线耦合夹' : '电源线 CDN') :
+          mode === 'dips' ? (isDipWindow ? '供电暂降或中断' : '正常供电') : undefined,
       };
     },
 

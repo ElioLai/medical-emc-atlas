@@ -1,3 +1,4 @@
+import { createRoute, forward, returning } from './pulseTrail';
 import { lightLab } from './lighting';
 import { finishChamberFixtures } from './fixtureSurfaces';
 import { createAntennaFinish } from './instrumentAtlas';
@@ -387,7 +388,7 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
     new THREE.Plane(new THREE.Vector3(0, 0, 1), depth / 2),
     new THREE.Plane(new THREE.Vector3(0, 0, -1), depth / 2),
   ];
-  const sphere = new THREE.SphereGeometry(1, 56, 36);
+  const sphere = new THREE.SphereGeometry(1, 48, 30);
   const contour = new THREE.TorusGeometry(1, 0.004, 6, 96);
   function waveSurface(geometry: THREE.BufferGeometry, color: number) {
     const mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({
@@ -402,13 +403,10 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
     reWavesGroup.add(mesh);
     return mesh;
   }
-  const pulses = Array.from({ length: 2 }, () => {
-    const direct = waveSurface(sphere, 0x0284c7);
-    const reflected = waveSurface(sphere, 0xea7b22);
-    const contact = waveSurface(contour, 0xe87924);
-    contact.rotation.x = Math.PI / 2;
-    return { direct, reflected, contact };
-  });
+  const direct = waveSurface(sphere, forward);
+  const reflected = waveSurface(sphere, returning);
+  const contact = waveSurface(contour, returning);
+  contact.rotation.x = Math.PI / 2;
 
   const rsWavesGroup = new THREE.Group();
   // 1.5 m x 1.5 m Uniform Field Area (UFA) translucent grid plane in front of EUT
@@ -417,7 +415,8 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
     new THREE.MeshBasicMaterial({
       color: 0x06b6d4,
       transparent: true,
-      opacity: 0.14,
+      opacity: 0.095,
+      depthWrite: false,
       side: THREE.DoubleSide,
     })
   );
@@ -433,14 +432,16 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
   ufaBorder.position.copy(ufaPlane.position);
   rsWavesGroup.add(ufaBorder);
 
+  const beam = createRoute(rsWavesGroup, [new THREE.Vector3(), new THREE.Vector3()], forward, 0.075);
   const rsFronts: THREE.Mesh[] = [];
   for (let i = 0; i < 2; i++) {
     const front = new THREE.Mesh(
-      new THREE.RingGeometry(0.28, 0.34, 24),
+      new THREE.RingGeometry(0.294, 0.34, 32),
       new THREE.MeshBasicMaterial({
         color: 0xf59e0b,
         transparent: true,
-        opacity: 0.55,
+        opacity: 0.32,
+        depthWrite: false,
         side: THREE.DoubleSide,
       })
     );
@@ -494,22 +495,11 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
 
   // 10. L3 Overlay: Direct Wave vs Ground-Reflected Wave Dual-Path Interference
   const l3Group = new THREE.Group();
-  const directMat = new THREE.LineBasicMaterial({ color: 0x0284c7, depthTest: false });
-  const reflectMat = new THREE.LineBasicMaterial({ color: 0xea580c, depthTest: false });
-  const directGeo = new THREE.BufferGeometry().setFromPoints([
-    new THREE.Vector3(-1.3, 1.05, 0),
-    new THREE.Vector3(1.2, 2.2, 0),
-  ]);
-  const reflectGeo = new THREE.BufferGeometry().setFromPoints([
-    new THREE.Vector3(-1.3, 1.05, 0),
-    new THREE.Vector3(-0.3, 0.02, 0),
-    new THREE.Vector3(1.2, 2.2, 0),
-  ]);
-  const directLine = new THREE.Line(directGeo, directMat);
-  const reflectLine = new THREE.Line(reflectGeo, reflectMat);
-  directLine.renderOrder = 9;
-  reflectLine.renderOrder = 9;
-  l3Group.add(directLine, reflectLine);
+  const source = new THREE.Vector3();
+  const receiver = new THREE.Vector3();
+  const bounce = new THREE.Vector3();
+  const directRay = createRoute(l3Group, [source, receiver], forward, 0.068);
+  const reflectedRay = createRoute(l3Group, [source, bounce, receiver], returning, 0.068);
 
   const directLabel = createLabLabel('直达波 (Direct)', {
     fg: '#0369a1',
@@ -585,7 +575,8 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
       antennaBody.visible = !isReHf;
       hornAntennaBody.visible = isReHf;
 
-      reWavesGroup.visible = !isRS && !isProx;
+      const enabled = state.effects !== false;
+      reWavesGroup.visible = enabled && !isRS && !isProx;
       rsWavesGroup.visible = isRS || isProx;
       ufaPlane.visible = isRS;
       ufaBorder.visible = isRS;
@@ -600,7 +591,8 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
       reHfLabel.visible = isReHf;
       rsUfaCallout.visible = isRS;
       proxDistLabel.visible = isProx;
-      l3Group.visible = state.tier === 'l3' && !isReHf && !isRS && !isProx;
+      l3Group.visible = enabled && state.tier === 'l3' && !isRS && !isProx;
+      reflectLabel.visible = !isReHf;
 
       // Slide antenna closer (0.3 m spacing) in Wireless Proximity mode vs 3.0 m in RE/RE-HF/RS!
       const targetAntX = isProx ? -0.58 : 1.5;
@@ -617,6 +609,8 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
       const proxFreqList = ['385 MHz · 27 V/m', '930 MHz · 28 V/m', '2450 MHz · 28 V/m', '5785 MHz · 9 V/m'];
 
       const eutY = isFloor ? 1.24 : 1.05;
+      const phase = (elapsed % 9) / 9;
+      const radius = 6.6 * phase;
       if (!isRS && !isProx) {
         // RE Low Freq (30 MHz–1 GHz): 1.0m–4.0m height scan; RE High Freq (1–6 GHz Horn): fixed height aligned with EUT!
         antennaHeight = isReHf ? eutY : 2.5 - 1.5 * Math.cos(elapsed * 0.72);
@@ -625,36 +619,28 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
         turntableDeg = Math.round(((angleRad * 180) / Math.PI) % 360);
 
         // Slow teaching cadence, independent of RF frequency and equipment motion.
-        const x1 = turntableRoot.position.x;
-        pulses.forEach(({ direct, reflected, contact }, i) => {
-          const age = elapsed - i * 4;
-          direct.visible = age >= 0;
-          if (!direct.visible) {
-            reflected.visible = contact.visible = false;
-            return;
-          }
-          const phase = (age % 8) / 8;
-          const radius = phase * 6.6;
+        if (enabled) {
+          const x1 = turntableRoot.position.x;
           const fade = THREE.MathUtils.smoothstep(phase, 0, 0.1)
-            * (1 - THREE.MathUtils.smoothstep(phase, 0.72, 1));
+            * (1 - THREE.MathUtils.smoothstep(phase, 0.77, 1));
           direct.position.set(x1, eutY, 0);
           direct.scale.setScalar(radius);
-          direct.material.color.setHex(isReHf ? 0x0891b2 : 0x0284c7);
-          direct.material.opacity = fade * 0.085;
+          direct.material.opacity = fade * 0.07;
 
+          // Mirror construction. Floor contact is the intersection of the
+          // incident front with the plane, not a second emission centre.
           reflected.visible = contact.visible = !isReHf && radius > eutY;
-          if (!reflected.visible) return;
-          // The sphere centred below the floor has the same radius as the
-          // incident front. Their intersection is the contact circle, not a source.
-          reflected.position.set(x1, -eutY, 0);
-          reflected.scale.setScalar(radius);
-          const groundRadius = Math.sqrt(radius * radius - eutY * eutY);
-          const strength = fade * THREE.MathUtils.smoothstep(groundRadius, 0, 0.55);
-          reflected.material.opacity = strength * 0.085;
-          contact.position.set(x1, 0.008, 0);
-          contact.scale.set(groundRadius, groundRadius, 1);
-          contact.material.opacity = strength * 0.48;
-        });
+          if (reflected.visible) {
+            reflected.position.set(x1, -eutY, 0);
+            reflected.scale.setScalar(radius);
+            const groundRadius = Math.sqrt(radius * radius - eutY * eutY);
+            const strength = fade * THREE.MathUtils.smoothstep(groundRadius, 0, 0.6);
+            reflected.material.opacity = strength * 0.05;
+            contact.position.set(x1, 0.008, 0);
+            contact.scale.set(groundRadius, groundRadius, 1);
+            contact.material.opacity = strength * 0.31;
+          }
+        }
       } else {
         // RS or Wireless Proximity mode: step 0/90/180/270 deg
         antennaHeight = isProx ? (isFloor ? 1.22 : 1.05) : 1.55;
@@ -663,16 +649,27 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
         turntableRoot.rotation.y += (targetRad - turntableRoot.rotation.y) * Math.min(1, dt * 5);
         turntableDeg = stepIdx * 90;
 
-        const startX = isProx ? -0.95 : 1.05;
-        const travel = isProx ? 0.35 : 2.15;
+        const startX = antennaHolder.position.x - (isProx ? 0.37 : 0.45);
+        const travel = startX - (isProx ? -1.3 : -1.1);
+        const wavePhase = (elapsed / (isProx ? 4.8 : 8)) % 1;
+        if (enabled) {
+          beam.points[0].set(startX, antennaHeight, 0);
+          beam.points[1].set(startX - travel, antennaHeight, 0);
+          beam.refresh();
+          beam.show(wavePhase, 0);
+        } else {
+          beam.hide();
+        }
         rsFronts.forEach((front, i) => {
-          const prog = (elapsed / 6 + i / rsFronts.length) % 1;
+          front.visible = enabled && (!isProx || i === 0);
+          if (!front.visible) return;
+          const prog = (wavePhase + i / rsFronts.length) % 1;
           front.position.set(startX - prog * travel, antennaHeight, 0);
           const s = isProx ? 0.32 + prog * 0.55 : 0.55 + prog * 1.5;
           front.scale.set(s, s, s);
           const mat = front.material as THREE.MeshBasicMaterial;
-          mat.color.setHex(isProx ? 0xef4444 : 0xf59e0b);
-          mat.opacity = Math.sin(prog * Math.PI) * 0.42;
+          mat.color.setHex(forward);
+          mat.opacity = Math.sin(prog * Math.PI) ** 2 * 0.54;
         });
       }
 
@@ -686,16 +683,17 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
         const x1 = turntableRoot.position.x;
         const x2 = antennaHolder.position.x - 0.3;
         const xReflRay = x1 + ((x2 - x1) * h1) / (h1 + h2);
-        const dPos = directGeo.attributes.position as THREE.BufferAttribute;
-        dPos.setXYZ(0, x1, h1, 0);
-        dPos.setXYZ(1, x2, h2, 0);
-        dPos.needsUpdate = true;
-
-        const rPos = reflectGeo.attributes.position as THREE.BufferAttribute;
-        rPos.setXYZ(0, x1, h1, 0);
-        rPos.setXYZ(1, xReflRay, 0, 0);
-        rPos.setXYZ(2, x2, h2, 0);
-        rPos.needsUpdate = true;
+        source.set(x1, h1, 0);
+        receiver.set(x2, h2, 0);
+        bounce.set(xReflRay, 0, 0);
+        directRay.refresh();
+        directRay.show(radius / directRay.length, 0.72);
+        if (isReHf) {
+          reflectedRay.hide();
+        } else {
+          reflectedRay.refresh();
+          reflectedRay.show(radius / reflectedRay.length, 0.7);
+        }
         directLabel.position.set(0, (h1 + h2) / 2 + 0.22, 0);
       }
 

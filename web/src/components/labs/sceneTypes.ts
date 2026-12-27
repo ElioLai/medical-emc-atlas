@@ -7,6 +7,7 @@ export interface LabRuntimeState {
   modeId: string;
   tier: DifficultyTier;
   playing: boolean;
+  effects?: boolean;
   polarization: 'H' | 'V';
   eutMount: EutMount;
   coilAxis: 'X' | 'Y' | 'Z';
@@ -17,6 +18,7 @@ export interface LabTelemetry {
   primaryValue: string;
   secondaryLabel: string;
   secondaryValue: string;
+  diagramPhase?: string;
 }
 
 export interface LabSceneController {
