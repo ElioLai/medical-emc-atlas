@@ -1,0 +1,282 @@
+/* Keep L4 in the same side rail. The lab and its measurement geometry are shared. */
+.lesson-picker[data-extended='true'] {
+  gap: clamp(0.4rem, 2.5vw, 2.8rem);
+}
+.fix-tabs {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.fix-step h4 {
+  display: flex;
+  align-items: center;
+  gap: 0.42rem;
+}
+.fix-meta {
+  min-height: 34px;
+  font-size: 0.8rem;
+  color: var(--ink-secondary);
+  line-height: 1.5;
+}
+.fix-meta button.eft-text {
+  min-height: 36px;
+  font-size: 0.84rem;
+  gap: 0.32rem;
+}
+.eft-copy .fix-case h3 {
+  margin: 0.08rem 0 0.34rem;
+  font-size: 1.09rem;
+  line-height: 1.44;
+}
+.eft-copy .fix-case p {
+  font-size: 0.934rem;
+  line-height: 1.67;
+}
+.fix-choose h4 {
+  margin: 0.83rem 0 0.39rem;
+  font-weight: 580;
+  font-size: 0.86rem;
+  color: var(--ink-secondary);
+}
+.fix-choose .eft-control {
+  padding: 0;
+  gap: 0.52rem;
+  background: none;
+}
+.fix-choose .eft-control button {
+  background: white;
+  border: 1px solid var(--border-strong);
+  color: var(--ink-secondary);
+  font-size: 0.874rem;
+  min-height: 38px;
+}
+.fix-choose .eft-control button:is([aria-pressed='true'], :hover) {
+  border: 1px solid #90bdf4;
+  background: var(--accent-soft);
+  color: #005bc2;
+  box-shadow: none;
+}
+.fix-step h4 {
+  color: #05678c;
+  font-size: 0.92rem;
+  margin: 0;
+  flex: none;
+}
+.fix-step h4 svg {
+  stroke-width: 1.85;
+}
+.fix-note summary {
+  justify-content: flex-start;
+  gap: 0.44rem;
+  color: var(--accent);
+}
+.fix-note summary svg:last-child {
+  margin-left: auto;
+}
+.fix-check {
+  margin-top: 0;
+  border-bottom: var(--line);
+  margin-bottom: 0.58rem;
+}
+.fix-check h4:first-of-type {
+  margin-top: 0;
+}
+.fix-case .eft-more summary {
+  cursor: pointer;
+  font-size: 0.918rem;
+  min-height: 46px;
+}
+.fix-case .eft-more p {
+  font-size: 0.89rem;
+}
+.fix-case p.fix-context {
+  font-size: 0.806rem;
+  color: var(--ink-secondary);
+  line-height: 1.63;
+}
+.fix-case .eft-watch {
+  margin: 0.85rem 0 0.9rem;
+}
+.fix-case .eft-watch p {
+  font-size: 0.86rem;
+}
+@media (max-width: 1200px), (max-height: 510px) {
+  .lesson-picker[data-extended='true'] {
+    gap: 0.4rem;
+  }
+  .lesson-picker[data-extended='true'] button {
+    padding-inline: 0.3rem;
+  }
+}
+@media (max-width: 980px), (max-height: 510px) {
+  .fix-meta {
+    font-size: 0.77rem;
+  }
+  .fix-meta button.eft-text {
+    font-size: 0.817rem;
+  }
+  .eft-copy .fix-case h3 {
+    font-size: 1.025rem;
+  }
+  .eft-copy .fix-case p {
+    font-size: 0.91rem;
+  }
+  .fix-case p.fix-context {
+    font-size: 0.812rem;
+  }
+  .fix-choose .eft-control button {
+    min-height: 40px;
+  }
+  .fix-tabs button {
+    padding-inline: 0.1rem;
+    font-size: 0.845rem;
+  }
+  .lesson-picker[data-extended='true'] {
+    gap: 0.14rem;
+  }
+  .lesson-picker[data-extended='true'] button {
+    padding-inline: 0.19rem;
+  }
+}
+@media (max-width: 375px), (max-height: 510px) and (max-width: 720px) {
+  .fix-meta {
+    gap: 0.17rem;
+    font-size: 0.73rem;
+  }
+  .fix-meta button.eft-text {
+    font-size: 0.795rem;
+  }
+  .fix-tabs button {
+    font-size: 0.8rem;
+  }
+  .lesson-picker[data-extended='true'] button {
+    font-size: 0.8rem;
+  }
+}
+.fix-heading {
+  margin-left: 0.72rem;
+  color: var(--ink-secondary);
+  font-weight: 500;
+  font-size: 0.86rem;
+}
+.fix-meta {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0;
+  margin-bottom: 0.18rem;
+}
+.fix-meta .eft-text {
+  grid-area: 1/2;
+  align-self: start;
+  position: relative;
+}
+.fix-meta .fix-note {
+  grid-area: 1/1/2/3;
+  border-top: none;
+  margin-top: 0;
+}
+.fix-meta .fix-note summary {
+  width: max-content;
+  min-height: 36px;
+  font-weight: 560;
+  font-size: 0.845rem;
+  gap: 0.28rem;
+}
+.fix-meta .fix-note summary:hover {
+  text-decoration: underline;
+}
+.fix-paper {
+  padding: 0.82rem 0.96rem 0.19rem;
+  border-radius: 12px;
+  background: var(--bg-canvas);
+  margin: 0.05rem 0 0.86rem;
+}
+.fix-paper h4 {
+  margin: 0 0 0.26rem;
+  color: var(--ink-primary);
+  font-size: 0.91rem;
+}
+.fix-paper a {
+  border-top: var(--line);
+}
+.fix-paper .fix-context {
+  margin-bottom: 0.42rem;
+}
+.fix-choose h4 {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.2rem;
+}
+.fix-choose h4 span {
+  font-size: 0.785rem;
+  color: var(--ink-secondary);
+  font-weight: 400;
+}
+.fix-check {
+  margin-top: 0.94rem;
+}
+.fix-case .fix-part {
+  margin-top: 0.21rem;
+}
+@media (max-width: 1100px), (max-height: 510px) {
+  html:lang(en) .fix-heading {
+    display: none;
+  }
+  .fix-meta .fix-note summary {
+    font-size: 0.8rem;
+  }
+}
+@media (max-height: 510px) and (max-width: 760px) {
+  .fix-heading {
+    display: none;
+  }
+  .fix-meta .fix-note summary {
+    gap: 0.17rem;
+    font-size: 0.77rem;
+  }
+}
+.fix-step-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0.93rem 0 0.23rem;
+  gap: 0.15rem;
+}
+.fix-step:first-child .fix-step-head {
+  margin: 0.4rem 0 -0.14rem;
+}
+.fix-physics.eft-text {
+  font-size: 0.814rem;
+  min-height: 36px;
+  gap: 0.19rem;
+}
+.fix-physics b {
+  font-weight: inherit;
+  display: none;
+}
+.fix-case {
+  container-type: inline-size;
+  container-name: fix-notes;
+}
+@container fix-notes (max-width:309px) {
+  .fix-physics span {
+    display: none;
+  }
+  .fix-physics b {
+    display: inline;
+  }
+  .fix-step h4 {
+    font-size: 0.87rem;
+    gap: 0.28rem;
+  }
+}
+@container fix-notes (max-width:239px) {
+  .fix-physics b {
+    font-size: 0.76rem;
+  }
+  .fix-step h4 {
+    font-size: 0.83rem;
+  }
+  .fix-step h4 svg {
+    display: none;
+  }
+}

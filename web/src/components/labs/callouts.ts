@@ -22,7 +22,8 @@ export function isShown(node: THREE.Object3D) {
 
 // Keep dimension text in CSS pixels. Only the label moves to avoid collisions,
 // never its world anchor, the measured line or either endpoint.
-export function createCallouts(scene: THREE.Scene, host: HTMLElement) {
+export function createCallouts(scene: THREE.Scene, host: HTMLElement, choose?: (id:string)=>void) {
+  let localize=(s:string)=>s;
   const tags: Tag[] = [];
   // Project only the four existing floor corners for a soft contact shadow.
   // Keep it separate from the animated canvas so the browser can reuse it.
@@ -36,7 +37,12 @@ export function createCallouts(scene: THREE.Scene, host: HTMLElement) {
     }
     const data = node.userData.callout;
     if (!data) return;
-    const text = document.createElement('span');
+    const part=node.userData.readerPart;
+    const text = document.createElement(part?'button':'span');
+    if (text instanceof HTMLButtonElement) {
+      text.type='button';
+      text.addEventListener('click',()=>choose?.(part));
+    }
     const leader = document.createElement('span');
     text.className = 'lab-callout';
     leader.className = 'lab-leader';
@@ -67,16 +73,26 @@ export function createCallouts(scene: THREE.Scene, host: HTMLElement) {
     width = w;
     height = h;
     for (const tag of tags) {
+      if (tag.node.userData.readerPart) {
+        const tr=tag.node.userData.studyPin?(s:string)=>s:localize;
+        const full=tr(tag.node.userData.callout.text);
+        tag.text.textContent = w<495 || h<240 ? tr(tag.node.userData.shortLabel) : full;
+        tag.text.setAttribute('aria-label',full);
+      }
       tag.w = tag.text.offsetWidth;
       tag.h = tag.text.offsetHeight;
     }
   }
 
-  function update(camera: THREE.Camera) {
+  function update(camera: THREE.Camera, study = false) {
     // Skip layout work on animation frames that only change equipment or waves.
     for (const tag of tags) {
-      const shown = isShown(tag.node);
+      const shown = (!study || !!tag.node.userData.studyPin) && isShown(tag.node);
       if (shown !== tag.shown || (shown && !tag.last.equals(tag.node.matrixWorld))) {
+        if(shown!==tag.shown&&tag.node.userData.readerPart) {
+          if(shown)tag.text.dataset.part=tag.node.userData.readerPart;
+          else delete tag.text.dataset.part;
+        }
         tag.shown = shown;
         tag.last.copy(tag.node.matrixWorld);
         dirty = true;
@@ -98,7 +114,7 @@ export function createCallouts(scene: THREE.Scene, host: HTMLElement) {
     for (const tag of tags) {
       const { node, text, leader, midpoint, w, h } = tag;
       point.setFromMatrixPosition(node.matrixWorld).project(camera);
-      const px = (point.x + 1) * width / 2;
+      const px = (point.x + 1) * width / 2 + (width>=495&&height>=240?node.userData.offsetX??0:0);
       const py = (1 - point.y) * height / 2 + (node.userData.callout.offsetY ?? 0);
       if (midpoint) point.copy(midpoint).applyMatrix4(node.parent!.matrixWorld).project(camera);
       const ax = (point.x + 1) * width / 2;
@@ -109,7 +125,14 @@ export function createCallouts(scene: THREE.Scene, host: HTMLElement) {
         leader.hidden = true;
         continue;
       }
-      const x = Math.round(clamp(px - w / 2, 6, width - w - 6));
+      let x = Math.round(clamp(px - w / 2, 6, width - w - 6));
+      // Short viewports fan out labels, retaining each leader at its true anchor.
+      const part=node.userData.readerPart;
+      if(part && (width<495 || height<240)) {
+        const at = node.userData.lane ?? ({'ci-generator':.15,'ci-cdn':.46,'ci-eut':.80,'ci-clamp':.32,'ci-grp':.78} as Record<string,number>)[part] ?? .5;
+        const narrow=width<300;
+        x=Math.round(clamp((narrow?at*width:(px+at*width)/2)-w/2,4,width-w-4));
+      }
       let y = Math.round(clamp(py - h / 2, 6, height - h - 6));
       let cost = Infinity;
       // Try the nearest free row above or below, including wrapped labels.
@@ -152,10 +175,17 @@ export function createCallouts(scene: THREE.Scene, host: HTMLElement) {
       }
     }
   }
+  function select(id:string|null) {
+    for(const tag of tags) if(tag.node.userData.readerPart) tag.text.setAttribute('aria-pressed',String(tag.node.userData.readerPart===id));
+  }
+  function refresh() {
+    resize(width,height);
+  }
   function translate(tr: (text: string) => string) {
+    localize=tr;
     for (const tag of tags) tag.text.textContent = tr(tag.node.userData.callout.text);
     resize(width, height);
   }
 
-  return { resize, update, translate };
+  return { resize, update, refresh, translate, select };
 }

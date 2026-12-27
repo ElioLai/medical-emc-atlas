@@ -480,6 +480,8 @@ export const buildEsdBench: LabSceneBuilder = (scene) => {
       };
     },
 
+    seek(seconds) { elapsed = seconds; },
+
     setHighlight(componentId) {
       applyComponentHighlight(root, componentId);
     },

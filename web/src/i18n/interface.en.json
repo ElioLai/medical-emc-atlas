@@ -1,4 +1,9 @@
 {
+  "发生器": "Source",
+  "耦合夹": "Clamp",
+  "脉冲发生器": "Generator",
+  "受试设备 EUT": "EUT",
+  "参考平面 GRP": "Reference · GRP",
   "3D 互动实验室": "3D Labs",
   "规则与对照": "Rules",
   "规则对照": "Rules",

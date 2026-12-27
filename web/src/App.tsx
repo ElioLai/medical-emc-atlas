@@ -5,7 +5,8 @@ import { Box, ClipboardCheck, Info, Layers, Table2 } from 'lucide-react';
 import { version } from '../package.json';
 import brand from './brand.png';
 import { AppAccess } from './pwa/AppAccess';
-import { useStudyChoice } from './useStudyChoice';
+import { sections } from './components/study/model';
+import { initialChoice, useStudyChoice } from './useStudyChoice';
 import { LabViewer } from './components/LabViewer';
 import { RulesMatrix } from './components/RulesMatrix';
 import { StandardAtlas } from './components/StandardAtlas';
@@ -31,10 +32,13 @@ export default function App() {
 
 function Atlas() {
   const { tr } = useLocale();
-  const [page, setPage] = useStudyChoice<PageId>('page', 'lab', ['lab', 'matrix', 'atlas', 'audit']);
+  // Returning to the site always starts on the animation. Remember the device,
+  // selected lesson and last mode independently of the transient panels.
+  const [page, setPage] = useState<PageId>('lab');
+  const [openNotes, setOpenNotes] = useState(false);
   const [activeSceneId, setActiveSceneId] = useStudyChoice('scene', LAB_SCENES[0].id, LAB_SCENES.map(s => s.id));
   const [activeModeId, setActiveModeId] = useStudyChoice<string | null>(
-    'mode', null, LAB_SCENES.flatMap(s => s.modes.map(m => m.id))
+    'mode', null, ['power', ...LAB_SCENES.flatMap(s => s.modes.flatMap(m => sections(m.id)))]
   );
   const [testItemId, setTestItemId] = useStudyChoice<string | null>('rule', null, TEST_ITEMS.map(t => t.id));
 
@@ -43,7 +47,12 @@ function Atlas() {
     setPage('matrix');
   }, [setPage, setTestItemId]);
 
-  const handleJumpToLab = useCallback((labSceneId: string, labModeId?: string) => {
+  const handleJumpToLab = useCallback((labSceneId: string, labModeId?: string, level?: 3 | 4) => {
+    setOpenNotes(level !== undefined);
+    if (level) {
+      initialChoice('tier', 'l' + level);
+      if (level === 3) initialChoice('depth', 'intro');
+    }
     setTestItemId(null);
     setActiveSceneId(labSceneId);
     setActiveModeId(labModeId ?? null);
@@ -76,7 +85,13 @@ function Atlas() {
                 id={`nav-${id}`}
                 className="nav-btn"
                 aria-current={page === id ? 'page' : undefined}
-                onClick={() => page === id ? window.scrollTo(0, 0) : setPage(id)}
+                onClick={() => {
+                  if (page === id) window.scrollTo(0, 0);
+                  else {
+                    setOpenNotes(false);
+                    setPage(id);
+                  }
+                }}
               >
                 <Icon size={18} aria-hidden="true" />
                 <span className="nav-full">{label}</span>
@@ -94,6 +109,7 @@ function Atlas() {
       <main className="app-main">
         {page === 'lab' && (
           <LabViewer
+            initialNotes={openNotes}
             activeSceneId={activeSceneId}
             activeModeId={activeModeId}
             onSelectScene={handleJumpToLab}
@@ -112,6 +128,7 @@ function Atlas() {
         {page === 'matrix' && (
           <RulesMatrix
             activeItemId={testItemId}
+            previousMode={activeModeId}
             onSelectItem={setTestItemId}
             onJumpToLab={handleJumpToLab}
           />
