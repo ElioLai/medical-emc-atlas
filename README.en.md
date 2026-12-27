@@ -1,0 +1,62 @@
+# Medical EMC Atlas
+
+[中文说明](README.md) · **English** and **中文** are available in the same build.
+
+Explore medical electromagnetic compatibility through five interactive 3D labs, 13 test entries, a searchable comparison of YY 9706.102—2021 and IEC 60601-1-2 Ed 4.1, and a map of related standards.
+
+The English text is an unofficial study translation. Review badges describe the underlying source records. They do not certify the English wording. Consult the applicable standards for formal decisions. The animations illustrate concepts and do not calculate field strengths or timing.
+
+## Try it
+
+Choose **English** or **中文** in the header or an open rule dialog. Switching keeps your current selection. The app uses an explicit URL preference first, then your saved choice when browser storage is available, then your browser language. Chinese locales start in Chinese and other locales start in English.
+
+- Add `?lang=en` or `?lang=zh` to a page URL to share a specific language.
+- Choose a test and a tabletop or floor setup. Use **L1 Basics** to identify components, **L2 Setup** to inspect dimensions, and **L3 Theory** to explore coupling.
+- Drag to orbit, pinch or scroll to zoom, and select a component to read its notes. On a phone, use **Notes** and **Back to lab**.
+- Search **Rules** by test, abbreviation, standard or clause in either language. Try `ESD`, `life support` or `Table 10`.
+
+## Run a fork
+
+Fork the repository and clone your fork. Use Node.js 22 as in the project workflow. Run these commands from the repository root.
+
+```sh
+npm --prefix web ci
+node scripts/validate_data.mjs
+node scripts/validate_en.mjs
+npm --prefix web run dev
+```
+
+Open the local URL printed by Vite. The app uses React, TypeScript, CSS and Three.js. No API key, private source files or backend service is needed.
+
+## Build and share
+
+Run `npm --prefix web run build` and serve `web/dist/` as static files. For a subdirectory, set `BASE_PATH` to its path with leading and trailing slashes before building.
+
+For GitHub Pages, enable Actions in your fork and choose GitHub Actions as the Pages source. The included [workflow](.github/workflows/deploy-pages.yml) builds on pushes to main or manual dispatch. If you rename the repository, update its `BASE_PATH` from `/medical-emc-atlas/` to match your site path. Use `/` for a site served at the domain root.
+
+For a portable offline file, use one of the following commands.
+
+**macOS or Linux**
+
+```sh
+SINGLE_FILE=true npm --prefix web run build
+```
+
+**PowerShell 7**
+
+```powershell
+$env:SINGLE_FILE = 'true'
+npm --prefix web run build
+Remove-Item Env:SINGLE_FILE
+```
+
+Open `web/dist-single/index.html` directly. Both languages, the data and the scene assets are embedded. WebGL is needed for the interactive view.
+
+## Maintain translations
+
+Read [AGENTS.md](AGENTS.md) before contributing. Keep original standards PDFs and full-text scans private.
+
+- [Content](web/src/i18n/content.en.json) maps exact source strings to English. Test titles already have a separate `nameEn` field.
+- [Interface](web/src/i18n/interface.en.json) covers controls, accessible labels, live readings and 3D annotations.
+- Translate the display text only. Preserve identifiers, signs, values, units, clause references and review status. Changed source text falls back to the current Chinese wording until translated.
+- Run both validators and the production build before submitting a pull request. The English check finds missing or stale content and compares numeric tokens. It cannot verify meaning, units, signs or compliance. Review the translation in context.

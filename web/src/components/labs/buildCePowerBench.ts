@@ -1,9 +1,13 @@
+import { lightLab } from './lighting';
+import { finishBench } from './benchInstruments';
+import { finishNetwork } from './instrumentAtlas';
+import { createRoute, forward, returning, sample } from './pulseTrail';
+import { LabAssets } from './assets';
 import * as THREE from 'three';
 import {
   applyComponentHighlight,
   createDimensionLine,
-  createEcgScreenTexture,
-  createLabelSprite,
+  createLabLabel,
   tagComponent,
   type LabSceneBuilder,
   type LabTelemetry,
@@ -93,14 +97,9 @@ function createSpectrumCanvasTexture(kind: 'ce' | 'harmonics'): THREE.CanvasText
  * Scale: 1 unit = 1 meter
  */
 export const buildCePowerBench: LabSceneBuilder = (scene) => {
+  const assets = new LabAssets();
   const root = new THREE.Group();
   scene.add(root);
-
-  root.add(new THREE.HemisphereLight(0xf8fafc, 0x94a3b8, 1.08));
-  const keyLight = new THREE.DirectionalLight(0xffffff, 1.15);
-  keyLight.position.set(3.5, 5.2, 4.2);
-  keyLight.castShadow = true;
-  root.add(keyLight);
 
   // 1. Metallic Shielded Floor (GRP) + 2m x 2m Vertical Reference Wall (VCP at z = -0.78)
   const wallGroup = new THREE.Group();
@@ -110,6 +109,7 @@ export const buildCePowerBench: LabSceneBuilder = (scene) => {
     roughness: 0.34,
   });
   const grp = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.03, 2.6), metalMat);
+  assets.wiring.plane(grp);
   grp.position.set(0, -0.015, 0.25);
   grp.receiveShadow = true;
   wallGroup.add(grp);
@@ -118,52 +118,39 @@ export const buildCePowerBench: LabSceneBuilder = (scene) => {
     new THREE.BoxGeometry(3.6, 2.2, 0.04),
     new THREE.MeshStandardMaterial({ color: 0xb8c5d6, metalness: 0.58, roughness: 0.36 })
   );
+  vcpWall.receiveShadow = true;
+  assets.wiring.plane(vcpWall, true);
   vcpWall.position.set(0, 1.1, -0.82);
   wallGroup.add(vcpWall);
 
   // Copper bonding seam along wall-floor junction
   const bondStrip = new THREE.Mesh(
     new THREE.BoxGeometry(3.6, 0.035, 0.06),
-    new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.78, roughness: 0.25 })
+    assets.materials.solid('copperStrip')
   );
+  assets.wiring.bond(bondStrip);
   bondStrip.position.set(0, 0.018, -0.78);
   wallGroup.add(bondStrip);
 
   tagComponent(wallGroup, 'ce-wall');
   root.add(wallGroup);
 
-  const ecgTex = createEcgScreenTexture();
-
   // 2A. Tabletop Setup (0.8m wooden table, EUT 0.4m from VCP wall -> z = -0.3)
-  const tabletopGroup = new THREE.Group();
-  const woodMat = new THREE.MeshStandardMaterial({ color: 0xd6ad78, roughness: 0.74 });
-  const tabletop = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.04, 0.8), woodMat);
-  tabletop.position.set(-0.65, 0.78, -0.1);
-  tabletopGroup.add(tabletop);
-  for (const [lx, lz] of [
-    [-1.28, -0.44],
-    [-0.02, -0.44],
-    [-1.28, 0.24],
-    [-0.02, 0.24],
-  ]) {
-    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.76, 0.055), woodMat);
-    leg.position.set(lx, 0.38, lz);
-    tabletopGroup.add(leg);
-  }
+  const tabletopGroup = assets.table({
+    size: [1.4, 0.04, 0.8],
+    center: [-0.65, 0.78, -0.1],
+    legSize: [0.055, 0.76, 0.055],
+    legY: 0.38,
+    legX: [-1.28, -0.02],
+    legZ: [-0.44, 0.24],
+    wood: 'wood',
+  });
 
   const desktopEut = new THREE.Group();
   desktopEut.position.set(-0.65, 0.8, -0.28);
-  const eutBox = new THREE.Mesh(
-    new THREE.BoxGeometry(0.42, 0.28, 0.26),
-    new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 })
-  );
-  eutBox.position.y = 0.14;
+  const eutBox = assets.housing('display', [0.42, 0.28, 0.26], [0, 0.14, 0]);
   desktopEut.add(eutBox);
-  const eutScreen = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.28, 0.18),
-    new THREE.MeshBasicMaterial({ map: ecgTex })
-  );
-  eutScreen.position.set(0, 0.15, 0.132);
+  const eutScreen = assets.screen([0.28, 0.18], [0, 0.15, 0.132]);
   desktopEut.add(eutScreen);
   tabletopGroup.add(desktopEut);
   tagComponent(tabletopGroup, 'ce-eut');
@@ -171,32 +158,16 @@ export const buildCePowerBench: LabSceneBuilder = (scene) => {
 
   // 2B. Floor-Standing Setup (0.1m insulating pallet + 1.15m medical workstation cabinet)
   const floorEutGroup = new THREE.Group();
-  const insBlock = new THREE.Mesh(
-    new THREE.BoxGeometry(0.68, 0.1, 0.58),
-    new THREE.MeshStandardMaterial({ color: 0xe5d3b3, roughness: 0.82 })
-  );
-  insBlock.position.set(-0.65, 0.05, -0.2);
+  const insBlock = assets.support([0.68, 0.1, 0.58], [-0.65, 0.05, -0.2]);
   floorEutGroup.add(insBlock);
 
-  const cabBody = new THREE.Mesh(
-    new THREE.BoxGeometry(0.54, 0.92, 0.44),
-    new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.38, metalness: 0.08 })
-  );
-  cabBody.position.set(-0.65, 0.56, -0.2);
+  const cabBody = assets.housing('cabinet', [0.54, 0.92, 0.44], [-0.65, 0.56, -0.2], 0.08);
   floorEutGroup.add(cabBody);
 
-  const cabTop = new THREE.Mesh(
-    new THREE.BoxGeometry(0.46, 0.3, 0.24),
-    new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.32 })
-  );
-  cabTop.position.set(-0.65, 1.17, -0.2);
+  const cabTop = assets.housing('display', [0.46, 0.3, 0.24], [-0.65, 1.17, -0.2]);
   floorEutGroup.add(cabTop);
 
-  const cabScreen = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.32, 0.2),
-    new THREE.MeshBasicMaterial({ map: ecgTex })
-  );
-  cabScreen.position.set(-0.65, 1.18, -0.078);
+  const cabScreen = assets.screen([0.32, 0.2], [-0.65, 1.18, -0.078]);
   floorEutGroup.add(cabScreen);
 
   floorEutGroup.visible = false;
@@ -209,6 +180,7 @@ export const buildCePowerBench: LabSceneBuilder = (scene) => {
     new THREE.BoxGeometry(0.36, 0.24, 0.32),
     new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.65, roughness: 0.3 })
   );
+  lisnBody.castShadow = true;
   lisnBody.position.set(0.28, 0.12, -0.25);
   lisnGroup.add(lisnBody);
 
@@ -216,14 +188,17 @@ export const buildCePowerBench: LabSceneBuilder = (scene) => {
     new THREE.BoxGeometry(0.32, 0.2, 0.02),
     new THREE.MeshStandardMaterial({ color: 0x0b6e7f, roughness: 0.4 })
   );
+  finishNetwork(lisnBody, lisnFront, 'LISN');
   lisnFront.position.set(0.28, 0.12, -0.085);
   lisnGroup.add(lisnFront);
 
   // Copper bonding plate under LISN
   const lisnBond = new THREE.Mesh(
     new THREE.BoxGeometry(0.46, 0.012, 0.4),
-    new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.8, roughness: 0.22 })
+    assets.materials.solid('copperPlate')
   );
+  lisnBond.receiveShadow = true;
+  assets.wiring.pad(lisnBond);
   lisnBond.position.set(0.28, 0.006, -0.25);
   lisnGroup.add(lisnBond);
 
@@ -236,6 +211,7 @@ export const buildCePowerBench: LabSceneBuilder = (scene) => {
     new THREE.BoxGeometry(0.46, 0.42, 0.38),
     new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4, metalness: 0.3 })
   );
+  acBox.castShadow = true;
   acBox.position.set(0.28, 0.21, -0.25);
   cleanSourceGroup.add(acBox);
   const acAccent = new THREE.Mesh(
@@ -254,13 +230,17 @@ export const buildCePowerBench: LabSceneBuilder = (scene) => {
     new THREE.BoxGeometry(0.56, 0.65, 0.46),
     new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.5 })
   );
+  rackBase.receiveShadow = true;
+  rackBase.castShadow = true;
   rackBase.position.set(1.15, 0.325, 0.15);
   receiverGroup.add(rackBase);
 
   const recBody = new THREE.Mesh(
     new THREE.BoxGeometry(0.5, 0.28, 0.38),
-    new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4, metalness: 0.25 })
+    assets.materials.solid('instrumentCase')
   );
+  recBody.castShadow = true;
+  finishBench({ kind: 'power', source: acBox, panel: acAccent, receiver: recBody, rack: rackBase });
   recBody.position.set(1.15, 0.79, 0.15);
   receiverGroup.add(recBody);
 
@@ -285,6 +265,7 @@ export const buildCePowerBench: LabSceneBuilder = (scene) => {
     ]),
     new THREE.LineBasicMaterial({ color: 0x334155 })
   );
+  assets.wiring.lead(powerCordLine, 'power');
   root.add(powerCordLine);
 
   const coaxCurve = new THREE.CatmullRomCurve3([
@@ -292,24 +273,14 @@ export const buildCePowerBench: LabSceneBuilder = (scene) => {
     new THREE.Vector3(0.75, 0.08, 0.02),
     new THREE.Vector3(0.92, 0.68, 0.12),
   ]);
-  const coaxMesh = new THREE.Mesh(
-    new THREE.TubeGeometry(coaxCurve, 24, 0.009, 8, false),
-    new THREE.MeshStandardMaterial({ color: 0x0b6e7f, roughness: 0.4 })
-  );
+  const coaxMesh = assets.cable(coaxCurve, 24, 0.009, 'coax');
   root.add(coaxMesh);
 
-  // Animated noise pulses traveling along EUT -> LISN -> Receiver
-  const pulseGroup = new THREE.Group();
-  const pulses: THREE.Mesh[] = [];
-  for (let i = 0; i < 6; i++) {
-    const m = new THREE.Mesh(
-      new THREE.SphereGeometry(0.024, 10, 10),
-      new THREE.MeshBasicMaterial({ color: 0x0ea5e9 })
-    );
-    pulseGroup.add(m);
-    pulses.push(m);
-  }
-  root.add(pulseGroup);
+  // Separate the supply lead, receiver pickup and common-mode return.
+  const lead = powerCordLine.geometry.attributes.position;
+  const supply = createRoute(root, Array.from({ length: lead.count }, (_, i) =>
+    new THREE.Vector3().fromBufferAttribute(lead, i)), forward);
+  const pickup = createRoute(root, coaxCurve.getSpacedPoints(24), sample);
 
   // L2 Dimension Overlays
   const l2Group = new THREE.Group();
@@ -358,21 +329,16 @@ export const buildCePowerBench: LabSceneBuilder = (scene) => {
 
   // L3 Common-mode parasitic loop overlay
   const l3Group = new THREE.Group();
-  const cmLoopCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-0.65, 0.95, -0.41),
-    new THREE.Vector3(-0.65, 0.95, -0.79),
-    new THREE.Vector3(-0.18, 0.04, -0.78),
+  const common = createRoute(l3Group, [
     new THREE.Vector3(0.28, 0.06, -0.26),
-  ]);
-  const cmTube = new THREE.Mesh(
-    new THREE.TubeGeometry(cmLoopCurve, 32, 0.008, 8, false),
-    new THREE.MeshBasicMaterial({ color: 0xea580c })
-  );
-  l3Group.add(cmTube);
-  const cmLabel = createLabelSprite('共模噪声经 VCP/GRP 寄生电容闭合回流', {
+    new THREE.Vector3(0.28, 0.015, -0.78),
+    new THREE.Vector3(-0.65, 0.015, -0.78),
+    new THREE.Vector3(-0.65, 0.95, -0.79),
+    new THREE.Vector3(-0.65, 0.95, -0.41),
+  ], returning);
+  const cmLabel = createLabLabel('共模噪声经 VCP/GRP 寄生电容闭合回流', {
     fg: '#c2410c',
     border: '#ea580c',
-    scale: 0.46,
   });
   cmLabel.position.set(-0.2, 1.32, -0.72);
   l3Group.add(cmLabel);
@@ -381,9 +347,11 @@ export const buildCePowerBench: LabSceneBuilder = (scene) => {
 
   let elapsed = 0;
 
+  const disposeLighting = lightLab(scene);
+
   return {
-    cameraDefaultPos: new THREE.Vector3(1.4, 2.05, 2.85),
-    cameraDefaultTarget: new THREE.Vector3(0.05, 0.65, -0.15),
+    cameraDefaultPos: new THREE.Vector3(1.22, 2.03, 3.22),
+    cameraDefaultTarget: new THREE.Vector3(0, 0.61, -0.04),
 
     update(dt, state): LabTelemetry {
       if (state.playing) elapsed += dt;
@@ -398,30 +366,30 @@ export const buildCePowerBench: LabSceneBuilder = (scene) => {
 
       lisnGroup.visible = !isPower;
       cleanSourceGroup.visible = isPower;
-      recScreenMat.map = isPower ? harmTex : ceTex;
-      recScreenMat.needsUpdate = true;
+      const screenMap = isPower ? harmTex : ceTex;
+      if (recScreenMat.map !== screenMap) {
+        recScreenMat.map = screenMap;
+        recScreenMat.needsUpdate = true;
+      }
 
       l2Group.visible = state.tier === 'l2' || state.tier === 'l3';
       ceOnlyL2.visible = !isPower;
-      l3Group.visible = state.tier === 'l3' && !isPower;
-
-      // Update noise flow path based on tabletop vs floor-standing
-      const startPt = isFloor
-        ? new THREE.Vector3(-0.38, 0.35, -0.22)
-        : new THREE.Vector3(-0.44, 0.86, -0.25);
-      const flowCurve = new THREE.CatmullRomCurve3([
-        startPt,
-        new THREE.Vector3(-0.1, isFloor ? 0.2 : 0.45, -0.24),
-        new THREE.Vector3(0.28, 0.14, -0.24),
-        new THREE.Vector3(0.75, 0.12, 0.02),
-        new THREE.Vector3(0.95, 0.72, 0.14),
-      ]);
-      const colorHex = isPower ? 0x10b981 : 0x0ea5e9;
-      pulses.forEach((p, i) => {
-        const u = (elapsed * 0.45 + i / pulses.length) % 1;
-        p.position.copy(flowCurve.getPoint(u));
-        (p.material as THREE.MeshBasicMaterial).color.setHex(colorHex);
-      });
+      const enabled = state.effects !== false;
+      l3Group.visible = enabled && state.tier === 'l3' && !isPower;
+      if (!enabled) {
+        supply.hide();
+        pickup.hide();
+      } else if (isPower) {
+        // Modulate the supply guide without implying one-way current.
+        const cycle = elapsed / 3.6;
+        supply.show(-1, 0.26 + 0.5 * Math.cos(cycle * Math.PI) ** 2);
+        pickup.hide();
+      } else {
+        const t = elapsed % 6.4;
+        supply.show(t / 2.65);
+        pickup.show((t - 2.6) / 2.9, 0.6);
+        if (l3Group.visible) common.show((t - 2.6) / 3.5, 0.62);
+      }
 
       return {
         primaryLabel: '样品形态',
@@ -436,10 +404,10 @@ export const buildCePowerBench: LabSceneBuilder = (scene) => {
     },
 
     dispose() {
+      disposeLighting();
       scene.remove(root);
-      ecgTex.dispose();
-      ceTex.dispose();
-      harmTex.dispose();
+      // The viewer owns the currently attached map.
+      (recScreenMat.map === ceTex ? harmTex : ceTex).dispose();
     },
   };
 };

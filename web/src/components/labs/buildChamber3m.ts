@@ -1,9 +1,14 @@
+import { createRoute, forward, returning } from './pulseTrail';
+import { lightLab } from './lighting';
+import { finishChamberFixtures } from './fixtureSurfaces';
+import { createAntennaFinish } from './instrumentAtlas';
+import { LabAssets } from './assets';
+import { absorberMaterial, finishTurntable, tintFoam } from './chamberSurfaces';
 import * as THREE from 'three';
 import {
   applyComponentHighlight,
   createDimensionLine,
-  createEcgScreenTexture,
-  createLabelSprite,
+  createLabLabel,
   tagComponent,
   type LabSceneBuilder,
   type LabTelemetry,
@@ -15,22 +20,9 @@ import {
  * Turntable center at x = -1.5, Antenna reference point at x = +1.5 (exact 3.0 m distance).
  */
 export const buildChamber3m: LabSceneBuilder = (scene) => {
+  const assets = new LabAssets();
   const root = new THREE.Group();
   scene.add(root);
-
-  // Studio-grade clinical lighting
-  const ambient = new THREE.HemisphereLight(0xf8fafc, 0x94a3b8, 1.05);
-  root.add(ambient);
-
-  const keyLight = new THREE.DirectionalLight(0xffffff, 1.15);
-  keyLight.position.set(5, 8, 6);
-  keyLight.castShadow = true;
-  keyLight.shadow.mapSize.set(1024, 1024);
-  root.add(keyLight);
-
-  const fillLight = new THREE.DirectionalLight(0xdbeafe, 0.45);
-  fillLight.position.set(-5, 4, -4);
-  root.add(fillLight);
 
   // 1. Metallic Ground Plane Floor (SAC reflective floor)
   const floorMat = new THREE.MeshStandardMaterial({
@@ -39,6 +31,7 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
     roughness: 0.36,
   });
   const floor = new THREE.Mesh(new THREE.BoxGeometry(7.6, 0.08, 5.2), floorMat);
+  assets.wiring.plane(floor);
   floor.position.set(0, -0.04, 0);
   floor.receiveShadow = true;
   root.add(floor);
@@ -66,12 +59,7 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
   // Instanced pyramidal RF absorbers (high performance, 1 draw call!)
   const coneGeo = new THREE.ConeGeometry(0.19, 0.42, 4);
   coneGeo.rotateY(Math.PI / 4);
-  const coneMat = new THREE.MeshStandardMaterial({
-    color: 0x26415e,
-    roughness: 0.88,
-    metalness: 0.05,
-  });
-
+  const coneMat = absorberMaterial();
   const backCols = 22;
   const rows = 12;
   const leftCols = 14;
@@ -99,6 +87,7 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
     }
   }
   instancedCones.instanceMatrix.needsUpdate = true;
+  tintFoam(instancedCones);
   absorberGroup.add(instancedCones);
 
   // Removable floor absorbers shown in RS mode (placed between antenna and turntable)
@@ -106,6 +95,7 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
   const floorConeGeo = new THREE.ConeGeometry(0.14, 0.28, 4);
   floorConeGeo.rotateY(Math.PI / 4);
   const floorCones = new THREE.InstancedMesh(floorConeGeo, coneMat.clone(), 20);
+  floorCones.castShadow = true;
   let fIdx = 0;
   for (let r = 0; r < 4; r++) {
     for (let c = 0; c < 5; c++) {
@@ -116,6 +106,7 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
     }
   }
   floorCones.instanceMatrix.needsUpdate = true;
+  tintFoam(floorCones);
   rsFloorAbsorberGroup.add(floorCones);
   rsFloorAbsorberGroup.visible = false;
   absorberGroup.add(rsFloorAbsorberGroup);
@@ -131,15 +122,16 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
   const turntableDiskGroup = new THREE.Group();
   const ttDisk = new THREE.Mesh(
     new THREE.CylinderGeometry(1.08, 1.08, 0.025, 48),
-    new THREE.MeshStandardMaterial({ color: 0xb8c5d6, metalness: 0.55, roughness: 0.3 })
+    new THREE.MeshStandardMaterial()
   );
+  finishTurntable(ttDisk);
   ttDisk.position.y = 0.012;
   ttDisk.receiveShadow = true;
   turntableDiskGroup.add(ttDisk);
 
   const ttRing = new THREE.Mesh(
     new THREE.TorusGeometry(1.09, 0.016, 12, 64),
-    new THREE.MeshStandardMaterial({ color: 0x0b6e7f, metalness: 0.4, roughness: 0.4 })
+    new THREE.MeshStandardMaterial({ color: 0x314e5e, metalness: 0.42, roughness: 0.5 })
   );
   ttRing.rotation.x = Math.PI / 2;
   ttRing.position.y = 0.022;
@@ -158,30 +150,15 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
   turntableRoot.add(turntableDiskGroup);
 
   // 4. 0.8 m Non-Conductive Wooden Table (1.5 m x 1.5 m per YY 9706.102 Fig A.1)
-  const tableGroup = new THREE.Group();
-  const woodMat = new THREE.MeshStandardMaterial({
-    color: 0xd9b382,
-    roughness: 0.72,
-    metalness: 0.02,
+  const tableGroup = assets.table({
+    size: [1.42, 0.045, 1.42],
+    center: [0, 0.78, 0],
+    legSize: [0.06, 0.76, 0.06],
+    legY: 0.38,
+    legX: [-0.62, 0.62],
+    legZ: [-0.62, 0.62],
+    wood: 'chamberWood',
   });
-  const tabletop = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.045, 1.42), woodMat);
-  tabletop.position.y = 0.78;
-  tabletop.castShadow = true;
-  tabletop.receiveShadow = true;
-  tableGroup.add(tabletop);
-
-  const legGeo = new THREE.BoxGeometry(0.06, 0.76, 0.06);
-  for (const [lx, lz] of [
-    [-0.62, -0.62],
-    [0.62, -0.62],
-    [-0.62, 0.62],
-    [0.62, 0.62],
-  ]) {
-    const leg = new THREE.Mesh(legGeo, woodMat);
-    leg.position.set(lx, 0.38, lz);
-    leg.castShadow = true;
-    tableGroup.add(leg);
-  }
   tagComponent(tableGroup, 'table');
   turntableRoot.add(tableGroup);
 
@@ -189,14 +166,7 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
   const eutGroup = new THREE.Group();
   eutGroup.position.set(0, 0.805, 0);
 
-  const housingMat = new THREE.MeshStandardMaterial({
-    color: 0xf8fafc,
-    roughness: 0.35,
-    metalness: 0.08,
-  });
-  const monitorBody = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.34, 0.24), housingMat);
-  monitorBody.position.set(0, 0.19, 0);
-  monitorBody.castShadow = true;
+  const monitorBody = assets.housing('display', [0.42, 0.34, 0.24], [0, 0.19, 0], 0.08, '+x');
   eutGroup.add(monitorBody);
 
   // Monitor base stand
@@ -208,13 +178,7 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
   eutGroup.add(monitorStand);
 
   // Crisp ECG screen facing +X (toward antenna)
-  const ecgTex = createEcgScreenTexture();
-  const screenMesh = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.28, 0.22),
-    new THREE.MeshBasicMaterial({ map: ecgTex })
-  );
-  screenMesh.rotation.y = Math.PI / 2;
-  screenMesh.position.set(0.212, 0.21, 0);
+  const screenMesh = assets.screen([0.28, 0.22], [0.212, 0.21, 0], '+x');
   eutGroup.add(screenMesh);
 
   // Top medical alarm light bar
@@ -234,6 +198,7 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
     new THREE.BoxGeometry(0.16, 0.08, 0.12),
     new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45 })
   );
+  simBox.castShadow = true;
   simBox.position.set(0.05, 0.04, 0.52);
   eutGroup.add(simBox);
 
@@ -245,10 +210,7 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
     new THREE.Vector3(0.11, 0.025, 0.42),
     new THREE.Vector3(0.05, 0.04, 0.48),
   ]);
-  const bundleMesh = new THREE.Mesh(
-    new THREE.TubeGeometry(bundleCurve, 28, 0.011, 8, false),
-    new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.6 })
-  );
+  const bundleMesh = assets.cable(bundleCurve, 28, 0.011, 'bundle');
   eutGroup.add(bundleMesh);
 
   // Orange fiber-optic monitoring cable exiting rear
@@ -258,16 +220,14 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
     new THREE.Vector3(-0.72, -0.35, 0.15),
     new THREE.Vector3(-0.85, -0.78, 0.2),
   ]);
-  const fiberMesh = new THREE.Mesh(
-    new THREE.TubeGeometry(fiberCurve, 24, 0.008, 8, false),
-    new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.4 })
-  );
+  const fiberMesh = assets.cable(fiberCurve, 24, 0.008, 'fiber');
   eutGroup.add(fiberMesh);
 
   tagComponent(eutGroup, 'eut');
   turntableRoot.add(eutGroup);
 
   // 6. Non-Conductive Antenna Mast (at x = +1.5, z = 0 -> 3.0 m from turntable)
+  const finishAntenna = createAntennaFinish();
   const mastGroup = new THREE.Group();
   mastGroup.position.set(1.5, 0, 0);
   const mastMat = new THREE.MeshStandardMaterial({
@@ -276,10 +236,13 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
     metalness: 0.05,
   });
   const mastBase = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.08, 0.62), mastMat);
+  mastBase.receiveShadow = true;
+  mastBase.castShadow = true;
   mastBase.position.y = 0.04;
   mastGroup.add(mastBase);
 
   const mastPole = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.06, 4.35, 20), mastMat);
+  finishChamberFixtures(mastBase, mastPole, simBox);
   mastPole.position.set(0.32, 2.2, 0);
   mastPole.castShadow = true;
   mastGroup.add(mastPole);
@@ -288,6 +251,8 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
     new THREE.BoxGeometry(0.18, 0.22, 0.18),
     new THREE.MeshStandardMaterial({ color: 0x0b6e7f, roughness: 0.4 })
   );
+  carriage.castShadow = true;
+  finishAntenna(carriage, 'carriage');
   carriage.position.set(0.32, 1.55, 0);
   mastGroup.add(carriage);
 
@@ -314,6 +279,7 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
   // Main boom extending from mast toward EUT (-X)
   const boom = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.85, 12), boomMat);
   boom.rotation.z = Math.PI / 2;
+  finishAntenna(boom, 'spar');
   boom.position.set(-0.08, 0, 0);
   antennaBody.add(boom);
 
@@ -324,6 +290,7 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
     const xPos = -0.45 + t * 0.52;
     const elem = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, len, 8), elemMat);
     elem.rotation.x = Math.PI / 2; // Horizontal polarization by default (elements along Z)
+    finishAntenna(elem, 'rod');
     elem.position.set(xPos, 0, 0);
     antennaBody.add(elem);
   }
@@ -334,6 +301,7 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
     wing.material = elemMat.clone();
     wing.material.side = THREE.DoubleSide;
     wing.rotation.x = side > 0 ? Math.PI / 2 : -Math.PI / 2;
+    finishAntenna(wing, 'wing');
     wing.position.set(0.16, 0, side * 0.24);
     antennaBody.add(wing);
   }
@@ -361,11 +329,13 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
     boomMat
   );
   hornBoom.rotation.z = Math.PI / 2;
+  finishAntenna(hornBoom, 'spar');
   hornBoom.position.set(0.14, 0, 0);
   hornAntennaBody.add(hornBoom);
 
   // Rectangular waveguide feed chamber
   const feedBox = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.12, 0.14), hornWaveguideMat);
+  finishAntenna(feedBox, 'feed');
   feedBox.position.set(-0.08, 0, 0);
   hornAntennaBody.add(feedBox);
 
@@ -374,8 +344,10 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
     new THREE.CylinderGeometry(0.24, 0.09, 0.34, 4, 1, true),
     hornMat
   );
+  hornFlare.castShadow = true;
   hornFlare.rotation.z = Math.PI / 2; // Open wide mouth faces -X
   hornFlare.rotation.x = Math.PI / 4; // Square aperture aligned cleanly with Y/Z
+  finishAntenna(hornFlare, 'horn');
   hornFlare.position.set(-0.33, 0, 0);
   hornAntennaBody.add(hornFlare);
 
@@ -389,9 +361,9 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
 
   // Dual internal ridges inside the horn (defining feature of Double-Ridged Horn!)
   const ridgeMat = new THREE.MeshStandardMaterial({
-    color: 0xfbbf24,
-    metalness: 0.85,
-    roughness: 0.2,
+    color: 0xefcc8d,
+    metalness: 0.5,
+    roughness: 0.29,
   });
   for (const side of [-1, 1]) {
     const ridge = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.02, 0.07), ridgeMat);
@@ -404,78 +376,37 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
   tagComponent(hornAntennaBody, 'antenna');
   antennaHolder.add(hornAntennaBody);
 
-  // 8. Animated Wave Visualization:
-  //    RE: Omnidirectional spherical water-ripple wave shells + metallic floor mirror reflection ripples!
+  // 8. Illustrative wavefronts, clipped to the room. One clock drives each
+  // incident front and its mirror image across the metal plane at y = 0.
   const reWavesGroup = new THREE.Group();
-  const reDirectShells: THREE.Mesh[] = [];
-  const reWaterRipples: THREE.Mesh[] = [];
-  for (let i = 0; i < 4; i++) {
-    // Upper/mid spherical wavefront shell expanding omnidirectionally from EUT
-    const shell = new THREE.Mesh(
-      new THREE.SphereGeometry(1, 28, 16, 0, Math.PI * 2, 0, Math.PI * 0.62),
-      new THREE.MeshBasicMaterial({
-        color: 0x0ea5e9,
-        transparent: true,
-        opacity: 0.16,
-        side: THREE.DoubleSide,
-        depthWrite: false,
-      })
-    );
-    shell.position.set(-1.5, 1.05, 0);
-    reWavesGroup.add(shell);
-    reDirectShells.push(shell);
-
-    // Crisp horizontal water-ripple contour ring expanding outward in 360°
-    const ripple = new THREE.Mesh(
-      new THREE.TorusGeometry(1, 0.014, 8, 56),
-      new THREE.MeshBasicMaterial({
-        color: 0x0284c7,
-        transparent: true,
-        opacity: 0.52,
-      })
-    );
-    ripple.rotation.x = Math.PI / 2;
-    ripple.position.set(-1.5, 1.05, 0);
-    reWavesGroup.add(ripple);
-    reWaterRipples.push(ripple);
-  }
-
-  // Ground-plane mirror reflection ripples (visible in RE 30 MHz–1 GHz bare metal floor; hidden in 1–6 GHz with absorbers!)
-  const reReflectGroup = new THREE.Group();
-  const floorReflectRipples: THREE.Mesh[] = [];
-  const upwardReflectShells: THREE.Mesh[] = [];
-  for (let i = 0; i < 3; i++) {
-    // Expanding orange ripple across metallic ground plane
-    const fRipple = new THREE.Mesh(
-      new THREE.TorusGeometry(1, 0.015, 8, 56),
-      new THREE.MeshBasicMaterial({
-        color: 0xf97316,
-        transparent: true,
-        opacity: 0.5,
-      })
-    );
-    fRipple.rotation.x = Math.PI / 2;
-    fRipple.position.set(-1.5, 0.02, 0);
-    reReflectGroup.add(fRipple);
-    floorReflectRipples.push(fRipple);
-
-    // Upward-propagating reflected wavefront dome rising from floor reflection zone toward scanning antenna
-    const upShell = new THREE.Mesh(
-      new THREE.SphereGeometry(1, 24, 14, 0, Math.PI * 2, 0, Math.PI * 0.45),
-      new THREE.MeshBasicMaterial({
-        color: 0xf97316,
-        transparent: true,
-        opacity: 0.14,
-        side: THREE.DoubleSide,
-        depthWrite: false,
-      })
-    );
-    upShell.position.set(-0.55, 0.02, 0);
-    reReflectGroup.add(upShell);
-    upwardReflectShells.push(upShell);
-  }
-  reWavesGroup.add(reReflectGroup);
   root.add(reWavesGroup);
+  const { width, depth } = floor.geometry.parameters;
+  const room = [
+    new THREE.Plane(new THREE.Vector3(0, 1, 0), 0),
+    new THREE.Plane(new THREE.Vector3(1, 0, 0), width / 2),
+    new THREE.Plane(new THREE.Vector3(-1, 0, 0), width / 2),
+    new THREE.Plane(new THREE.Vector3(0, 0, 1), depth / 2),
+    new THREE.Plane(new THREE.Vector3(0, 0, -1), depth / 2),
+  ];
+  const sphere = new THREE.SphereGeometry(1, 48, 30);
+  const contour = new THREE.TorusGeometry(1, 0.004, 6, 96);
+  function waveSurface(geometry: THREE.BufferGeometry, color: number) {
+    const mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({
+      color,
+      transparent: true,
+      opacity: 0,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      clippingPlanes: room,
+    }));
+    mesh.material.forceSinglePass = true;
+    reWavesGroup.add(mesh);
+    return mesh;
+  }
+  const direct = waveSurface(sphere, forward);
+  const reflected = waveSurface(sphere, returning);
+  const contact = waveSurface(contour, returning);
+  contact.rotation.x = Math.PI / 2;
 
   const rsWavesGroup = new THREE.Group();
   // 1.5 m x 1.5 m Uniform Field Area (UFA) translucent grid plane in front of EUT
@@ -484,7 +415,8 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
     new THREE.MeshBasicMaterial({
       color: 0x06b6d4,
       transparent: true,
-      opacity: 0.14,
+      opacity: 0.095,
+      depthWrite: false,
       side: THREE.DoubleSide,
     })
   );
@@ -500,14 +432,16 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
   ufaBorder.position.copy(ufaPlane.position);
   rsWavesGroup.add(ufaBorder);
 
+  const beam = createRoute(rsWavesGroup, [new THREE.Vector3(), new THREE.Vector3()], forward, 0.075);
   const rsFronts: THREE.Mesh[] = [];
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 2; i++) {
     const front = new THREE.Mesh(
-      new THREE.RingGeometry(0.28, 0.34, 24),
+      new THREE.RingGeometry(0.294, 0.34, 32),
       new THREE.MeshBasicMaterial({
         color: 0xf59e0b,
         transparent: true,
-        opacity: 0.55,
+        opacity: 0.32,
+        depthWrite: false,
         side: THREE.DoubleSide,
       })
     );
@@ -520,26 +454,24 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
 
   // 9. L2 Overlay: Standard Dimension Callout Lines
   const l2Group = new THREE.Group();
-  l2Group.add(
-    createDimensionLine(
-      new THREE.Vector3(-1.5, 0.08, 1.28),
-      new THREE.Vector3(1.5, 0.08, 1.28),
-      '3.0 m 测量/照射距离',
-      0x0b6e7f,
-      new THREE.Vector3(0, 0.18, 0),
-      0.78
-    )
+  const rangeRuler = createDimensionLine(
+    new THREE.Vector3(-1.5, 0.08, 1.28),
+    new THREE.Vector3(1.5, 0.08, 1.28),
+    '3.0 m 测量/照射距离',
+    0x0b6e7f,
+    new THREE.Vector3(0, 0.18, 0),
+    0.78
   );
-  l2Group.add(
-    createDimensionLine(
-      new THREE.Vector3(-2.35, 0, 0.72),
-      new THREE.Vector3(-2.35, 0.8, 0.72),
-      '0.8 m 绝缘桌',
-      0x0b6e7f,
-      new THREE.Vector3(-0.42, 0, 0),
-      0.75
-    )
+  l2Group.add(rangeRuler);
+  const tableRuler = createDimensionLine(
+    new THREE.Vector3(-2.35, 0, 0.72),
+    new THREE.Vector3(-2.35, 0.8, 0.72),
+    '0.8 m 绝缘桌',
+    0x0b6e7f,
+    new THREE.Vector3(-0.42, 0, 0),
+    0.75
   );
+  l2Group.add(tableRuler);
   const reScanCallout = createDimensionLine(
     new THREE.Vector3(2.15, 1.0, 0),
     new THREE.Vector3(2.15, 4.0, 0),
@@ -550,10 +482,9 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
   );
   l2Group.add(reScanCallout);
 
-  const rsUfaCallout = createLabelSprite('1.5 m × 1.5 m 均匀域 (UFA)', {
+  const rsUfaCallout = createLabLabel('1.5 m × 1.5 m 均匀域 (UFA)', {
     fg: '#0e7490',
     border: '#0891b2',
-    scale: 0.75,
   });
   rsUfaCallout.position.set(-0.92, 2.52, 0);
   rsUfaCallout.visible = false;
@@ -564,33 +495,20 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
 
   // 10. L3 Overlay: Direct Wave vs Ground-Reflected Wave Dual-Path Interference
   const l3Group = new THREE.Group();
-  const directMat = new THREE.LineBasicMaterial({ color: 0x0284c7, depthTest: false });
-  const reflectMat = new THREE.LineBasicMaterial({ color: 0xea580c, depthTest: false });
-  const directGeo = new THREE.BufferGeometry().setFromPoints([
-    new THREE.Vector3(-1.3, 1.05, 0),
-    new THREE.Vector3(1.2, 2.2, 0),
-  ]);
-  const reflectGeo = new THREE.BufferGeometry().setFromPoints([
-    new THREE.Vector3(-1.3, 1.05, 0),
-    new THREE.Vector3(-0.3, 0.02, 0),
-    new THREE.Vector3(1.2, 2.2, 0),
-  ]);
-  const directLine = new THREE.Line(directGeo, directMat);
-  const reflectLine = new THREE.Line(reflectGeo, reflectMat);
-  directLine.renderOrder = 9;
-  reflectLine.renderOrder = 9;
-  l3Group.add(directLine, reflectLine);
+  const source = new THREE.Vector3();
+  const receiver = new THREE.Vector3();
+  const bounce = new THREE.Vector3();
+  const directRay = createRoute(l3Group, [source, receiver], forward, 0.068);
+  const reflectedRay = createRoute(l3Group, [source, bounce, receiver], returning, 0.068);
 
-  const directLabel = createLabelSprite('直达波 (Direct)', {
+  const directLabel = createLabLabel('直达波 (Direct)', {
     fg: '#0369a1',
     border: '#0284c7',
-    scale: 0.72,
   });
   directLabel.position.set(-0.05, 1.95, 0);
-  const reflectLabel = createLabelSprite('金属地板反射波 (双径干涉)', {
+  const reflectLabel = createLabLabel('金属地板反射波 (双径干涉)', {
     fg: '#c2410c',
     border: '#ea580c',
-    scale: 0.72,
   });
   reflectLabel.position.set(-0.15, 0.34, 0);
   l3Group.add(directLabel, reflectLabel);
@@ -599,52 +517,32 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
 
   // 5B. Floor-Standing Medical Ventilator Workstation on 0.1 m insulating pallet (Ed 4.1 Report p.46)
   const floorCabinetGroup = new THREE.Group();
-  const floorIns = new THREE.Mesh(
-    new THREE.BoxGeometry(0.76, 0.1, 0.68),
-    new THREE.MeshStandardMaterial({ color: 0xe5d3b3, roughness: 0.82 })
-  );
-  floorIns.position.set(0, 0.05, 0);
+  const floorIns = assets.support([0.76, 0.1, 0.68], [0, 0.05, 0]);
   floorCabinetGroup.add(floorIns);
 
-  const floorRack = new THREE.Mesh(
-    new THREE.BoxGeometry(0.56, 0.96, 0.48),
-    new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.38, metalness: 0.08 })
-  );
-  floorRack.position.set(0, 0.58, 0);
-  floorRack.castShadow = true;
+  const floorRack = assets.housing('cabinet', [0.56, 0.96, 0.48], [0, 0.58, 0], 0.08, '+x');
   floorCabinetGroup.add(floorRack);
 
-  const floorHead = new THREE.Mesh(
-    new THREE.BoxGeometry(0.44, 0.34, 0.26),
-    new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.32 })
-  );
-  floorHead.position.set(0, 1.23, 0);
+  const floorHead = assets.housing('display', [0.44, 0.34, 0.26], [0, 1.23, 0], 0, '+x');
   floorCabinetGroup.add(floorHead);
 
-  const floorScreen = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.28, 0.22),
-    new THREE.MeshBasicMaterial({ map: ecgTex })
-  );
-  floorScreen.rotation.y = Math.PI / 2;
-  floorScreen.position.set(0.222, 1.24, 0);
+  const floorScreen = assets.screen([0.28, 0.22], [0.222, 1.24, 0], '+x');
   floorCabinetGroup.add(floorScreen);
   floorCabinetGroup.visible = false;
   tagComponent(floorCabinetGroup, 'eut');
   turntableRoot.add(floorCabinetGroup);
 
-  const proxDistLabel = createLabelSprite('无线近场距离 0.3 m (最高 28 V/m)', {
+  const proxDistLabel = createLabLabel('无线近场距离 0.3 m (最高 28 V/m)', {
     fg: '#b45309',
     border: '#d97706',
-    scale: 0.72,
   });
   proxDistLabel.position.set(-0.78, 2.05, 0);
   proxDistLabel.visible = false;
   l2Group.add(proxDistLabel);
 
-  const reHfLabel = createLabelSprite('1–6 GHz 喇叭天线 · 固定高度（不升降）+ 地面铺吸波块', {
+  const reHfLabel = createLabLabel('1–6 GHz 喇叭天线 · 固定高度（不升降）+ 地面铺吸波块', {
     fg: '#b45309',
     border: '#d97706',
-    scale: 0.72,
   });
   reHfLabel.position.set(0.35, 2.15, 0);
   reHfLabel.visible = false;
@@ -653,9 +551,11 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
   // Animation clock state
   let elapsed = 0;
 
+  const disposeLighting = lightLab(scene, true);
+
   return {
-    cameraDefaultPos: new THREE.Vector3(3.8, 3.1, 5.1),
-    cameraDefaultTarget: new THREE.Vector3(0, 1.15, 0),
+    cameraDefaultPos: new THREE.Vector3(2.55, 4.25, 6.7),
+    cameraDefaultTarget: new THREE.Vector3(0, 1.96, 0),
 
     update(dt, state): LabTelemetry {
       if (state.playing) {
@@ -675,9 +575,8 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
       antennaBody.visible = !isReHf;
       hornAntennaBody.visible = isReHf;
 
-      reWavesGroup.visible = !isRS && !isProx;
-      // Floor reflection ripples ONLY occur in low-frequency RE when bare metal floor is exposed!
-      reReflectGroup.visible = !isReHf && !isRS && !isProx;
+      const enabled = state.effects !== false;
+      reWavesGroup.visible = enabled && !isRS && !isProx;
       rsWavesGroup.visible = isRS || isProx;
       ufaPlane.visible = isRS;
       ufaBorder.visible = isRS;
@@ -686,11 +585,14 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
 
       // Difficulty overlays
       l2Group.visible = state.tier === 'l2' || state.tier === 'l3';
+      tableRuler.visible = !isFloor;
+      rangeRuler.visible = !isProx;
       reScanCallout.visible = !isReHf && !isRS && !isProx;
       reHfLabel.visible = isReHf;
       rsUfaCallout.visible = isRS;
       proxDistLabel.visible = isProx;
-      l3Group.visible = state.tier === 'l3' && !isReHf && !isRS && !isProx;
+      l3Group.visible = enabled && state.tier === 'l3' && !isRS && !isProx;
+      reflectLabel.visible = !isReHf;
 
       // Slide antenna closer (0.3 m spacing) in Wireless Proximity mode vs 3.0 m in RE/RE-HF/RS!
       const targetAntX = isProx ? -0.58 : 1.5;
@@ -706,72 +608,38 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
       let turntableDeg = 0;
       const proxFreqList = ['385 MHz · 27 V/m', '930 MHz · 28 V/m', '2450 MHz · 28 V/m', '5785 MHz · 9 V/m'];
 
+      const eutY = isFloor ? 1.24 : 1.05;
+      const phase = (elapsed % 9) / 9;
+      const radius = 6.6 * phase;
       if (!isRS && !isProx) {
-        const eutY = isFloor ? 1.24 : 1.05;
         // RE Low Freq (30 MHz–1 GHz): 1.0m–4.0m height scan; RE High Freq (1–6 GHz Horn): fixed height aligned with EUT!
         antennaHeight = isReHf ? eutY : 2.5 - 1.5 * Math.cos(elapsed * 0.72);
         const angleRad = (elapsed * 0.45) % (Math.PI * 2);
         turntableRoot.rotation.y = angleRad;
         turntableDeg = Math.round(((angleRad * 180) / Math.PI) % 360);
 
-        // Omnidirectional spherical water-ripple wavefronts expanding outward in 360° from EUT
-        const waveSpeed = isReHf ? 0.85 : 0.55;
-        reDirectShells.forEach((shell, i) => {
-          const prog = (elapsed * waveSpeed + i / reDirectShells.length) % 1;
-          const radius = 0.25 + prog * 3.35;
-          shell.position.set(-1.5, eutY, 0);
-          shell.scale.set(radius, radius, radius);
-          const mat = shell.material as THREE.MeshBasicMaterial;
-          mat.color.setHex(isReHf ? 0x06b6d4 : 0x0ea5e9);
-          mat.opacity = Math.sin(prog * Math.PI) * 0.16;
-        });
+        // Slow teaching cadence, independent of RF frequency and equipment motion.
+        if (enabled) {
+          const x1 = turntableRoot.position.x;
+          const fade = THREE.MathUtils.smoothstep(phase, 0, 0.1)
+            * (1 - THREE.MathUtils.smoothstep(phase, 0.77, 1));
+          direct.position.set(x1, eutY, 0);
+          direct.scale.setScalar(radius);
+          direct.material.opacity = fade * 0.07;
 
-        reWaterRipples.forEach((ripple, i) => {
-          const prog = (elapsed * waveSpeed + i / reWaterRipples.length) % 1;
-          const radius = 0.25 + prog * 3.35;
-          ripple.position.set(-1.5, eutY, 0);
-          ripple.scale.set(radius, radius, 1);
-          const mat = ripple.material as THREE.MeshBasicMaterial;
-          mat.color.setHex(isReHf ? 0x0891b2 : 0x0284c7);
-          mat.opacity = (1 - prog) * 0.58;
-        });
-
-        // Ground-plane mirror reflection ripples & upward reflected domes (low-freq 30 MHz–1 GHz only)
-        if (!isReHf) {
-          const xRefl = -1.5 + (2.7 * eutY) / (eutY + antennaHeight);
-          floorReflectRipples.forEach((fRipple, i) => {
-            const prog = (elapsed * 0.55 + i / floorReflectRipples.length + 0.28) % 1;
-            const radius = 0.2 + prog * 2.9;
-            fRipple.position.set(-1.5, 0.022, 0);
-            fRipple.scale.set(radius, radius, 1);
-            (fRipple.material as THREE.MeshBasicMaterial).opacity = (1 - prog) * 0.52;
-          });
-
-          upwardReflectShells.forEach((upShell, i) => {
-            const prog = (elapsed * 0.55 + i / upwardReflectShells.length + 0.35) % 1;
-            const radius = 0.22 + prog * 2.55;
-            upShell.position.set(xRefl, 0.02, 0);
-            upShell.scale.set(radius, radius, radius);
-            (upShell.material as THREE.MeshBasicMaterial).opacity = Math.sin(prog * Math.PI) * 0.15;
-          });
-
-          // Update L3 dual-path interference rays dynamically with antenna height
-          const h1 = eutY;
-          const h2 = antennaHeight;
-          const x1 = -1.3;
-          const x2 = 1.2;
-          const xReflRay = x1 + ((x2 - x1) * h1) / (h1 + h2);
-          const dPos = directGeo.attributes.position as THREE.BufferAttribute;
-          dPos.setXYZ(0, x1, h1, 0);
-          dPos.setXYZ(1, x2, h2, 0);
-          dPos.needsUpdate = true;
-
-          const rPos = reflectGeo.attributes.position as THREE.BufferAttribute;
-          rPos.setXYZ(0, x1, h1, 0);
-          rPos.setXYZ(1, xReflRay, 0.02, 0);
-          rPos.setXYZ(2, x2, h2, 0);
-          rPos.needsUpdate = true;
-          directLabel.position.set(0, (h1 + h2) / 2 + 0.22, 0);
+          // Mirror construction. Floor contact is the intersection of the
+          // incident front with the plane, not a second emission centre.
+          reflected.visible = contact.visible = !isReHf && radius > eutY;
+          if (reflected.visible) {
+            reflected.position.set(x1, -eutY, 0);
+            reflected.scale.setScalar(radius);
+            const groundRadius = Math.sqrt(radius * radius - eutY * eutY);
+            const strength = fade * THREE.MathUtils.smoothstep(groundRadius, 0, 0.6);
+            reflected.material.opacity = strength * 0.05;
+            contact.position.set(x1, 0.008, 0);
+            contact.scale.set(groundRadius, groundRadius, 1);
+            contact.material.opacity = strength * 0.31;
+          }
         }
       } else {
         // RS or Wireless Proximity mode: step 0/90/180/270 deg
@@ -781,21 +649,53 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
         turntableRoot.rotation.y += (targetRad - turntableRoot.rotation.y) * Math.min(1, dt * 5);
         turntableDeg = stepIdx * 90;
 
-        const startX = isProx ? -0.95 : 1.05;
-        const travel = isProx ? 0.35 : 2.15;
+        const startX = antennaHolder.position.x - (isProx ? 0.37 : 0.45);
+        const travel = startX - (isProx ? -1.3 : -1.1);
+        const wavePhase = (elapsed / (isProx ? 4.8 : 8)) % 1;
+        if (enabled) {
+          beam.points[0].set(startX, antennaHeight, 0);
+          beam.points[1].set(startX - travel, antennaHeight, 0);
+          beam.refresh();
+          beam.show(wavePhase, 0);
+        } else {
+          beam.hide();
+        }
         rsFronts.forEach((front, i) => {
-          const prog = (elapsed * (isProx ? 1.4 : 0.8) + i / 3) % 1;
+          front.visible = enabled && (!isProx || i === 0);
+          if (!front.visible) return;
+          const prog = (wavePhase + i / rsFronts.length) % 1;
           front.position.set(startX - prog * travel, antennaHeight, 0);
           const s = isProx ? 0.32 + prog * 0.55 : 0.55 + prog * 1.5;
           front.scale.set(s, s, s);
           const mat = front.material as THREE.MeshBasicMaterial;
-          mat.color.setHex(isProx ? 0xef4444 : 0xf59e0b);
-          mat.opacity = (1 - prog * 0.85) * 0.7;
+          mat.color.setHex(forward);
+          mat.opacity = Math.sin(prog * Math.PI) ** 2 * 0.54;
         });
       }
 
       antennaHolder.position.y += (antennaHeight - antennaHolder.position.y) * Math.min(1, dt * 8);
       carriage.position.y = antennaHolder.position.y;
+
+      if (l3Group.visible) {
+        // L3 rays share the wave origin and the same y = 0 reflection plane.
+        const h1 = eutY;
+        const h2 = antennaHolder.position.y;
+        const x1 = turntableRoot.position.x;
+        const x2 = antennaHolder.position.x - 0.3;
+        const xReflRay = x1 + ((x2 - x1) * h1) / (h1 + h2);
+        source.set(x1, h1, 0);
+        receiver.set(x2, h2, 0);
+        bounce.set(xReflRay, 0, 0);
+        directRay.refresh();
+        directRay.show(radius / directRay.length, 0.72);
+        if (isReHf) {
+          reflectedRay.hide();
+        } else {
+          reflectedRay.refresh();
+          reflectedRay.show(radius / reflectedRay.length, 0.7);
+        }
+        directLabel.position.set(0, (h1 + h2) / 2 + 0.22, 0);
+      }
 
       if (isProx) {
         const pf = proxFreqList[Math.floor(elapsed / 2.6) % proxFreqList.length];
@@ -829,8 +729,8 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
     },
 
     dispose() {
+      disposeLighting();
       scene.remove(root);
-      ecgTex.dispose();
     },
   };
 };

@@ -1,9 +1,13 @@
+import { lightLab } from './lighting';
+import { finishCouplingPlates } from './fixtureSurfaces';
+import { finishGun } from './instrumentAtlas';
+import { createRoute, returning } from './pulseTrail';
+import { LabAssets } from './assets';
 import * as THREE from 'three';
 import {
   applyComponentHighlight,
   createDimensionLine,
-  createEcgScreenTexture,
-  createLabelSprite,
+  createLabLabel,
   tagComponent,
   type LabSceneBuilder,
   type LabTelemetry,
@@ -20,20 +24,9 @@ import {
  * - Bleeder cables: 2 x 470 kOhm resistors near both ends
  */
 export const buildEsdBench: LabSceneBuilder = (scene) => {
+  const assets = new LabAssets();
   const root = new THREE.Group();
   scene.add(root);
-
-  const ambient = new THREE.HemisphereLight(0xffffff, 0x94a3b8, 1.1);
-  root.add(ambient);
-
-  const keyLight = new THREE.DirectionalLight(0xffffff, 1.15);
-  keyLight.position.set(3.2, 5.0, 3.8);
-  keyLight.castShadow = true;
-  root.add(keyLight);
-
-  const fillLight = new THREE.DirectionalLight(0xe0f2fe, 0.45);
-  fillLight.position.set(-3.0, 3.0, -2.5);
-  root.add(fillLight);
 
   // 1. GRP (Ground Reference Plane) >= 0.25mm Cu/Al extending >= 0.5m beyond HCP
   const grpGroup = new THREE.Group();
@@ -45,6 +38,7 @@ export const buildEsdBench: LabSceneBuilder = (scene) => {
       roughness: 0.3,
     })
   );
+  assets.wiring.plane(grpMesh);
   grpMesh.position.y = -0.009;
   grpMesh.receiveShadow = true;
   grpGroup.add(grpMesh);
@@ -60,6 +54,7 @@ export const buildEsdBench: LabSceneBuilder = (scene) => {
     new THREE.BoxGeometry(0.18, 0.012, 0.04),
     new THREE.MeshStandardMaterial({ color: 0x16a34a })
   );
+  assets.wiring.strap(peStrap);
   peStrap.position.set(1.42, 0.006, -0.6);
   grpGroup.add(peStrap);
 
@@ -67,28 +62,15 @@ export const buildEsdBench: LabSceneBuilder = (scene) => {
   root.add(grpGroup);
 
   // 2. Non-Conductive Wooden Table (1.6 m x 0.8 m, height 0.8 m — Tabletop Fig 4 only)
-  const woodTableGroup = new THREE.Group();
-  const woodMat = new THREE.MeshStandardMaterial({
-    color: 0xd6ad78,
-    roughness: 0.74,
-    metalness: 0.02,
+  const woodTableGroup = assets.table({
+    size: [1.62, 0.04, 0.82],
+    center: [0, 0.78, 0],
+    legSize: [0.055, 0.76, 0.055],
+    legY: 0.38,
+    legX: [-0.74, 0.74],
+    legZ: [-0.34, 0.34],
+    wood: 'esdWood',
   });
-  const tableMesh = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.04, 0.82), woodMat);
-  tableMesh.position.set(0, 0.78, 0);
-  tableMesh.castShadow = true;
-  woodTableGroup.add(tableMesh);
-
-  const legGeo = new THREE.BoxGeometry(0.055, 0.76, 0.055);
-  for (const [lx, lz] of [
-    [-0.74, -0.34],
-    [0.74, -0.34],
-    [-0.74, 0.34],
-    [0.74, 0.34],
-  ]) {
-    const leg = new THREE.Mesh(legGeo, woodMat);
-    leg.position.set(lx, 0.38, lz);
-    woodTableGroup.add(leg);
-  }
   root.add(woodTableGroup);
 
   // 3. HCP (Horizontal Coupling Plane, 1.6 m x 0.8 m brushed aluminum/copper)
@@ -101,6 +83,7 @@ export const buildEsdBench: LabSceneBuilder = (scene) => {
       roughness: 0.24,
     })
   );
+  hcpMesh.receiveShadow = true;
   hcpMesh.position.set(0, 0.805, 0);
   hcpGroup.add(hcpMesh);
   tagComponent(hcpGroup, 'esd-hcp');
@@ -117,15 +100,11 @@ export const buildEsdBench: LabSceneBuilder = (scene) => {
       roughness: 0.6,
     })
   );
+  insPad.receiveShadow = true;
   insPad.position.set(-0.18, 0.812, -0.02);
   eutGroup.add(insPad);
 
-  const eutBody = new THREE.Mesh(
-    new THREE.BoxGeometry(0.36, 0.25, 0.22),
-    new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35, metalness: 0.08 })
-  );
-  eutBody.position.set(-0.18, 0.94, -0.02);
-  eutBody.castShadow = true;
+  const eutBody = assets.housing('display', [0.36, 0.25, 0.22], [-0.18, 0.94, -0.02], 0.08);
   eutGroup.add(eutBody);
 
   // Metal bezel frame around front screen (Contact discharge point!)
@@ -136,12 +115,7 @@ export const buildEsdBench: LabSceneBuilder = (scene) => {
   bezel.position.set(-0.18, 0.95, 0.089);
   eutGroup.add(bezel);
 
-  const ecgTex = createEcgScreenTexture();
-  const screen = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.25, 0.16),
-    new THREE.MeshBasicMaterial({ map: ecgTex })
-  );
-  screen.position.set(-0.18, 0.95, 0.098);
+  const screen = assets.screen([0.25, 0.16], [-0.18, 0.95, 0.098]);
   eutGroup.add(screen);
 
   // Plastic front buttons (Air discharge point!)
@@ -168,6 +142,7 @@ export const buildEsdBench: LabSceneBuilder = (scene) => {
       roughness: 0.22,
     })
   );
+  vcpPlate.castShadow = true;
   vcpPlate.position.set(0.11, 1.07, -0.02);
   vcpGroup.add(vcpPlate);
 
@@ -176,6 +151,7 @@ export const buildEsdBench: LabSceneBuilder = (scene) => {
     new THREE.BoxGeometry(0.12, 0.018, 0.52),
     new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.65 })
   );
+  vcpBase.receiveShadow = true;
   vcpBase.position.set(0.11, 0.818, -0.02);
   vcpGroup.add(vcpBase);
 
@@ -186,10 +162,7 @@ export const buildEsdBench: LabSceneBuilder = (scene) => {
   const bleederGroup = new THREE.Group();
   const buildBleederCable = (pts: THREE.Vector3[]) => {
     const curve = new THREE.CatmullRomCurve3(pts);
-    const wire = new THREE.Mesh(
-      new THREE.TubeGeometry(curve, 24, 0.006, 8, false),
-      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5 })
-    );
+    const wire = assets.cable(curve, 24, 0.006, 'bleeder');
     bleederGroup.add(wire);
 
     // Two 470 kOhm resistor cylinders positioned near each end
@@ -198,6 +171,7 @@ export const buildEsdBench: LabSceneBuilder = (scene) => {
       const pos = curve.getPoint(u);
       const tangent = curve.getTangent(u);
       const res = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.075, 12), resMat);
+      assets.wiring.resistor(res);
       res.position.copy(pos);
       res.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tangent.normalize());
       bleederGroup.add(res);
@@ -240,6 +214,7 @@ export const buildEsdBench: LabSceneBuilder = (scene) => {
   gunGroup.add(barrel);
 
   const grip = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.14, 0.06), gunAccentMat);
+  finishGun(barrel, grip);
   grip.position.set(0, -0.09, 0.17);
   grip.rotation.x = 0.24;
   gunGroup.add(grip);
@@ -272,6 +247,7 @@ export const buildEsdBench: LabSceneBuilder = (scene) => {
       color: 0x38bdf8,
       transparent: true,
       opacity: 0,
+      depthWrite: false,
     })
   );
   root.add(sparkMesh);
@@ -284,6 +260,7 @@ export const buildEsdBench: LabSceneBuilder = (scene) => {
     returnLineGeo,
     new THREE.LineBasicMaterial({ color: 0x0284c7 })
   );
+  assets.wiring.lead(returnCable, 'return');
   root.add(returnCable);
 
   // 8. L2 Dimension Callout Lines (compact scale matched to close bench camera)
@@ -320,67 +297,40 @@ export const buildEsdBench: LabSceneBuilder = (scene) => {
     )
   );
   l2Group.add(esdTableL2Group);
-  const resTag = createLabelSprite('2 × 470 kΩ 泄放电阻', {
+  const resTag = createLabLabel('2 × 470 kΩ 泄放电阻', {
     fg: '#9a5b08',
     border: '#d97706',
-    scale: 0.42,
   });
   resTag.position.set(1.06, 0.68, 0.25);
   l2Group.add(resTag);
   l2Group.visible = false;
   root.add(l2Group);
 
-  // 9. L3 Physics Overlay: High-frequency ESD current return loop particles
+  // 9. L3 high-frequency return path
   const l3Group = new THREE.Group();
-  const loopLabel = createLabelSprite('ESD 瞬态高频闭合回流 (0.8 ns)', {
+  const loopLabel = createLabLabel('ESD 瞬态高频闭合回流 (0.8 ns)', {
     fg: '#0369a1',
     border: '#0284c7',
-    scale: 0.42,
   });
   loopLabel.position.set(-0.46, 0.56, 0.62);
   l3Group.add(loopLabel);
 
-  const pulseParticles: THREE.Mesh[] = [];
-  for (let i = 0; i < 6; i++) {
-    const p = new THREE.Mesh(
-      new THREE.SphereGeometry(0.022, 10, 10),
-      new THREE.MeshBasicMaterial({ color: 0x0ea5e9 })
-    );
-    l3Group.add(p);
-    pulseParticles.push(p);
-  }
+
   l3Group.visible = false;
   root.add(l3Group);
 
   // 4B. Floor-Standing Medical Cabinet + 0.1m Insulating Support + Floor VCP Stand (GB/T 17626.2 Fig 5!)
   const floorEsdGroup = new THREE.Group();
-  const flInsPad = new THREE.Mesh(
-    new THREE.BoxGeometry(0.68, 0.1, 0.56),
-    new THREE.MeshStandardMaterial({ color: 0xe5d3b3, roughness: 0.82 })
-  );
-  flInsPad.position.set(-0.24, 0.05, -0.02);
+  const flInsPad = assets.support([0.68, 0.1, 0.56], [-0.24, 0.05, -0.02]);
   floorEsdGroup.add(flInsPad);
 
-  const flCab = new THREE.Mesh(
-    new THREE.BoxGeometry(0.5, 0.88, 0.42),
-    new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.38, metalness: 0.08 })
-  );
-  flCab.position.set(-0.24, 0.54, -0.02);
-  flCab.castShadow = true;
+  const flCab = assets.housing('cabinet', [0.5, 0.88, 0.42], [-0.24, 0.54, -0.02], 0.08);
   floorEsdGroup.add(flCab);
 
-  const flHead = new THREE.Mesh(
-    new THREE.BoxGeometry(0.42, 0.26, 0.24),
-    new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.34 })
-  );
-  flHead.position.set(-0.24, 1.11, -0.02);
+  const flHead = assets.housing('display', [0.42, 0.26, 0.24], [-0.24, 1.11, -0.02]);
   floorEsdGroup.add(flHead);
 
-  const flScreen = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.28, 0.16),
-    new THREE.MeshBasicMaterial({ map: ecgTex })
-  );
-  flScreen.position.set(-0.24, 1.12, 0.102);
+  const flScreen = assets.screen([0.28, 0.16], [-0.24, 1.12, 0.102]);
   floorEsdGroup.add(flScreen);
 
   // Floor VCP stand (0.5m x 0.5m VCP at 0.1m beside cabinet on insulating pedestal)
@@ -388,12 +338,15 @@ export const buildEsdBench: LabSceneBuilder = (scene) => {
     new THREE.BoxGeometry(0.08, 0.42, 0.36),
     new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.65 })
   );
+  flVcpStand.castShadow = true;
   flVcpStand.position.set(0.16, 0.21, -0.02);
   floorEsdGroup.add(flVcpStand);
   const flVcpPlate = new THREE.Mesh(
     new THREE.BoxGeometry(0.012, 0.5, 0.5),
     new THREE.MeshStandardMaterial({ color: 0x8ea7c4, metalness: 0.78, roughness: 0.22 })
   );
+  flVcpPlate.castShadow = true;
+  finishCouplingPlates(hcpMesh, vcpPlate, flVcpPlate, vcpBase, flVcpStand);
   flVcpPlate.position.set(0.16, 0.67, -0.02);
   floorEsdGroup.add(flVcpPlate);
 
@@ -403,26 +356,27 @@ export const buildEsdBench: LabSceneBuilder = (scene) => {
     new THREE.Vector3(0.32, 0.24, 0.42),
     new THREE.Vector3(0.5, 0.01, 0.58),
   ]);
-  floorEsdGroup.add(
-    new THREE.Mesh(
-      new THREE.TubeGeometry(flBleedCurve, 20, 0.006, 8, false),
-      new THREE.MeshStandardMaterial({ color: 0x1e293b })
-    )
-  );
+  const floorBleeder = assets.cable(flBleedCurve, 20, 0.006, 'floorBleeder');
+  const bleedParts = new THREE.Group();
+  bleedParts.add(floorBleeder);
+  floorEsdGroup.add(bleedParts);
   const flResMat = new THREE.MeshStandardMaterial({ color: 0xd97706 });
   for (const u of [0.16, 0.84]) {
     const res = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.07, 10), flResMat);
+    assets.wiring.resistor(res);
     res.position.copy(flBleedCurve.getPoint(u));
-    floorEsdGroup.add(res);
+    bleedParts.add(res);
   }
   floorEsdGroup.visible = false;
   tagComponent(floorEsdGroup, 'esd-eut');
+  tagComponent(flVcpStand, 'esd-vcp');
+  tagComponent(flVcpPlate, 'esd-vcp');
+  tagComponent(bleedParts, 'esd-bleeder');
   root.add(floorEsdGroup);
 
-  const floorInsTag = createLabelSprite('落地式绝缘支座 0.05–0.15 m (图 5 · 无 HCP)', {
+  const floorInsTag = createLabLabel('落地式绝缘支座 0.05–0.15 m (图 5 · 无 HCP)', {
     fg: '#0b6e7f',
     border: '#0b6e7f',
-    scale: 0.42,
   });
   floorInsTag.position.set(-0.24, 1.48, 0);
   floorInsTag.visible = false;
@@ -450,9 +404,23 @@ export const buildEsdBench: LabSceneBuilder = (scene) => {
   let elapsed = 0;
   const grpAnchor = new THREE.Vector3(-0.55, 0.015, 0.72);
 
+  // Keep the original cable samples, but reuse the curve and its points.
+  const gripWorld = new THREE.Vector3();
+  const bend = new THREE.Vector3();
+  const cableCurve = new THREE.CatmullRomCurve3([
+    gripWorld, bend, new THREE.Vector3(-0.42, 0.12, 0.66), grpAnchor,
+  ]);
+  const samples = Array.from({ length: 12 }, () => new THREE.Vector3());
+  const desired = new THREE.Vector3();
+  const coupling = new THREE.Vector3();
+  const plane = new THREE.Vector3();
+  const returnPath = createRoute(l3Group, [coupling, plane, ...samples.slice().reverse()], returning, 0.029);
+
+  const disposeLighting = lightLab(scene);
+
   return {
-    cameraDefaultPos: new THREE.Vector3(1.55, 1.75, 2.25),
-    cameraDefaultTarget: new THREE.Vector3(0.0, 0.78, 0.05),
+    cameraDefaultPos: new THREE.Vector3(1.28, 1.85, 2.36),
+    cameraDefaultTarget: new THREE.Vector3(-0.04, 0.72, 0),
 
     update(dt, state): LabTelemetry {
       if (state.playing) {
@@ -475,7 +443,7 @@ export const buildEsdBench: LabSceneBuilder = (scene) => {
       l2Group.visible = state.tier === 'l2' || state.tier === 'l3';
       esdTableL2Group.visible = !isFloor;
       floorInsTag.visible = isFloor;
-      l3Group.visible = state.tier === 'l3';
+      l3Group.visible = state.tier === 'l3' && state.effects !== false;
 
       const targets = isFloor
         ? isAir
@@ -484,56 +452,48 @@ export const buildEsdBench: LabSceneBuilder = (scene) => {
         : isAir
         ? airTargetsTable
         : contactTargetsTable;
-      const cycleSec = 2.8;
+      const cycleSec = 4.8;
       const idx = Math.floor(elapsed / cycleSec) % targets.length;
       const localT = (elapsed % cycleSec) / cycleSec;
       const target = targets[idx];
 
       // Smooth gun approach & pulse trigger
       const approach = Math.sin(Math.min(1, localT * 1.4) * Math.PI);
-      const desiredPos = target.pos.clone().add(new THREE.Vector3(0, 0, (1 - approach) * 0.12));
+      const desiredPos = desired.copy(target.pos);
+      desiredPos.z += (1 - approach) * 0.12;
       gunGroup.position.lerp(desiredPos, Math.min(1, dt * 7));
 
-      // Spark flashes near peak approach
-      const sparkMat = sparkMesh.material as THREE.MeshBasicMaterial;
-      if (localT > 0.3 && localT < 0.56) {
-        sparkMesh.position.copy(target.spark);
-        sparkMat.opacity = 0.92 * Math.sin(((localT - 0.3) / 0.26) * Math.PI);
-        sparkMat.color.setHex(isAir ? 0x60a5fa : 0x38bdf8);
-        sparkMesh.rotation.y += dt * 16;
-        const s = 0.8 + Math.random() * 0.65;
-        sparkMesh.scale.set(s, s, s);
-      } else {
-        sparkMat.opacity = 0;
-      }
+      // Deterministic envelope: one smooth highlight per discharge, even when paused.
+      const sparkPhase = THREE.MathUtils.clamp((localT - 0.3) / 0.2, 0, 1);
+      const envelope = Math.sin(sparkPhase * Math.PI) ** 2;
+      sparkMesh.visible = state.effects !== false && sparkPhase > 0 && sparkPhase < 1;
+      sparkMesh.position.copy(target.spark);
+      sparkMesh.material.opacity = 0.63 * envelope;
+      sparkMesh.material.color.setHex(isAir ? 0x60a5fa : 0x38bdf8);
+      sparkMesh.rotation.y = sparkPhase * Math.PI / 2;
+      sparkMesh.scale.setScalar(0.85 + 0.32 * envelope);
 
       // Update 2m return cable curve from gun grip to GRP clamp
-      const gripWorld = gunGroup.position.clone().add(new THREE.Vector3(0, -0.14, 0.17));
-      const cableCurve = new THREE.CatmullRomCurve3([
-        gripWorld,
-        new THREE.Vector3(gripWorld.x - 0.18, 0.45, gripWorld.z + 0.28),
-        new THREE.Vector3(-0.42, 0.12, 0.66),
-        grpAnchor,
-      ]);
-      const sampled = cableCurve.getPoints(11);
+      gripWorld.copy(gunGroup.position);
+      gripWorld.y -= 0.14;
+      gripWorld.z += 0.17;
+      bend.set(gripWorld.x - 0.18, 0.45, gripWorld.z + 0.28);
       const attr = returnLineGeo.attributes.position as THREE.BufferAttribute;
-      sampled.forEach((pt, i) => attr.setXYZ(i, pt.x, pt.y, pt.z));
+      for (let i = 0; i < samples.length; i++) {
+        const pt = cableCurve.getPoint(i / 11, samples[i]);
+        attr.setXYZ(i, pt.x, pt.y, pt.z);
+      }
       attr.needsUpdate = true;
 
-      // Animate L3 current return loop particles
+      // The first leg denotes distributed coupling, not a conductive jumper
+      // through the table. Follow the actual return lead from GRP to gun.
       if (l3Group.visible) {
-        const loopCurve = new THREE.CatmullRomCurve3([
-          target.spark,
-          new THREE.Vector3(target.spark.x, isFloor ? 0.15 : 0.81, target.spark.z),
-          new THREE.Vector3(target.spark.x, 0.02, target.spark.z),
-          grpAnchor,
-          new THREE.Vector3(gripWorld.x - 0.18, 0.45, gripWorld.z + 0.28),
-          gripWorld,
-        ]);
-        pulseParticles.forEach((p, i) => {
-          const u = (elapsed * 0.55 + i / pulseParticles.length) % 1;
-          p.position.copy(loopCurve.getPoint(u));
-        });
+        coupling.copy(target.spark);
+        plane.set(coupling.x, grpAnchor.y, coupling.z);
+        returnPath.refresh();
+        const u = (localT - 0.39) / 0.55;
+        returnPath.show(u, 0.62 * THREE.MathUtils.smoothstep(u, -0.12, 0.1)
+          * (1 - THREE.MathUtils.smoothstep(u, 0.85, 1.08)));
       }
 
       return {
@@ -549,8 +509,8 @@ export const buildEsdBench: LabSceneBuilder = (scene) => {
     },
 
     dispose() {
+      disposeLighting();
       scene.remove(root);
-      ecgTex.dispose();
     },
   };
 };

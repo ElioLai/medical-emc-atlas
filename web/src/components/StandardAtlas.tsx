@@ -1,3 +1,4 @@
+import { useLocale } from '../i18n/locale';
 import { useState } from 'react';
 import { ArrowRight, CheckCircle2, Clock, Layers } from 'lucide-react';
 import { LAYERS, RELATIONS, STANDARDS, STANDARD_MAP, TEST_ITEMS } from '../data/registry';
@@ -7,6 +8,7 @@ interface StandardAtlasProps {
 }
 
 export function StandardAtlas({ onOpenTestItem }: StandardAtlasProps) {
+  const { tr, english } = useLocale();
   const [selectedId, setSelectedId] = useState<string>('yy9706-102-2021');
   const selectedStd = STANDARD_MAP.get(selectedId) ?? STANDARDS[0];
 
@@ -28,9 +30,9 @@ export function StandardAtlas({ onOpenTestItem }: StandardAtlasProps) {
     <section aria-labelledby="atlas-heading">
       <div className="section-header">
         <div>
-          <h1 id="atlas-heading">医疗 EMC 跨标准层级全景图</h1>
+          <h1 id="atlas-heading">{tr("医疗 EMC 跨标准层级全景图")}</h1>
           <p className="section-desc">
-            理清「通用安全总纲 → EMC 并列标准 → 环境补充标准 → 发射/抗扰度基础方法标准」的引用脉络。点击任意标准卡片，自动高亮其上下游关联标准。
+            {tr("理清「通用安全总纲 → EMC 并列标准 → 环境补充标准 → 发射/抗扰度基础方法标准」的引用脉络。点击任意标准卡片，自动高亮其上下游关联标准。")}
           </p>
         </div>
       </div>
@@ -48,9 +50,9 @@ export function StandardAtlas({ onOpenTestItem }: StandardAtlasProps) {
                       aria-hidden="true"
                       style={{ verticalAlign: '-2px', marginRight: 6, color: 'var(--accent)' }}
                     />
-                    {layer.label}
+                    {tr(layer.label)}
                   </span>
-                  <span className="layer-band-desc">{layer.description}</span>
+                  <span className="layer-band-desc">{tr(layer.description)}</span>
                 </div>
 
                 <div className="node-grid">
@@ -64,7 +66,17 @@ export function StandardAtlas({ onOpenTestItem }: StandardAtlasProps) {
                         className={`std-node ${isSelected ? 'selected' : ''} ${
                           isRelated ? 'related' : ''
                         }`}
-                        onClick={() => setSelectedId(std.id)}
+                        aria-pressed={isSelected}
+                        onClick={() => {
+                          setSelectedId(std.id);
+                          if (window.matchMedia('(max-width: 960px)').matches) {
+                            requestAnimationFrame(() => {
+                              const detail = document.getElementById('standard-detail');
+                              detail?.focus({ preventScroll: true });
+                              detail?.scrollIntoView({ block: 'start' });
+                            });
+                          }
+                        }}
                       >
                         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}>
                           <span className="std-node-code">{std.code}</span>
@@ -77,7 +89,7 @@ export function StandardAtlas({ onOpenTestItem }: StandardAtlasProps) {
                             {std.region}
                           </span>
                         </div>
-                        <span className="std-node-name">{std.shortName}</span>
+                        <span className="std-node-name">{tr(std.shortName)}</span>
                         <span className="std-node-iec">{std.baseIec}</span>
                       </button>
                     );
@@ -89,10 +101,10 @@ export function StandardAtlas({ onOpenTestItem }: StandardAtlasProps) {
         </div>
 
         {/* Right: Selected Standard Detail Inspector */}
-        <aside className="lab-inspector" aria-label="标准详情与关联引用">
+        <aside id="standard-detail" tabIndex={-1} className="lab-inspector" aria-label={tr("标准详情与关联引用")}>
           <div>
             <div className="inspector-head">
-              <span className="badge badge-neutral">{selectedStd.statusLabel}</span>
+              <span className="badge badge-neutral">{tr(selectedStd.statusLabel)}</span>
               <span
                 className={`badge ${
                   selectedStd.reviewStatus === 'verified' ? 'badge-verified' : 'badge-draft'
@@ -100,44 +112,46 @@ export function StandardAtlas({ onOpenTestItem }: StandardAtlasProps) {
               >
                 {selectedStd.reviewStatus === 'verified' ? (
                   <>
-                    <CheckCircle2 size={12} aria-hidden="true" /> 已核对原文
+                    <CheckCircle2 size={12} aria-hidden="true" /> {tr("已核对原文")}
                   </>
                 ) : (
                   <>
-                    <Clock size={12} aria-hidden="true" /> 待补/待核原版
+                    <Clock size={12} aria-hidden="true" /> {tr("待补/待核原版")}
                   </>
                 )}
               </span>
             </div>
             <h2 className="inspector-title mono">{selectedStd.code}</h2>
             <p style={{ margin: '0.3rem 0 0', fontSize: '0.84rem', color: 'var(--ink-secondary)' }}>
-              {selectedStd.title}
+              {tr(selectedStd.title)}
             </p>
           </div>
 
           <div className="tier-callout">
-            <div>{selectedStd.summary}</div>
+            <div>{tr(selectedStd.summary)}</div>
             <div style={{ marginTop: '0.55rem', fontSize: '0.82rem', color: 'var(--accent)' }}>
-              <strong>关键提醒：</strong>
-              {selectedStd.keyNote}
+              <strong>{tr("关键提醒：")}</strong>
+              {tr(selectedStd.keyNote)}
             </div>
           </div>
 
           <div className="dimension-list">
             <div className="dimension-row">
-              <strong>采标 / 对应国际标准</strong>
+              <strong>{tr("采标 / 对应国际标准")}</strong>
               <p className="mono">{selectedStd.baseIec}</p>
             </div>
             <div className="dimension-row">
-              <strong>发布 / 实施日期</strong>
+              <strong>{tr("发布 / 实施日期")}</strong>
               <p className="mono">
-                发布 {selectedStd.publishDate} → 实施 {selectedStd.effectiveDate}
+                {tr("发布")} {selectedStd.publishDate} {tr("→ 实施")} {selectedStd.effectiveDate}
               </p>
             </div>
             <div className="dimension-row">
-              <strong>私有 Drive 源文件索引</strong>
+              <strong>{tr("私有 Drive 源文件索引")}</strong>
               <p className="mono" style={{ wordBreak: 'break-all' }}>
-                {selectedStd.driveRef}
+                <bdi title={selectedStd.driveRef}>{english && selectedStd.driveRef.endsWith('.pdf')
+                  ? selectedStd.driveRef.split('_')[0] + ' · ' + selectedStd.code
+                  : tr(selectedStd.driveRef)}</bdi>
               </p>
             </div>
           </div>
@@ -145,7 +159,7 @@ export function StandardAtlas({ onOpenTestItem }: StandardAtlasProps) {
           {relatedEdges.length > 0 && (
             <div>
               <div style={{ fontSize: '0.83rem', fontWeight: 700, marginBottom: '0.45rem', color: 'var(--ink-secondary)' }}>
-                跨标准关联关系（{relatedEdges.length} 条）
+                {tr("跨标准关联关系（")}{relatedEdges.length} {tr("条）")}
               </div>
               <div className="dimension-list">
                 {relatedEdges.map((edge, i) => {
@@ -163,7 +177,7 @@ export function StandardAtlas({ onOpenTestItem }: StandardAtlasProps) {
                         <span className="mono">{other?.code}</span>
                         <ArrowRight size={13} aria-hidden="true" />
                       </strong>
-                      <p>{edge.label}</p>
+                      <p>{tr(edge.label)}</p>
                     </button>
                   );
                 })}
@@ -174,7 +188,7 @@ export function StandardAtlas({ onOpenTestItem }: StandardAtlasProps) {
           {linkedTests.length > 0 && selectedStd.layer.startsWith('basic') && (
             <div>
               <div style={{ fontSize: '0.83rem', fontWeight: 700, marginBottom: '0.45rem', color: 'var(--ink-secondary)' }}>
-                直接关联测试项
+                {tr("直接关联测试项")}
               </div>
               <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
                 {linkedTests.map((t) => (
@@ -184,7 +198,7 @@ export function StandardAtlas({ onOpenTestItem }: StandardAtlasProps) {
                     className="icon-btn primary"
                     onClick={() => onOpenTestItem(t.id)}
                   >
-                    {t.code} · {t.nameZh} →
+                    {t.code} · {english ? t.nameEn : t.nameZh} →
                   </button>
                 ))}
               </div>

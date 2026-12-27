@@ -1,5 +1,7 @@
 # Medical EMC Atlas — 医疗 EMC 跨标准解析与 3D 互动学习平台（v1）
 
+**[English · Fork, run and translate](README.en.md)** · 点击页首 **English / 中文** 即可切换语言。离线单文件也包含两种语言。
+
 聚焦现行核心医疗 EMC 标准体系（**`YY 9706.102—2021`** + **`IEC 60601-1-2 Ed 4.1`** + 配套现行基础/环境标准），通过**跨标准全景图、结构化规则与例外对照、Three.js 3D 互动实验室分层教学**帮助工程师与学习者快速掌握医疗器械 EMC 合规知识。
 
 > **安全与版权原则**：本仓库为 Private-First 架构，**严禁提交任何原版标准 PDF 或整本扫描全文 Markdown**（`.gitignore` 已默认拦截 `*.pdf` 与 `parsed_raw/`）。原件 PDF 与一次性转档 Markdown 仅保存在私有 Google Drive。

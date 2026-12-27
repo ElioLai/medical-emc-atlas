@@ -1,9 +1,13 @@
+import { lightLab } from './lighting';
+import { finishBench } from './benchInstruments';
+import { finishClamp, finishNetwork } from './instrumentAtlas';
+import { createRoute, forward, returning } from './pulseTrail';
+import { LabAssets } from './assets';
 import * as THREE from 'three';
 import {
   applyComponentHighlight,
   createDimensionLine,
-  createEcgScreenTexture,
-  createLabelSprite,
+  createLabLabel,
   tagComponent,
   type LabSceneBuilder,
   type LabTelemetry,
@@ -18,14 +22,9 @@ import {
  * - CS CDN distance: 0.1m ~ 0.3m + 50 Ohm termination on AE port (GB/T 17626.6 Fig 10)
  */
 export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
+  const assets = new LabAssets();
   const root = new THREE.Group();
   scene.add(root);
-
-  root.add(new THREE.HemisphereLight(0xffffff, 0x94a3b8, 1.1));
-  const keyLight = new THREE.DirectionalLight(0xffffff, 1.15);
-  keyLight.position.set(3.2, 5.0, 3.8);
-  keyLight.castShadow = true;
-  root.add(keyLight);
 
   // 1. GRP Ground Reference Plane
   const grpGroup = new THREE.Group();
@@ -33,6 +32,7 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
     new THREE.BoxGeometry(3.4, 0.02, 2.2),
     new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.65, roughness: 0.3 })
   );
+  assets.wiring.plane(grpMesh);
   grpMesh.position.y = -0.01;
   grpMesh.receiveShadow = true;
   grpGroup.add(grpMesh);
@@ -44,33 +44,19 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
   tagComponent(grpGroup, 'ci-grp');
   root.add(grpGroup);
 
-  const ecgTex = createEcgScreenTexture();
-
   // 2. EUT Group (sits on 0.1m insulating support directly on GRP — dynamically switches Tabletop vs Floor Cabinet!)
   const eutRoot = new THREE.Group();
   eutRoot.position.set(0.45, 0, 0);
   root.add(eutRoot);
 
-  const insSupport = new THREE.Mesh(
-    new THREE.BoxGeometry(0.68, 0.1, 0.54),
-    new THREE.MeshStandardMaterial({ color: 0xe5d3b3, roughness: 0.82 })
-  );
-  insSupport.position.y = 0.05;
+  const insSupport = assets.support([0.68, 0.1, 0.54], [0, 0.05, 0]);
   eutRoot.add(insSupport);
 
   // Tabletop medical monitor unit on 0.1m support
   const tabletopUnit = new THREE.Group();
-  const ttBody = new THREE.Mesh(
-    new THREE.BoxGeometry(0.42, 0.28, 0.26),
-    new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 })
-  );
-  ttBody.position.y = 0.24;
+  const ttBody = assets.housing('display', [0.42, 0.28, 0.26], [0, 0.24, 0]);
   tabletopUnit.add(ttBody);
-  const ttScreen = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.28, 0.18),
-    new THREE.MeshBasicMaterial({ map: ecgTex })
-  );
-  ttScreen.position.set(0, 0.25, 0.132);
+  const ttScreen = assets.screen([0.28, 0.18], [0, 0.25, 0.132]);
   tabletopUnit.add(ttScreen);
   const ttStatusLed = new THREE.Mesh(
     new THREE.BoxGeometry(0.14, 0.02, 0.03),
@@ -82,23 +68,11 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
 
   // Floor-standing medical cabinet unit on 0.1m support
   const floorUnit = new THREE.Group();
-  const flBody = new THREE.Mesh(
-    new THREE.BoxGeometry(0.52, 0.88, 0.42),
-    new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.38 })
-  );
-  flBody.position.y = 0.54;
+  const flBody = assets.housing('cabinet', [0.52, 0.88, 0.42], [0, 0.54, 0]);
   floorUnit.add(flBody);
-  const flHead = new THREE.Mesh(
-    new THREE.BoxGeometry(0.44, 0.28, 0.24),
-    new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.34 })
-  );
-  flHead.position.y = 1.12;
+  const flHead = assets.housing('display', [0.44, 0.28, 0.24], [0, 1.12, 0]);
   floorUnit.add(flHead);
-  const flScreen = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.3, 0.18),
-    new THREE.MeshBasicMaterial({ map: ecgTex })
-  );
-  flScreen.position.set(0, 1.13, 0.122);
+  const flScreen = assets.screen([0.3, 0.18], [0, 1.13, 0.122]);
   floorUnit.add(flScreen);
   const flStatusLed = new THREE.Mesh(
     new THREE.BoxGeometry(0.16, 0.025, 0.03),
@@ -115,8 +89,9 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
   const genGroup = new THREE.Group();
   const genBody = new THREE.Mesh(
     new THREE.BoxGeometry(0.54, 0.36, 0.42),
-    new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4, metalness: 0.25 })
+    assets.materials.solid('instrumentCase')
   );
+  genBody.castShadow = true;
   genBody.position.set(-1.15, 0.18, 0);
   genGroup.add(genBody);
 
@@ -136,12 +111,14 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
     new THREE.BoxGeometry(0.28, 0.18, 0.26),
     new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.7, roughness: 0.26 })
   );
+  cdnBox.castShadow = true;
   cdnBox.position.y = 0.09;
   cdnGroup.add(cdnBox);
   const cdnBadge = new THREE.Mesh(
     new THREE.BoxGeometry(0.22, 0.06, 0.015),
     new THREE.MeshStandardMaterial({ color: 0x0284c7 })
   );
+  finishNetwork(cdnBox, cdnBadge, 'CDN');
   cdnBadge.position.set(0, 0.1, 0.132);
   cdnGroup.add(cdnBadge);
   cdnGroup.position.set(-0.25, 0, 0);
@@ -154,6 +131,8 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
     new THREE.BoxGeometry(0.18, 0.12, 0.16),
     new THREE.MeshStandardMaterial({ color: 0x0f766e, metalness: 0.5, roughness: 0.35 })
   );
+  termBox.castShadow = true;
+  finishBench({ kind: 'immunity', generator: genBody, panel: genStrip, load: termBox });
   termBox.position.set(1.15, 0.06, 0);
   term50Group.add(termBox);
   const termWire = new THREE.Line(
@@ -163,15 +142,17 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
     ]),
     new THREE.LineBasicMaterial({ color: 0x0f766e })
   );
+  assets.wiring.lead(termWire, 'term');
   term50Group.add(termWire);
-  const termSprite = createLabelSprite('50 Ω 终端匹配负载', {
+  const termLabel = createLabLabel('50 Ω 终端匹配负载', {
+    offsetY: -78,
     fg: '#0f766e',
     border: '#0f766e',
-    scale: 0.38,
   });
-  termSprite.position.set(1.15, 0.28, 0);
-  term50Group.add(termSprite);
+  termLabel.position.copy(termBox.position);
+  term50Group.add(termLabel);
   term50Group.visible = false;
+  tagComponent(term50Group, 'ci-cdn');
   root.add(term50Group);
 
   // 5. Capacitive Coupling Clamp (1.0m long metallic trough, shown in EFT mode per Fig 11/12)
@@ -180,6 +161,7 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
     new THREE.BoxGeometry(0.95, 0.015, 0.22),
     new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.78, roughness: 0.25 })
   );
+  clampBase.castShadow = true;
   clampBase.position.set(-0.32, 0.01, 0.56);
   clampGroup.add(clampBase);
 
@@ -187,6 +169,7 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
     new THREE.BoxGeometry(0.92, 0.09, 0.14),
     new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.72, roughness: 0.28 })
   );
+  finishClamp(clampTrough);
   clampTrough.position.set(-0.32, 0.1, 0.56);
   clampGroup.add(clampTrough);
 
@@ -197,10 +180,7 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
     new THREE.Vector3(0.32, 0.16, 0.22),
     new THREE.Vector3(0.45, 0.18, 0.12),
   ]);
-  const sigCable = new THREE.Mesh(
-    new THREE.TubeGeometry(sigCurve, 28, 0.008, 8, false),
-    new THREE.MeshStandardMaterial({ color: 0x334155 })
-  );
+  const sigCable = assets.cable(sigCurve, 28, 0.008, 'signal');
   clampGroup.add(sigCable);
   tagComponent(clampGroup, 'ci-clamp');
   root.add(clampGroup);
@@ -209,18 +189,11 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
   const pwrGeo = new THREE.BufferGeometry();
   pwrGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(12), 3));
   const pwrLine = new THREE.Line(pwrGeo, new THREE.LineBasicMaterial({ color: 0x0f172a }));
+  assets.wiring.lead(pwrLine, 'power');
   root.add(pwrLine);
 
-  // Animated injected pulse spheres traveling CDN -> EUT
-  const pulseParticles: THREE.Mesh[] = [];
-  for (let i = 0; i < 6; i++) {
-    const p = new THREE.Mesh(
-      new THREE.SphereGeometry(0.024, 10, 10),
-      new THREE.MeshBasicMaterial({ color: 0x0ea5e9 })
-    );
-    root.add(p);
-    pulseParticles.push(p);
-  }
+  const injection = createRoute(root, Array.from({ length: 4 }, () => new THREE.Vector3()), forward);
+  const signal = createRoute(root, sigCurve.getSpacedPoints(28), forward);
 
   // L2 Dimension Overlays
   const l2Group = new THREE.Group();
@@ -234,9 +207,9 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
       0.42
     )
   );
-  const distTagEftTable = createLabelSprite('耦合线长 0.5 m (台式图 11)', { scale: 0.42 });
-  const distTagEftFloor = createLabelSprite('耦合线长 1.0±0.1 m (落地式图 12)', { scale: 0.42 });
-  const distTagCs = createLabelSprite('注入线长 0.1–0.3 m (CS 图 10)', { scale: 0.42 });
+  const distTagEftTable = createLabLabel('耦合线长 0.5 m (台式图 11)', { offsetY: -26 });
+  const distTagEftFloor = createLabLabel('耦合线长 1.0±0.1 m (落地式图 12)', { offsetY: -26 });
+  const distTagCs = createLabLabel('注入线长 0.1–0.3 m (CS 图 10)', { offsetY: -26 });
   distTagEftFloor.visible = false;
   distTagCs.visible = false;
   l2Group.add(distTagEftTable, distTagEftFloor, distTagCs);
@@ -245,21 +218,27 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
 
   // L3 Return loop annotation
   const l3Group = new THREE.Group();
-  const l3Tag = createLabelSprite('共模注入 → EUT 对 GRP 分布电容 → 回流至发生器', {
+  const l3Tag = createLabLabel('共模注入 → EUT 对 GRP 分布电容 → 回流至发生器', {
     fg: '#c2410c',
     border: '#ea580c',
-    scale: 0.44,
   });
   l3Tag.position.set(-0.2, 0.85, -0.35);
   l3Group.add(l3Tag);
+  const common = createRoute(l3Group, [
+    new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(0.45, 0.012, 0.36),
+    new THREE.Vector3(-1.15, 0.012, 0.36), new THREE.Vector3(-1.15, 0.012, 0.2),
+  ], returning);
+  let lastCdn = NaN;
   l3Group.visible = false;
   root.add(l3Group);
 
   let elapsed = 0;
 
+  const disposeLighting = lightLab(scene);
+
   return {
-    cameraDefaultPos: new THREE.Vector3(0.35, 1.95, 2.75),
-    cameraDefaultTarget: new THREE.Vector3(-0.08, 0.42, 0.08),
+    cameraDefaultPos: new THREE.Vector3(0.32, 1.94, 2.83),
+    cameraDefaultTarget: new THREE.Vector3(-0.12, 0.23, 0.12),
 
     update(dt, state): LabTelemetry {
       if (state.playing) elapsed += dt;
@@ -272,7 +251,8 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
       clampGroup.visible = mode === 'eft';
       term50Group.visible = mode === 'cs';
       l2Group.visible = state.tier === 'l2' || state.tier === 'l3';
-      l3Group.visible = state.tier === 'l3';
+      const enabled = state.effects !== false;
+      l3Group.visible = enabled && state.tier === 'l3' && (mode === 'cs' || mode === 'eft');
 
       // Set exact CDN position by standard mode & mount type
       let cdnX = -0.25;
@@ -309,16 +289,11 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
       attr.setXYZ(3, 0.25, 0.15, 0);
       attr.needsUpdate = true;
 
-      // Mode-specific pulse color, speed, and Dips voltage dropout simulation
-      const modeColor =
-        mode === 'surge'
-          ? 0xf97316
-          : mode === 'cs'
-          ? 0x06b6d4
-          : mode === 'dips'
-          ? 0xeab308
-          : 0x0ea5e9;
-      const speed = mode === 'eft' ? 1.15 : mode === 'surge' ? 0.45 : 0.65;
+      if (lastCdn !== cdnGroup.position.x) {
+        for (let i = 0; i < 4; i++) injection.points[i].fromBufferAttribute(attr, i);
+        injection.refresh();
+        lastCdn = cdnGroup.position.x;
+      }
 
       // Simulate voltage dip/interruption alarm LED in Dips mode
       const isDipWindow = mode === 'dips' && (elapsed % 3.2) > 1.8 && (elapsed % 3.2) < 2.65;
@@ -328,16 +303,37 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
       (flStatusLed.material as THREE.MeshStandardMaterial).color.setHex(ledColor);
       (flStatusLed.material as THREE.MeshStandardMaterial).emissive.setHex(ledColor);
 
-      pulseParticles.forEach((p, i) => {
-        const u = (elapsed * speed + i / pulseParticles.length) % 1;
-        const x = cdnGroup.position.x + 0.12 + u * (0.28 - cdnGroup.position.x);
-        const y = 0.12 + Math.sin(u * Math.PI) * 0.04;
-        p.position.set(x, y, 0);
-        p.visible = !isDipWindow;
-        (p.material as THREE.MeshBasicMaterial).color.setHex(modeColor);
-        const s = mode === 'surge' ? 1.45 : 1.0;
-        p.scale.set(s, s, s);
-      });
+      // Distinct illustrations: a dip is a supply state, not an injected pulse.
+      const t = elapsed % 6;
+      const viaClamp = mode === 'eft' && Math.floor(elapsed / 6) % 2 === 1;
+      if (!enabled) {
+        signal.hide();
+        injection.hide();
+      } else if (mode === 'dips') {
+        signal.hide();
+        const phase = elapsed % 3.2;
+        const drop = THREE.MathUtils.smoothstep(phase, 1.8, 1.98)
+          * (1 - THREE.MathUtils.smoothstep(phase, 2.47, 2.65));
+        injection.show(-1, 0.86 - 0.82 * drop);
+      } else {
+        const progress = t / (mode === 'surge' ? 3.8 : 3.1);
+        if (viaClamp) {
+          injection.hide();
+          signal.show(progress);
+        } else {
+          signal.hide();
+          injection.show(progress);
+        }
+        if (l3Group.visible) {
+          const end = viaClamp ? signal.points[signal.points.length - 1] : injection.points[3];
+          if (!common.points[0].equals(end)) {
+            common.points[0].copy(end);
+            common.points[1].set(end.x, 0.012, end.z);
+            common.refresh();
+          }
+          common.show((t - 3) / 2.8, 0.62);
+        }
+      }
 
       const levelMap: Record<string, string> = {
         eft: '±2 kV 电源 / ±1 kV 信号',
@@ -351,6 +347,8 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
         primaryValue: `${isFloor ? '落地式' : '台式'} · ${lengthText}`,
         secondaryLabel: '当前注入参数',
         secondaryValue: levelMap[mode] ?? '--',
+        diagramPhase: mode === 'eft' ? (viaClamp ? '信号线耦合夹' : '电源线 CDN') :
+          mode === 'dips' ? (isDipWindow ? '供电暂降或中断' : '正常供电') : undefined,
       };
     },
 
@@ -359,8 +357,8 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
     },
 
     dispose() {
+      disposeLighting();
       scene.remove(root);
-      ecgTex.dispose();
     },
   };
 };
