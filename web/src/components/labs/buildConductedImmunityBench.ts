@@ -1,3 +1,4 @@
+import { finishClamp, finishNetwork } from './instrumentAtlas';
 import { createPulseTrail } from './pulseTrail';
 import { LabAssets } from './assets';
 import * as THREE from 'three';
@@ -118,7 +119,7 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
     new THREE.BoxGeometry(0.22, 0.06, 0.015),
     new THREE.MeshStandardMaterial({ color: 0x0284c7 })
   );
-  assets.materials.finishBox(cdnBadge, 'panel');
+  finishNetwork(cdnBox, cdnBadge, 'CDN');
   cdnBadge.position.set(0, 0.1, 0.132);
   cdnGroup.add(cdnBadge);
   cdnGroup.position.set(-0.25, 0, 0);
@@ -164,7 +165,7 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
     new THREE.BoxGeometry(0.92, 0.09, 0.14),
     new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.72, roughness: 0.28 })
   );
-  assets.materials.finishBox(clampTrough, 'clamp');
+  finishClamp(clampTrough);
   clampTrough.position.set(-0.32, 0.1, 0.56);
   clampGroup.add(clampTrough);
 

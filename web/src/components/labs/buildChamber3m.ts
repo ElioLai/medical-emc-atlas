@@ -1,3 +1,4 @@
+import { createAntennaFinish } from './instrumentAtlas';
 import { LabAssets } from './assets';
 import { finishTaper } from './finishes';
 import * as THREE from 'three';
@@ -239,6 +240,7 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
   turntableRoot.add(eutGroup);
 
   // 6. Non-Conductive Antenna Mast (at x = +1.5, z = 0 -> 3.0 m from turntable)
+  const finishAntenna = createAntennaFinish();
   const mastGroup = new THREE.Group();
   mastGroup.position.set(1.5, 0, 0);
   const mastMat = new THREE.MeshStandardMaterial({
@@ -259,6 +261,7 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
     new THREE.BoxGeometry(0.18, 0.22, 0.18),
     new THREE.MeshStandardMaterial({ color: 0x0b6e7f, roughness: 0.4 })
   );
+  finishAntenna(carriage, 'carriage');
   carriage.position.set(0.32, 1.55, 0);
   mastGroup.add(carriage);
 
@@ -285,6 +288,7 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
   // Main boom extending from mast toward EUT (-X)
   const boom = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.85, 12), boomMat);
   boom.rotation.z = Math.PI / 2;
+  finishAntenna(boom, 'spar');
   boom.position.set(-0.08, 0, 0);
   antennaBody.add(boom);
 
@@ -295,6 +299,7 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
     const xPos = -0.45 + t * 0.52;
     const elem = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, len, 8), elemMat);
     elem.rotation.x = Math.PI / 2; // Horizontal polarization by default (elements along Z)
+    finishAntenna(elem, 'rod');
     elem.position.set(xPos, 0, 0);
     antennaBody.add(elem);
   }
@@ -305,6 +310,7 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
     wing.material = elemMat.clone();
     wing.material.side = THREE.DoubleSide;
     wing.rotation.x = side > 0 ? Math.PI / 2 : -Math.PI / 2;
+    finishAntenna(wing, 'wing');
     wing.position.set(0.16, 0, side * 0.24);
     antennaBody.add(wing);
   }
@@ -320,7 +326,6 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
     roughness: 0.24,
     side: THREE.DoubleSide,
   });
-  finishTaper(hornMat, true);
   const hornWaveguideMat = new THREE.MeshStandardMaterial({
     color: 0x334155,
     metalness: 0.65,
@@ -333,11 +338,13 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
     boomMat
   );
   hornBoom.rotation.z = Math.PI / 2;
+  finishAntenna(hornBoom, 'spar');
   hornBoom.position.set(0.14, 0, 0);
   hornAntennaBody.add(hornBoom);
 
   // Rectangular waveguide feed chamber
   const feedBox = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.12, 0.14), hornWaveguideMat);
+  finishAntenna(feedBox, 'feed');
   feedBox.position.set(-0.08, 0, 0);
   hornAntennaBody.add(feedBox);
 
@@ -348,6 +355,7 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
   );
   hornFlare.rotation.z = Math.PI / 2; // Open wide mouth faces -X
   hornFlare.rotation.x = Math.PI / 4; // Square aperture aligned cleanly with Y/Z
+  finishAntenna(hornFlare, 'horn');
   hornFlare.position.set(-0.33, 0, 0);
   hornAntennaBody.add(hornFlare);
 
@@ -361,9 +369,9 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
 
   // Dual internal ridges inside the horn (defining feature of Double-Ridged Horn!)
   const ridgeMat = new THREE.MeshStandardMaterial({
-    color: 0xfbbf24,
-    metalness: 0.85,
-    roughness: 0.2,
+    color: 0xefcc8d,
+    metalness: 0.5,
+    roughness: 0.29,
   });
   for (const side of [-1, 1]) {
     const ridge = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.02, 0.07), ridgeMat);

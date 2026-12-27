@@ -1,3 +1,4 @@
+import { finishGun } from './instrumentAtlas';
 import { createPulseTrail } from './pulseTrail';
 import { LabAssets } from './assets';
 import * as THREE from 'three';
@@ -213,12 +214,11 @@ export const buildEsdBench: LabSceneBuilder = (scene) => {
 
   // Barrel along -Z so gun points cleanly toward -Z by default
   const barrel = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.075, 0.24), gunBodyMat);
-  assets.materials.finishBox(barrel, 'barrel');
   barrel.position.set(0, 0, 0.12);
   gunGroup.add(barrel);
 
   const grip = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.14, 0.06), gunAccentMat);
-  assets.materials.finishBox(grip, 'grip');
+  finishGun(barrel, grip);
   grip.position.set(0, -0.09, 0.17);
   grip.rotation.x = 0.24;
   gunGroup.add(grip);

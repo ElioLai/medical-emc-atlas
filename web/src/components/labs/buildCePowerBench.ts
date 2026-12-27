@@ -1,3 +1,4 @@
+import { finishNetwork } from './instrumentAtlas';
 import { createPulseTrail } from './pulseTrail';
 import { LabAssets } from './assets';
 import * as THREE from 'three';
@@ -186,7 +187,7 @@ export const buildCePowerBench: LabSceneBuilder = (scene) => {
     new THREE.BoxGeometry(0.32, 0.2, 0.02),
     new THREE.MeshStandardMaterial({ color: 0x0b6e7f, roughness: 0.4 })
   );
-  assets.materials.finishBox(lisnFront, 'panel');
+  finishNetwork(lisnBody, lisnFront, 'LISN');
   lisnFront.position.set(0.28, 0.12, -0.085);
   lisnGroup.add(lisnFront);
 
