@@ -28,7 +28,7 @@ export type CableFinish = 'coax' | 'signal' | 'bundle' | 'fiber' | 'bleeder' | '
 export class LabMaterials {
   readonly screen = new THREE.MeshBasicMaterial({ map: createEcgScreenTexture(), toneMapped: false });
   private readonly solids = new Map<Surface, THREE.MeshStandardMaterial>();
-  private readonly maps = new Map<string, THREE.CanvasTexture>();
+  private readonly maps = new Map<Finish, THREE.CanvasTexture>();
 
   solid(name: Surface) {
     let material = this.solids.get(name);
@@ -48,24 +48,18 @@ export class LabMaterials {
     finish: Finish,
     front: '+x' | '+z' = '+z'
   ) {
-    const { width, height } = mesh.geometry.parameters;
-    const horizontal = finish === 'winding' && width > height;
-    const key = horizontal ? 'winding-horizontal' : finish;
-    let map = this.maps.get(key);
+    let map = this.maps.get(finish);
     if (!map) {
-      map = createFinishTexture(finish, horizontal);
-      this.maps.set(key, map);
+      map = createFinishTexture(finish);
+      this.maps.set(finish, map);
     }
-    const medical = finish === 'display' || finish === 'cabinet';
-    mapBoxFaces(mesh.geometry, front, medical);
+    mapBoxFaces(mesh.geometry, front);
     mesh.material.color.set(0xffffff);
     mesh.material.map = map;
-    mesh.material.roughness = medical ? 0.36 : 0.5;
-    if (medical) {
-      mesh.material.userData.highlightStrength = 0.12;
-      mesh.material.bumpMap = map;
-      mesh.material.bumpScale = 0.27;
-    }
+    mesh.material.roughness = 0.36;
+    mesh.material.userData.highlightStrength = 0.12;
+    mesh.material.bumpMap = map;
+    mesh.material.bumpScale = 0.27;
     mesh.castShadow = true;
   }
 }

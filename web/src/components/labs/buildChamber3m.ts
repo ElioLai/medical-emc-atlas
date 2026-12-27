@@ -1,6 +1,6 @@
 import { createAntennaFinish } from './instrumentAtlas';
 import { LabAssets } from './assets';
-import { finishTaper } from './finishes';
+import { absorberMaterial, finishTurntable, tintFoam } from './chamberSurfaces';
 import * as THREE from 'three';
 import {
   applyComponentHighlight,
@@ -69,13 +69,7 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
   // Instanced pyramidal RF absorbers (high performance, 1 draw call!)
   const coneGeo = new THREE.ConeGeometry(0.19, 0.42, 4);
   coneGeo.rotateY(Math.PI / 4);
-  const coneMat = new THREE.MeshStandardMaterial({
-    color: 0x26415e,
-    roughness: 0.88,
-    metalness: 0.05,
-  });
-
-  finishTaper(coneMat);
+  const coneMat = absorberMaterial();
   const backCols = 22;
   const rows = 12;
   const leftCols = 14;
@@ -103,6 +97,7 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
     }
   }
   instancedCones.instanceMatrix.needsUpdate = true;
+  tintFoam(instancedCones);
   absorberGroup.add(instancedCones);
 
   // Removable floor absorbers shown in RS mode (placed between antenna and turntable)
@@ -120,6 +115,7 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
     }
   }
   floorCones.instanceMatrix.needsUpdate = true;
+  tintFoam(floorCones);
   rsFloorAbsorberGroup.add(floorCones);
   rsFloorAbsorberGroup.visible = false;
   absorberGroup.add(rsFloorAbsorberGroup);
@@ -135,15 +131,16 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
   const turntableDiskGroup = new THREE.Group();
   const ttDisk = new THREE.Mesh(
     new THREE.CylinderGeometry(1.08, 1.08, 0.025, 48),
-    new THREE.MeshStandardMaterial({ color: 0xb8c5d6, metalness: 0.55, roughness: 0.3 })
+    new THREE.MeshStandardMaterial()
   );
+  finishTurntable(ttDisk);
   ttDisk.position.y = 0.012;
   ttDisk.receiveShadow = true;
   turntableDiskGroup.add(ttDisk);
 
   const ttRing = new THREE.Mesh(
     new THREE.TorusGeometry(1.09, 0.016, 12, 64),
-    new THREE.MeshStandardMaterial({ color: 0x0b6e7f, metalness: 0.4, roughness: 0.4 })
+    new THREE.MeshStandardMaterial({ color: 0x314e5e, metalness: 0.42, roughness: 0.5 })
   );
   ttRing.rotation.x = Math.PI / 2;
   ttRing.position.y = 0.022;

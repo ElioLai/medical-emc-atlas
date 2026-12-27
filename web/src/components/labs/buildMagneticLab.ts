@@ -1,3 +1,4 @@
+import { finishCoil, finishProbe } from './magneticSurfaces';
 import { LabAssets } from './assets';
 import * as THREE from 'three';
 import {
@@ -79,11 +80,7 @@ export const buildMagneticLab: LabSceneBuilder = (scene) => {
   coilPivot.position.set(0, 0.94, 0);
   root.add(coilPivot);
 
-  const coilMat = new THREE.MeshStandardMaterial({
-    color: 0x0b6e7f,
-    metalness: 0.65,
-    roughness: 0.28,
-  });
+  const coilMat = new THREE.MeshStandardMaterial();
   const barThick = 0.032;
   const sideLen = 1.05;
   const half = sideLen / 2;
@@ -96,10 +93,7 @@ export const buildMagneticLab: LabSceneBuilder = (scene) => {
   leftBar.position.x = -half;
   const rightBar = new THREE.Mesh(new THREE.BoxGeometry(barThick, sideLen, barThick), coilMat);
   rightBar.position.x = half;
-  for (const bar of [topBar, botBar, leftBar, rightBar]) {
-    bar.material = coilMat.clone();
-    assets.materials.finishBox(bar, 'winding');
-  }
+  finishCoil([topBar, botBar, leftBar, rightBar]);
   coilPivot.add(topBar, botBar, leftBar, rightBar);
 
   // Animated magnetic flux rings passing perpendicular through the coil (along local Z)
@@ -137,6 +131,7 @@ export const buildMagneticLab: LabSceneBuilder = (scene) => {
     new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4 })
   );
   matchBox.position.set(0, -0.09, 0.07);
+  finishProbe(copperRing, matchBox, spacerPin);
   loopGroup.add(matchBox);
 
   // Glowing alternating magnetic field pulse halo
