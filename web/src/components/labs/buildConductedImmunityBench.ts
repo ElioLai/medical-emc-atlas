@@ -1,3 +1,4 @@
+import { createPulseTrail } from './pulseTrail';
 import { finishBox } from './finishes';
 import * as THREE from 'three';
 import {
@@ -218,15 +219,7 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
   root.add(pwrLine);
 
   // Animated injected pulse spheres traveling CDN -> EUT
-  const pulseParticles: THREE.Mesh[] = [];
-  for (let i = 0; i < 6; i++) {
-    const p = new THREE.Mesh(
-      new THREE.SphereGeometry(0.024, 10, 10),
-      new THREE.MeshBasicMaterial({ color: 0x0ea5e9 })
-    );
-    root.add(p);
-    pulseParticles.push(p);
-  }
+  const injectionTrail = createPulseTrail(root, 0.024);
 
   // L2 Dimension Overlays
   const l2Group = new THREE.Group();
@@ -324,7 +317,11 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
           : mode === 'dips'
           ? 0xeab308
           : 0x0ea5e9;
-      const speed = mode === 'eft' ? 1.15 : mode === 'surge' ? 0.45 : 0.65;
+      // Keep the Dips window and status LED in sync. Do not restart midway through a trail.
+      const period = mode === 'eft' ? 2.4 : mode === 'surge' ? 4.5 : 3.2;
+      const progress = mode === 'dips'
+        ? ((elapsed + 0.55) % period) / 2.35
+        : (elapsed % period) / (period * 0.86);
 
       // Simulate voltage dip/interruption alarm LED in Dips mode
       const isDipWindow = mode === 'dips' && (elapsed % 3.2) > 1.8 && (elapsed % 3.2) < 2.65;
@@ -334,15 +331,13 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
       (flStatusLed.material as THREE.MeshStandardMaterial).color.setHex(ledColor);
       (flStatusLed.material as THREE.MeshStandardMaterial).emissive.setHex(ledColor);
 
-      pulseParticles.forEach((p, i) => {
-        const u = (elapsed * speed + i / pulseParticles.length) % 1;
-        const x = cdnGroup.position.x + 0.12 + u * (0.28 - cdnGroup.position.x);
-        const y = 0.12 + Math.sin(u * Math.PI) * 0.04;
-        p.position.set(x, y, 0);
-        p.visible = !isDipWindow;
-        (p.material as THREE.MeshBasicMaterial).color.setHex(modeColor);
-        const s = mode === 'surge' ? 1.45 : 1.0;
-        p.scale.set(s, s, s);
+      injectionTrail(isDipWindow ? -1 : progress, modeColor, (position, u) => {
+        // Follow the visible cable between its existing endpoints as the CDN moves.
+        position.set(
+          THREE.MathUtils.lerp(attr.getX(2), attr.getX(3), u),
+          THREE.MathUtils.lerp(attr.getY(2), attr.getY(3), u),
+          0
+        );
       });
 
       const levelMap: Record<string, string> = {

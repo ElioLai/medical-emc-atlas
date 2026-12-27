@@ -57,6 +57,9 @@ export function LabViewer({
   const [tier, setTier] = useState<DifficultyTier>('l1');
   const [eutMount, setEutMount] = useState<EutMount>('tabletop');
   const [coilAxis, setCoilAxis] = useState<'X' | 'Y' | 'Z'>('Z');
+  const [rate, setRate] = useState(() =>
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0.5 : 1
+  );
   const [playing, setPlaying] = useState<boolean>(true);
   const [polarization, setPolarization] = useState<'H' | 'V'>('H');
   const [selectedCompId, setSelectedCompId] = useState<string>(config.components[0].id);
@@ -69,8 +72,10 @@ export function LabViewer({
   const [webglError, setWebglError] = useState<string | null>(null);
 
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const stateRef = useRef({ modeId, tier, playing, polarization, eutMount, coilAxis });
-  stateRef.current = { modeId, tier, playing, polarization, eutMount, coilAxis };
+  const stateRef = useRef({ modeId, tier, playing, polarization, eutMount, coilAxis, rate });
+  useEffect(() => {
+    stateRef.current = { modeId, tier, playing, polarization, eutMount, coilAxis, rate };
+  }, [modeId, tier, playing, polarization, eutMount, coilAxis, rate]);
 
   const highlightFnRef = useRef<((id: string | null) => void) | null>(null);
   const resetCamFnRef = useRef<(() => void) | null>(null);
@@ -222,6 +227,7 @@ export function LabViewer({
     let rafId = 0;
     let lastTime: number | undefined;
     let hudAccum = 0;
+    let previous: typeof stateRef.current | undefined;
 
     const tick = (now: number) => {
       rafId = requestAnimationFrame(tick);
@@ -229,7 +235,15 @@ export function LabViewer({
       const dt = lastTime === undefined ? 0 : Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
 
-      const latestTelemetry = controller.update(dt, stateRef.current);
+      const state = stateRef.current;
+      // Freeze interpolated equipment too. If the user changes the setup while
+      // paused, settle its transforms once without advancing the scene clock.
+      const setupChanged = !previous || previous.modeId !== state.modeId
+        || previous.eutMount !== state.eutMount || previous.coilAxis !== state.coilAxis
+        || previous.polarization !== state.polarization;
+      const step = state.playing ? dt * state.rate : setupChanged ? 1 : 0;
+      const latestTelemetry = controller.update(step, state);
+      previous = state;
       controls.update();
       renderer.render(scene, camera);
 
@@ -412,6 +426,15 @@ export function LabViewer({
             </div>
 
             <div className="stage-actions">
+              <label className="playback-rate">
+                演示速度
+                <select value={rate} onChange={(event) => setRate(Number(event.target.value))}>
+                  <option value={0.25}>0.25×</option>
+                  <option value={0.5}>0.5×</option>
+                  <option value={0.75}>0.75×</option>
+                  <option value={1}>1×</option>
+                </select>
+              </label>
               {config.id === 'chamber-3m' && (
                 <button
                   type="button"

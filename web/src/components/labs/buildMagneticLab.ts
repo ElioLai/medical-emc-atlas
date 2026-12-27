@@ -139,7 +139,7 @@ export const buildMagneticLab: LabSceneBuilder = (scene) => {
 
   // Animated magnetic flux rings passing perpendicular through the coil (along local Z)
   const fluxRings: THREE.Mesh[] = [];
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 2; i++) {
     const r = new THREE.Mesh(
       new THREE.TorusGeometry(0.32, 0.008, 8, 36),
       new THREE.MeshBasicMaterial({ color: 0x0ea5e9, transparent: true, opacity: 0.55 })
@@ -263,9 +263,9 @@ export const buildMagneticLab: LabSceneBuilder = (scene) => {
         coilPivot.rotation.y += (targetRotY - coilPivot.rotation.y) * Math.min(1, dt * 6);
 
         fluxRings.forEach((ring, i) => {
-          const u = ((elapsed * 0.55 + i / fluxRings.length) % 1) * 2 - 1; // -1..+1
+          const u = ((elapsed / 6 + i / fluxRings.length) % 1) * 2 - 1; // -1..+1
           ring.position.z = u * 0.52;
-          (ring.material as THREE.MeshBasicMaterial).opacity = (1 - Math.abs(u)) * 0.65;
+          (ring.material as THREE.MeshBasicMaterial).opacity = 0.46 * Math.cos(u * Math.PI / 2) ** 2;
         });
 
         return {
@@ -282,9 +282,11 @@ export const buildMagneticLab: LabSceneBuilder = (scene) => {
         const desired = new THREE.Vector3(pf.dx, baseY + pf.dy, 0.195);
         loopGroup.position.lerp(desired, Math.min(1, dt * 6));
 
-        const pulse = 0.8 + 0.35 * Math.sin(elapsed * 12);
+        // One soft envelope per scan step instead of a rapidly flashing halo.
+        const envelope = Math.sin(Math.PI * ((elapsed % 2.6) / 2.6)) ** 2;
+        const pulse = 0.88 + 0.18 * envelope;
         proxHalo.scale.set(pulse, pulse, 1);
-        (proxHalo.material as THREE.MeshBasicMaterial).opacity = 0.45 + 0.4 * Math.abs(Math.sin(elapsed * 12));
+        (proxHalo.material as THREE.MeshBasicMaterial).opacity = 0.26 + 0.3 * envelope;
 
         return {
           primaryLabel: '当前扫描频点',

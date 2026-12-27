@@ -1,3 +1,4 @@
+import { createPulseTrail } from './pulseTrail';
 import { finishBox } from './finishes';
 import * as THREE from 'three';
 import {
@@ -344,15 +345,7 @@ export const buildEsdBench: LabSceneBuilder = (scene) => {
   loopLabel.position.set(-0.46, 0.56, 0.62);
   l3Group.add(loopLabel);
 
-  const pulseParticles: THREE.Mesh[] = [];
-  for (let i = 0; i < 6; i++) {
-    const p = new THREE.Mesh(
-      new THREE.SphereGeometry(0.022, 10, 10),
-      new THREE.MeshBasicMaterial({ color: 0x0ea5e9 })
-    );
-    l3Group.add(p);
-    pulseParticles.push(p);
-  }
+  const returnTrail = createPulseTrail(l3Group, 0.022);
   l3Group.visible = false;
   root.add(l3Group);
 
@@ -490,7 +483,7 @@ export const buildEsdBench: LabSceneBuilder = (scene) => {
         : isAir
         ? airTargetsTable
         : contactTargetsTable;
-      const cycleSec = 2.8;
+      const cycleSec = 4.8;
       const idx = Math.floor(elapsed / cycleSec) % targets.length;
       const localT = (elapsed % cycleSec) / cycleSec;
       const target = targets[idx];
@@ -500,18 +493,15 @@ export const buildEsdBench: LabSceneBuilder = (scene) => {
       const desiredPos = target.pos.clone().add(new THREE.Vector3(0, 0, (1 - approach) * 0.12));
       gunGroup.position.lerp(desiredPos, Math.min(1, dt * 7));
 
-      // Spark flashes near peak approach
-      const sparkMat = sparkMesh.material as THREE.MeshBasicMaterial;
-      if (localT > 0.3 && localT < 0.56) {
-        sparkMesh.position.copy(target.spark);
-        sparkMat.opacity = 0.92 * Math.sin(((localT - 0.3) / 0.26) * Math.PI);
-        sparkMat.color.setHex(isAir ? 0x60a5fa : 0x38bdf8);
-        sparkMesh.rotation.y += dt * 16;
-        const s = 0.8 + Math.random() * 0.65;
-        sparkMesh.scale.set(s, s, s);
-      } else {
-        sparkMat.opacity = 0;
-      }
+      // Deterministic envelope: one smooth highlight per discharge, even when paused.
+      const sparkPhase = THREE.MathUtils.clamp((localT - 0.3) / 0.2, 0, 1);
+      const envelope = Math.sin(sparkPhase * Math.PI) ** 2;
+      sparkMesh.visible = sparkPhase > 0 && sparkPhase < 1;
+      sparkMesh.position.copy(target.spark);
+      sparkMesh.material.opacity = 0.8 * envelope;
+      sparkMesh.material.color.setHex(isAir ? 0x60a5fa : 0x38bdf8);
+      sparkMesh.rotation.y = sparkPhase * Math.PI / 2;
+      sparkMesh.scale.setScalar(0.85 + 0.32 * envelope);
 
       // Update 2m return cable curve from gun grip to GRP clamp
       const gripWorld = gunGroup.position.clone().add(new THREE.Vector3(0, -0.14, 0.17));
@@ -536,9 +526,10 @@ export const buildEsdBench: LabSceneBuilder = (scene) => {
           new THREE.Vector3(gripWorld.x - 0.18, 0.45, gripWorld.z + 0.28),
           gripWorld,
         ]);
-        pulseParticles.forEach((p, i) => {
-          const u = (elapsed * 0.55 + i / pulseParticles.length) % 1;
-          p.position.copy(loopCurve.getPoint(u));
+        // Show one return after the discharge, before the next target is selected.
+        loopCurve.arcLengthDivisions = 48;
+        returnTrail((localT - 0.4) / 0.55, 0x0284c7, (position, u) => {
+          loopCurve.getPointAt(u, position);
         });
       }
 

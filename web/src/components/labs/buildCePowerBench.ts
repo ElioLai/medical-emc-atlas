@@ -1,3 +1,4 @@
+import { createPulseTrail } from './pulseTrail';
 import { finishBox } from './finishes';
 import * as THREE from 'three';
 import {
@@ -304,17 +305,20 @@ export const buildCePowerBench: LabSceneBuilder = (scene) => {
   root.add(coaxMesh);
 
   // Animated noise pulses traveling along EUT -> LISN -> Receiver
-  const pulseGroup = new THREE.Group();
-  const pulses: THREE.Mesh[] = [];
-  for (let i = 0; i < 6; i++) {
-    const m = new THREE.Mesh(
-      new THREE.SphereGeometry(0.024, 10, 10),
-      new THREE.MeshBasicMaterial({ color: 0x0ea5e9 })
-    );
-    pulseGroup.add(m);
-    pulses.push(m);
-  }
-  root.add(pulseGroup);
+  const noiseTrail = createPulseTrail(root, 0.024);
+  // Cache the original two illustration paths and sample by distance.
+  const paths = [false, true].map((isFloor) => {
+    const startPt = isFloor
+      ? new THREE.Vector3(-0.38, 0.35, -0.22)
+      : new THREE.Vector3(-0.44, 0.86, -0.25);
+    return new THREE.CatmullRomCurve3([
+      startPt,
+      new THREE.Vector3(-0.1, isFloor ? 0.2 : 0.45, -0.24),
+      new THREE.Vector3(0.28, 0.14, -0.24),
+      new THREE.Vector3(0.75, 0.12, 0.02),
+      new THREE.Vector3(0.95, 0.72, 0.14),
+    ]);
+  });
 
   // L2 Dimension Overlays
   const l2Group = new THREE.Group();
@@ -410,22 +414,9 @@ export const buildCePowerBench: LabSceneBuilder = (scene) => {
       ceOnlyL2.visible = !isPower;
       l3Group.visible = state.tier === 'l3' && !isPower;
 
-      // Update noise flow path based on tabletop vs floor-standing
-      const startPt = isFloor
-        ? new THREE.Vector3(-0.38, 0.35, -0.22)
-        : new THREE.Vector3(-0.44, 0.86, -0.25);
-      const flowCurve = new THREE.CatmullRomCurve3([
-        startPt,
-        new THREE.Vector3(-0.1, isFloor ? 0.2 : 0.45, -0.24),
-        new THREE.Vector3(0.28, 0.14, -0.24),
-        new THREE.Vector3(0.75, 0.12, 0.02),
-        new THREE.Vector3(0.95, 0.72, 0.14),
-      ]);
-      const colorHex = isPower ? 0x10b981 : 0x0ea5e9;
-      pulses.forEach((p, i) => {
-        const u = (elapsed * 0.45 + i / pulses.length) % 1;
-        p.position.copy(flowCurve.getPoint(u));
-        (p.material as THREE.MeshBasicMaterial).color.setHex(colorHex);
+      const flowCurve = paths[isFloor ? 1 : 0];
+      noiseTrail((elapsed % 4.5) / 4, isPower ? 0x10b981 : 0x0284c7, (position, u) => {
+        flowCurve.getPointAt(u, position);
       });
 
       return {
