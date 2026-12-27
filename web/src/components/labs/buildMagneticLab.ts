@@ -172,8 +172,8 @@ export const buildMagneticLab: LabSceneBuilder = (scene) => {
   const disposeLighting = lightLab(scene);
 
   return {
-    cameraDefaultPos: new THREE.Vector3(1.22, 1.66, 2.52),
-    cameraDefaultTarget: new THREE.Vector3(0, 0.81, 0),
+    cameraDefaultPos: new THREE.Vector3(2.07, 2, 4.28),
+    cameraDefaultTarget: new THREE.Vector3(-0.07, 0.36, 0),
 
     update(dt, state): LabTelemetry {
       if (state.playing) elapsed += dt;

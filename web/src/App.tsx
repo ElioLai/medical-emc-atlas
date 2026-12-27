@@ -53,22 +53,19 @@ function Atlas() {
   useLayoutEffect(() => { window.scrollTo(0, 0); }, [page]);
 
   const navItems: { id: PageId; label: string; short: string; icon: typeof Box }[] = [
-    { id: 'lab', label: tr('3D 互动实验室'), short: tr('实验室'), icon: Box },
-    { id: 'matrix', label: tr('规则与对照'), short: tr('查表'), icon: Table2 },
+    { id: 'lab', label: tr('3D 实验室'), short: tr('实验室'), icon: Box },
+    { id: 'matrix', label: tr('规则对照'), short: tr('查表'), icon: Table2 },
     { id: 'atlas', label: tr('标准全景'), short: tr('标准'), icon: Layers },
-    { id: 'audit', label: tr('核对与架构'), short: tr('核对'), icon: ClipboardCheck },
+    { id: 'audit', label: tr('核对状态'), short: tr('核对'), icon: ClipboardCheck },
   ];
 
   return (
-    <div className="app-shell">
+    <div className="app-shell" data-page={page}>
       <header className="app-header">
         <div className="header-inner">
           <div className="brand" title={tr('医疗 EMC 跨标准学习图谱')}>
             <img className="brand-mark" src={brand} alt="" width="44" height="44" />
-            <div className="brand-text">
-              <span className="brand-title">EMC Atlas</span>
-              <span className="brand-sub">YY 9706.102—2021 · IEC 60601-1-2 Ed 4.1</span>
-            </div>
+            <span className="brand-title">EMC Atlas</span>
           </div>
 
           <nav className="main-nav" aria-label={tr("主导航")}>
@@ -95,22 +92,22 @@ function Atlas() {
       </header>
 
       <main className="app-main">
-        <div className="disclaimer-strip" role="note">
-          <Info size={15} aria-hidden="true" />
-          <span>
-            <strong>{tr("溯源声明：")}</strong>{tr("本平台聚焦现行核心医疗 EMC 标准，所有数值均标注条款出处与核对状态，仅供学习与合规预研参考，正式申报请以现行有效标准原文为准。")}
-          </span>
-        </div>
-
         {page === 'lab' && (
           <LabViewer
-            key={activeSceneId}
             activeSceneId={activeSceneId}
             activeModeId={activeModeId}
             onSelectScene={handleJumpToLab}
             onOpenTestItem={handleOpenTestItem}
           />
         )}
+
+        <div className="disclaimer-strip" role="note">
+          <Info size={15} aria-hidden="true" />
+          <span>
+            {page === 'lab' && <span className="standards-scope">YY 9706.102—2021 · IEC 60601-1-2 Ed 4.1</span>}
+            <strong>{tr("溯源声明：")}</strong>{tr("本平台聚焦现行核心医疗 EMC 标准，所有数值均标注条款出处与核对状态，仅供学习与合规预研参考，正式申报请以现行有效标准原文为准。")}
+          </span>
+        </div>
 
         {page === 'matrix' && (
           <RulesMatrix

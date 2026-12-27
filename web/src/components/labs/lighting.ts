@@ -15,10 +15,10 @@ const ceilingReflection: THREE.MeshStandardMaterial['onBeforeCompile'] = (shader
 };
 
 export function lightLab(scene: THREE.Scene, chamber = false) {
-  const sky = new THREE.HemisphereLight(0xf2f8ff, 0xbfc5cc, chamber ? 1.06 : 1.16);
-  const key = new THREE.DirectionalLight(0xfff7ea, 1.48);
+  const sky = new THREE.HemisphereLight(0xf2f8ff, 0xcad6ed, chamber ? 1.42 : 1.28);
+  const key = new THREE.DirectionalLight(0xfff7ee, chamber ? 2.15 : 1.84);
   key.position.set(-3.8, 8, 3.2);
-  const fill = new THREE.DirectionalLight(0xddecff, 0.52);
+  const fill = new THREE.DirectionalLight(0xddecff, 0.66);
   fill.position.set(4, 3, -2);
   scene.add(sky, key, fill);
 

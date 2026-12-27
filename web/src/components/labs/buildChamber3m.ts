@@ -3,7 +3,7 @@ import { lightLab } from './lighting';
 import { finishChamberFixtures } from './fixtureSurfaces';
 import { createAntennaFinish } from './instrumentAtlas';
 import { LabAssets } from './assets';
-import { absorberMaterial, finishTurntable, tintFoam } from './chamberSurfaces';
+import { absorberMaterial, finishTurntable, shadeWalls, tintFoam } from './chamberSurfaces';
 import * as THREE from 'three';
 import {
   applyComponentHighlight,
@@ -36,17 +36,13 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
   floor.receiveShadow = true;
   root.add(floor);
 
-  const floorGrid = new THREE.GridHelper(7.4, 15, 0x94a3b8, 0xcbd5e1);
+  const floorGrid = new THREE.GridHelper(7.4, 15, 0xc3d2e4, 0xe0ecfc);
   floorGrid.position.set(0, 0.002, 0);
   root.add(floorGrid);
 
   // 2. Cutaway Semi-Anechoic Walls with Instanced Pyramidal Absorbers (Back + Left walls)
   const absorberGroup = new THREE.Group();
-  const wallShellMat = new THREE.MeshStandardMaterial({
-    color: 0x334155,
-    metalness: 0.35,
-    roughness: 0.65,
-  });
+  const wallShellMat = new THREE.MeshStandardMaterial();
 
   const backWall = new THREE.Mesh(new THREE.BoxGeometry(7.6, 4.6, 0.12), wallShellMat);
   backWall.position.set(0, 2.3, -2.6);
@@ -88,6 +84,7 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
   }
   instancedCones.instanceMatrix.needsUpdate = true;
   tintFoam(instancedCones);
+  shadeWalls(backWall, leftWall, instancedCones, backCols * rows);
   absorberGroup.add(instancedCones);
 
   // Removable floor absorbers shown in RS mode (placed between antenna and turntable)
@@ -388,6 +385,8 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
     new THREE.Plane(new THREE.Vector3(0, 0, 1), depth / 2),
     new THREE.Plane(new THREE.Vector3(0, 0, -1), depth / 2),
   ];
+  // The wider camera reveals the floor edges. Clip the helper at the same boundary as the waves.
+  floorGrid.material.clippingPlanes = room.slice(1);
   const sphere = new THREE.SphereGeometry(1, 48, 30);
   const contour = new THREE.TorusGeometry(1, 0.004, 6, 96);
   function waveSurface(geometry: THREE.BufferGeometry, color: number) {
@@ -405,6 +404,20 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
   }
   const direct = waveSurface(sphere, forward);
   const reflected = waveSurface(sphere, returning);
+  // Give the existing spherical fronts a thin readable rim. No extra meshes or render pass.
+  direct.material.onBeforeCompile = reflected.material.onBeforeCompile = shader => {
+    const varying = 'varying float incidence;\n';
+    shader.vertexShader = varying + shader.vertexShader.replace('#include <project_vertex>', `
+      #include <project_vertex>
+      incidence = dot(normalize(normalMatrix * normal), normalize(mvPosition.xyz));
+    `);
+    shader.fragmentShader = varying + shader.fragmentShader.replace('#include <opaque_fragment>', `
+      float rim = 1.0 - smoothstep(0.02, 0.22, abs(incidence));
+      diffuseColor.a *= 0.7 + 9.0 * rim;
+      outgoingLight += rim * (diffuse * 2.8 + 0.28);
+      #include <opaque_fragment>
+    `);
+  };
   const contact = waveSurface(contour, returning);
   contact.rotation.x = Math.PI / 2;
 
@@ -554,8 +567,8 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
   const disposeLighting = lightLab(scene, true);
 
   return {
-    cameraDefaultPos: new THREE.Vector3(2.55, 4.25, 6.7),
-    cameraDefaultTarget: new THREE.Vector3(0, 1.96, 0),
+    cameraDefaultPos: new THREE.Vector3(7.4, 4.67, 15.75),
+    cameraDefaultTarget: new THREE.Vector3(-0.23, 1.63, 0),
 
     update(dt, state): LabTelemetry {
       if (state.playing) {
@@ -687,12 +700,12 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
         receiver.set(x2, h2, 0);
         bounce.set(xReflRay, 0, 0);
         directRay.refresh();
-        directRay.show(radius / directRay.length, 0.72);
+        directRay.show(radius / directRay.length, 1);
         if (isReHf) {
           reflectedRay.hide();
         } else {
           reflectedRay.refresh();
-          reflectedRay.show(radius / reflectedRay.length, 0.7);
+          reflectedRay.show(radius / reflectedRay.length, 1);
         }
         directLabel.position.set(0, (h1 + h2) / 2 + 0.22, 0);
       }

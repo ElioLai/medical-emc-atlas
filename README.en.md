@@ -12,9 +12,9 @@ Choose **English** or **中文** in the header or an open rule dialog. Switching
 
 - Add `?lang=en` or `?lang=zh` to a page URL to share a specific language.
 - Choose a test and a tabletop or floor setup. Use **L1 Basics** to identify components, **L2 Setup** to inspect dimensions, and **L3 Theory** to explore coupling.
-- Drag to orbit, pinch or scroll to zoom, and select a component to read its notes. On a phone, use **Notes** and **Back to lab**.
-- On wide screens, use the panel buttons beside the scene title to hide the test directory or component notes. Expand the lab with the diagonal arrows. Select them again or press `Esc` to return.
-- On phones, switch pages with the bottom tabs. Swipe the test shortcuts or choose **All** to browse by lab. Use **Back to standards** to return to the selected card on the map.
+- The lab opens with both panels closed. Use **Test directory** to switch tests and **Component notes** to read explanations, source clauses and live parameters. Desktop panels open independently. Select the same control or press `Esc` to close a panel.
+- Drag to orbit, pinch or scroll to zoom, and select a device in the scene or by name below it. Use the focus button in the notes to inspect it up close. The playback controls include speed, zoom and reset. Use the diagonal arrows to expand the scene and press them again or use `Esc` to return.
+- On phones, **Tests** and **Notes** open as sheets. The animation pauses underneath and returns to its previous state when the sheet closes. Use **Fields** in the notes to control the overlays. In landscape the playback controls move to the right.
 - Search **Rules** by test, abbreviation, standard or clause in either language. Try `ESD`, `life support` or `Table 10`.
 - When a learning tab in a rule dialog has focus, use the arrow keys to switch levels or `Home` and `End` to jump to the first and last levels.
 
@@ -30,7 +30,7 @@ Launch the installed app once while online. Open **App** and wait for **Ready of
 
 The app checks for updates at launch, on reconnect and when returning after an hour. You can also check manually. Choose **Reload to update** when ready, or close every app window and browser tab for the site before reopening. Check the data date when offline.
 
-When storage is available, this browser or app remembers your page, side panels, lab setup, component, lesson level, rule filter and selected standard. Search text and expanded view are never stored. Progress does not sync across devices.
+When storage is available, this browser or app remembers your page, lab setup, component, lesson level, rule filter and selected standard. Search text, panel visibility and expanded view are never stored. Progress does not sync across devices.
 
 ## Run a fork
 

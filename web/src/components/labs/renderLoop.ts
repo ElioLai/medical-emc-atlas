@@ -8,6 +8,12 @@ export function createRenderLoop(
   let pending: number | undefined;
   let previous: number | undefined;
   let deadline = 0;
+  let steering = false;
+
+  function cameraChanged() {
+    steering = true;
+    invalidate();
+  }
 
   function invalidate() {
     if (pending === undefined && inView && !document.hidden) {
@@ -27,7 +33,9 @@ export function createRenderLoop(
     if (now + 0.5 < deadline) return invalidate();
 
     // Carry fractional frame time across refreshes on 90/120/165 Hz screens.
-    const interval = 1000 / (mobile.matches ? 30 : 60);
+    // The slow teaching animation needs only 30 frames/s. Keep desktop orbits responsive.
+    const interval = 1000 / (steering && !mobile.matches ? 60 : 30);
+    steering = false;
     deadline = deadline && now - deadline < interval ? deadline + interval : now + interval;
     const dt = previous === undefined ? 0 : Math.min(0.05, (now - previous) / 1000);
     previous = now;
@@ -50,6 +58,7 @@ export function createRenderLoop(
 
   return {
     invalidate,
+    cameraChanged,
     dispose() {
       inView = false;
       observer.disconnect();

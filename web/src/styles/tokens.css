@@ -43,7 +43,7 @@
   --shadow-md: 0 3px 18px rgb(29 45 80 / 5%), 0 1px 3px rgb(29 45 80 / 4%);
   --shadow-lg: 0 14px 52px rgb(23 38 74 / 15%);
   --container-max: 1640px;
-  --header-h: 68px;
+  --header-h: 62px;
   --gutter: clamp(1rem, 2vw, 2rem);
   --tab-bar-h: 0px;
 }
