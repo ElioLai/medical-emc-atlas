@@ -84,7 +84,7 @@ export function HandReferences({ s, close }: { s: State; close: () => void }) {
         </header>
         <article>
           <div className="current-ref">
-            <small>{t('接线待确认 · 非比例', 'Wiring pending review · Not to scale')}</small>
+            <small>{t('YY/IEC/CISPR 11 条款已核（GB 4824—2025 待核） · 非比例', 'YY/IEC/CISPR 11 verified (GB 4824—2025 pending) · Not to scale')}</small>
             <b>
               {s.mode.toUpperCase()} · {s.title}
             </b>

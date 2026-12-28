@@ -38,14 +38,14 @@ export function DataAuditPanel() {
           <div className="metric-label">{tr("结构化规则条目（双轨）")}</div>
           <div className="metric-value">{TEST_ITEMS.length * 2}</div>
           <div style={{ fontSize: '0.78rem', color: 'var(--verified-fg)' }}>
-            {tr("已核对")} {verifiedRules} {tr("条（YY 9706.102 全量核验）")}
+            {tr("已核对")} {verifiedRules} {tr("条（按源记录实时统计）")}
           </div>
         </div>
         <div className="metric-card">
-          <div className="metric-label">{tr("待补 IEC 原版复核条目")}</div>
+          <div className="metric-label">{tr("待完成原版逐项复核条目")}</div>
           <div className="metric-value">{draftRules}</div>
           <div style={{ fontSize: '0.78rem', color: 'var(--draft-fg)' }}>
-            {tr("当前依据公开 Ed 4.1 TRF 报告与技术白皮书标注")}
+            {tr("按 data/test-items.json 中 reviewStatus 汇总")}
           </div>
         </div>
         <div className="metric-card">
@@ -86,13 +86,13 @@ node scripts/validate_data.mjs`)}</pre>
               <code className="mono">data/relations.json</code> {tr("增加条目，前端全景图自动渲染，无需改组件代码。")}
             </li>
             <li>
-              <strong>{tr("扩展新 3D 场景（如 CE 传导发射 LISN 或 Surge 浪涌台）")}</strong>{tr("：在")}{' '}
+              <strong>{tr("扩展新 3D 场景（如专用患者耦合或现场大型设备布置）")}</strong>{tr("：在")}{' '}
               <code className="mono">data/labs/</code> {tr("新增场景 JSON，在")}{' '}
               <code className="mono">web/src/components/labs/sceneRegistry.ts</code> {tr("注册建模函数，并在")}{' '}
               <code className="mono">test-items.json</code> {tr("绑定")} <code className="mono">labSceneId</code> {tr("即可。")}
             </li>
             <li>
-              <strong>{tr("核对状态升级")}</strong>{tr("：当你补传 IEC 60601-1-2 Ed 4.1 原版 PDF 并逐项核对后，只需把对应条目的")}{' '}
+              <strong>{tr("核对状态升级")}</strong>{tr("：逐项完成官方原版 PDF 核对后，只需把对应条目的")}{' '}
               <code className="mono">reviewStatus</code> {tr("从")} <code className="mono">"draft"</code> {tr("改为")}{' '}
               <code className="mono">"verified"</code>{tr("，全站徽章自动同步更新。")}
             </li>

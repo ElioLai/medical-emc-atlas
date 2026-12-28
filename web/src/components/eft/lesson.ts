@@ -39,14 +39,14 @@ export function lesson(t: Copy, id: Part) {
         ),
         sourceTitle: t('怎样读懂 5/50 ns？', 'How to read 5/50 ns'),
         cite: '§3.1.16–3.1.17, §4, §6.2',
-        figure: t('图 2、3 · 第 13 页', 'Figs. 2–3 · p. 13'),
+        figure: t('图 2、3（IEC 61000-4-4:2012 第 13 页 / GB/T 17626.4—2018 第 6 页）', 'Figs. 2–3 (IEC 61000-4-4:2012 p. 13 / GB/T 17626.4—2018 p. 6)'),
         basis: t(
           '图 2 表示脉冲与脉冲群的关系。图 3 以 50 Ω 负载上的理想单脉冲为例，标称上升时间为 5 ns，半峰宽为 50 ns。',
           'Figure 2 relates pulses to bursts. Figure 3 illustrates an ideal pulse into 50 Ω with a nominal 5 ns rise time and 50 ns width at half peak.',
         ),
         inference: t(
           '比较波形时要使用相同的幅度基准和负载条件。把 50 ns 当作脉冲间隔，会混淆两个量。例如群内重复频率 100 kHz 对应的间隔是 10 μs，为 50 ns 的 200 倍。',
-          'Compare waveforms at the same reference levels and load. At 100 kHz the pulse spacing is 10 μs, or 200 times the 50 ns width.',
+          'Compare waveforms at the same reference levels and load. Treating 50 ns as the pulse spacing confuses two quantities. At 100 kHz the pulse spacing is 10 μs, or 200 times the 50 ns width.',
         ),
       };
     case 'ci-cdn':

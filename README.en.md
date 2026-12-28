@@ -12,7 +12,7 @@ Choose **English** or **中文** in the header or an open rule dialog. Switching
 
 - Add `?lang=en` or `?lang=zh` to a page URL to share a specific language.
 - Select **CE · Wired LAN** in the test directory or add `#ce-lan` to the site or standalone file URL. Follow the link through the AAN to the auxiliary equipment, then trace the RF output to the receiver. Select **Table 7 · Limits** to explore each class by frequency. Search for `LAN`, `Ethernet`, `ISN` or `AAN` under **Rules**.
-- The [wired network supplement](docs/ce-lan.md) follows GB 4824—2025 and CISPR 11:2024. Review of the GB source pages is pending. Confirm the intended use, cable specification and edition that applies to the product. The 13 original test records retain their review status.
+- The [wired network supplement](docs/ce-lan.md) follows GB 4824—2025 and CISPR 11:2024. CISPR 11:2024 Table 7 and cited clauses are verified against the IEC CMV original; the official Chinese GB 4824—2025 and CISPR 32:2015+AMD1:2019 texts remain pending. Confirm the intended use, cable specification and edition that applies to the product.
 - Use `#eft` or `#cs` to inspect the [revised immunity setups](docs/immunity-wiring.md). In EFT the black signal cable runs through the clamp while a separate teal coax feeds its plates. In the two-port CS example the EUT stands on a 0.10 m insulating pad. Each CDN sits on the reference plane with 0.20 m horizontal clearance from the EUT enclosure.
 - Choose a test and a tabletop or floor setup. Use **L1 Basics** to identify components and **L2 Setup** to inspect dimensions.
 - Open **Component notes** and choose **L3 Theory**. Select a component in the animation to explore **Intuition**, **Physics** and **Standards**.

@@ -1,27 +1,122 @@
 {
   "schemaVersion": "1.0.0",
   "layers": [
-    { "id": "general", "label": "通用安全总纲", "description": "定义基本安全与基本性能顶层框架" },
-    { "id": "collateral", "label": "EMC 核心并列标准", "description": "规定医疗器械 EMC 测试项目、限值与声明要求" },
-    { "id": "environment", "label": "环境补充并列标准", "description": "针对家庭护理、急救转运等特殊环境叠加加严要求" },
-    { "id": "basic-emission", "label": "发射基础方法标准", "description": "规定射频骚扰、谐波与闪烁的测量布置与限值" },
-    { "id": "basic-immunity", "label": "抗扰度基础方法标准", "description": "规定各类电磁干扰发生器、波形、暗室/台面布置方法" }
+    {
+      "id": "general",
+      "label": "通用安全总纲",
+      "description": "定义基本安全与基本性能顶层框架"
+    },
+    {
+      "id": "collateral",
+      "label": "EMC 核心并列标准",
+      "description": "规定医疗器械 EMC 测试项目、限值与声明要求"
+    },
+    {
+      "id": "environment",
+      "label": "环境补充并列标准",
+      "description": "针对家庭护理、急救转运等环境补充供电、B 类发射与机载辐射要求"
+    },
+    {
+      "id": "basic-emission",
+      "label": "发射基础方法标准",
+      "description": "规定射频骚扰、谐波与闪烁的测量布置与限值"
+    },
+    {
+      "id": "basic-immunity",
+      "label": "抗扰度基础方法标准",
+      "description": "规定各类电磁干扰发生器、波形、暗室/台面布置方法"
+    }
   ],
   "relations": [
-    { "from": "yy9706-102-2021", "to": "gb9706-1-2020", "type": "supplements", "label": "补充并列（第 1.3.1 条）" },
-    { "from": "yy9706-102-2021", "to": "iec60601-1-2-ed41", "type": "cross-track", "label": "中国 Ed 3.0 MOD ↔ 国际 Ed 4.1 对照" },
-    { "from": "yy9706-111-2021", "to": "yy9706-102-2021", "type": "overrides", "label": "家庭护理环境加严补充" },
-    { "from": "yy9706-112-2021", "to": "yy9706-102-2021", "type": "overrides", "label": "EMS 急救环境加严补充" },
-    { "from": "yy9706-102-2021", "to": "gb4824-2013", "type": "cites", "label": "表 1 射频发射（RE/CE）" },
-    { "from": "yy9706-102-2021", "to": "gb17625-1-2012", "type": "cites", "label": "表 1 谐波发射" },
-    { "from": "yy9706-102-2021", "to": "gb17625-2-2007", "type": "cites", "label": "表 1 电压波动与闪烁" },
-    { "from": "yy9706-102-2021", "to": "gbt17626-2-2018", "type": "cites", "label": "表 2 静电放电（ESD）" },
-    { "from": "yy9706-102-2021", "to": "gbt17626-3-2016", "type": "cites", "label": "表 3/4 射频辐射抗扰度（RS）" },
-    { "from": "yy9706-102-2021", "to": "gbt17626-4-2018", "type": "cites", "label": "表 2 电快速瞬变（EFT）" },
-    { "from": "yy9706-102-2021", "to": "gbt17626-5-2008", "type": "cites", "label": "表 2 浪涌（Surge）" },
-    { "from": "yy9706-102-2021", "to": "gbt17626-6-2017", "type": "cites", "label": "表 3/4 射频传导抗扰度（CS）" },
-    { "from": "yy9706-102-2021", "to": "gbt17626-8-2006", "type": "cites", "label": "表 2 工频磁场（PFMF）" },
-    { "from": "yy9706-102-2021", "to": "gbt17626-11-2008", "type": "cites", "label": "表 2/10/11 电压暂降与中断" },
-    { "from": "iec60601-1-2-ed41", "to": "iec61000-4-39-2017", "type": "cites", "label": "第 8.11 条 近场磁场（Ed 4.1 新增）" }
+    {
+      "from": "yy9706-102-2021",
+      "to": "gb9706-1-2020",
+      "type": "supplements",
+      "label": "补充并列（第 1.3.1 条）"
+    },
+    {
+      "from": "yy9706-102-2021",
+      "to": "iec60601-1-2-ed41",
+      "type": "cross-track",
+      "label": "中国 Ed 3.0 MOD ↔ 国际 Ed 4.1 对照"
+    },
+    {
+      "from": "yy9706-111-2021",
+      "to": "yy9706-102-2021",
+      "type": "supplements",
+      "label": "第 12 条补充（强制 GB 4824 B 类）"
+    },
+    {
+      "from": "yy9706-112-2021",
+      "to": "yy9706-102-2021",
+      "type": "supplements",
+      "label": "第 11 条补充（B 类与机载辐射）"
+    },
+    {
+      "from": "yy9706-102-2021",
+      "to": "gb4824-2013",
+      "type": "cites",
+      "label": "表 1 射频发射（RE/CE）"
+    },
+    {
+      "from": "yy9706-102-2021",
+      "to": "gb17625-1-2012",
+      "type": "cites",
+      "label": "表 1 谐波发射"
+    },
+    {
+      "from": "yy9706-102-2021",
+      "to": "gb17625-2-2007",
+      "type": "cites",
+      "label": "表 1 电压波动与闪烁"
+    },
+    {
+      "from": "yy9706-102-2021",
+      "to": "gbt17626-2-2018",
+      "type": "cites",
+      "label": "表 2 静电放电（ESD）"
+    },
+    {
+      "from": "yy9706-102-2021",
+      "to": "gbt17626-3-2016",
+      "type": "cites",
+      "label": "表 3/4 射频辐射抗扰度（RS）"
+    },
+    {
+      "from": "yy9706-102-2021",
+      "to": "gbt17626-4-2018",
+      "type": "cites",
+      "label": "表 2 电快速瞬变（EFT）"
+    },
+    {
+      "from": "yy9706-102-2021",
+      "to": "gbt17626-5-2008",
+      "type": "cites",
+      "label": "表 2 / §6.2.5.1 浪涌（Surge）"
+    },
+    {
+      "from": "yy9706-102-2021",
+      "to": "gbt17626-6-2017",
+      "type": "cites",
+      "label": "表 3/4 射频传导抗扰度（CS）"
+    },
+    {
+      "from": "yy9706-102-2021",
+      "to": "gbt17626-8-2006",
+      "type": "cites",
+      "label": "表 2 工频磁场（PFMF）"
+    },
+    {
+      "from": "yy9706-102-2021",
+      "to": "gbt17626-11-2008",
+      "type": "cites",
+      "label": "表 2/10/11 电压暂降与中断"
+    },
+    {
+      "from": "iec60601-1-2-ed41",
+      "to": "iec61000-4-39-2017",
+      "type": "cites",
+      "label": "第 8.11 条 近场磁场（Ed 4.1 新增）"
+    }
   ]
 }

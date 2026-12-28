@@ -225,14 +225,14 @@ export const topics: Record<Mode, Topic> = {
   },
   prox: {
     title: ['无线近场抗扰', 'Wireless RF proximity'],
-    question: ['为什么天线移近后还要换频点和调制？', 'Why change modulation as well as moving closer?'],
+    question: ['无线源贴近设备时，为什么还要换频点和调制？', 'Why change frequency and modulation for nearby radios?'],
     everyday: [
       '把手机放在音箱旁，偶尔能听到有节奏的杂音。机内某个输入可能把无线信号的包络转换成干扰，换一种发射方式，现象就可能变化。',
       "A phone near a speaker may produce a rhythmic buzz. A susceptible input can recover a wireless signal's envelope. Another transmission pattern may behave differently.",
     ],
     watch: [
-      '观察近距离照射、受照面和示例频点。试着切换极化，比较接口一侧与另一侧可能暴露的线路。',
-      'Watch the close illumination, exposed face and example frequency. Toggle polarization and compare which paths are exposed on each side.',
+      '动画以较近间距示意无线近场暴露（实测按 3 m，必要时可减至 1 m）。切换极化，比较接口一侧与另一侧可能暴露的线路。',
+      'The animation depicts close wireless exposure (actual tests use 3 m, reducible to 1 m). Toggle polarization and compare which paths are exposed on each side.',
     ],
     distinction: [
       '动画把转面和换频点放在一起演示。实际测试要逐项覆盖适用组合，每个面并非只对应一个频点。',

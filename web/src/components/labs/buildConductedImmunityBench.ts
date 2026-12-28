@@ -20,7 +20,7 @@ import {
  * - GRP >= 0.25mm metallic reference plane
  * - EUT & cables on 0.1m insulating support over GRP
  * - EFT cable length: Tabletop 0.5m vs Floor-standing 1.0m (GB/T 17626.4 Fig 11 & Fig 12)
- * - CS CDN distance: 0.1m ~ 0.3m + 50 Ohm termination on AE port (GB/T 17626.6 Fig 10)
+ * - CS CDN distance: 0.1m ~ 0.3m + single 50 Ohm termination on RF port of one non-injecting CDN (GB/T 17626.6 Fig 10 note b)
  */
 export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
   const assets = new LabAssets();
@@ -363,7 +363,7 @@ export const buildConductedImmunityBench: LabSceneBuilder = (scene) => {
       const levelMap: Record<string, string> = {
         eft: '±2 kV 电源 / ±1 kV 信号',
         surge: '±1 kV 线-线 / ±2 kV 线-地',
-        cs: '3 V（生命支持 ISM 10 V）',
+        cs: '3 V（YY 生命支持 ISM 10 V / IEC 4.1 6 V）',
         dips: isDipWindow ? '触发暂降/中断（监控报警）' : '100% UT 正常运行中',
       };
 

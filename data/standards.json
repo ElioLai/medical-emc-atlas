@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0.0",
-  "updatedAt": "2026-12-26",
+  "updatedAt": "2026-12-28",
   "standards": [
     {
       "id": "yy9706-102-2021",
@@ -15,7 +15,7 @@
       "publishDate": "2021-03-09",
       "effectiveDate": "2023-05-01",
       "summary": "中国现行医用电气设备（ME 设备/系统）EMC 核心并列标准。按「生命支持 vs 非生命支持」划分射频抗扰度等级，引用 GB 4824、GB 17625 及 GB/T 17626 系列基础标准。",
-      "keyNote": "注意：本版修改采用 IEC 60601-1-2:2007（Ed 3.0），不含 Ed 4.0/4.1 的无线近场（表 9）与近场磁场（IEC 61000-4-39）；家庭护理与急救环境加严要求另见 YY 9706.111 与 YY 9706.112。",
+      "keyNote": "注意：本版修改采用 IEC 60601-1-2:2007（Ed 3.0），不含 Ed 4.0/4.1 新增的无线近场（表 9），也不含 Ed 4.1（AMD1:2020）新增的近场磁场（IEC 61000-4-39）；家庭护理与急救环境的 B 类发射、供电与机载辐射补充见 YY 9706.111 与 YY 9706.112（抗扰度仍按本版执行）。",
       "driveRef": "01_CMDE_YY9706.102-2021_医用电气设备电磁兼容.pdf",
       "reviewStatus": "verified"
     },
@@ -23,7 +23,7 @@
       "id": "iec60601-1-2-ed41",
       "code": "IEC 60601-1-2:2014+AMD1:2020",
       "shortName": "IEC 60601-1-2 Ed 4.1（国际主流）",
-      "title": "Medical electrical equipment — Part 1-2: General requirements for basic safety and essential performance — Collateral Standard: Electromagnetic disturbances",
+      "title": "Medical electrical equipment — Part 1-2: General requirements for basic safety and essential performance — Collateral Standard: Electromagnetic disturbances — Requirements and tests",
       "layer": "collateral",
       "region": "INTL",
       "baseIec": "IEC 60601-1-2 Ed 4.1",
@@ -32,9 +32,9 @@
       "publishDate": "2020-09",
       "effectiveDate": "2020-09",
       "summary": "FDA 与 EU MDR 现行采信的国际医疗 EMC 并列标准。改为按「预期使用环境（专业医疗 / 家庭护理 / 特殊环境）」划分，ESD 加严至 ±8/±15 kV，并新增无线通信近场（8.10）与近场磁场抗扰度（8.11）。",
-      "keyNote": "当前参数提取自 Drive 中公开的 Ed 4.1 TRF 报告范例与技术白皮书，待补传官方 IEC 原版后完成最终核对。",
-      "driveRef": "16_Example_Report_IEC60601-1-2_Ed4.1_Ventoux_Ventilator.pdf",
-      "reviewStatus": "draft"
+      "keyNote": "已核对官方 IEC 60601-1-2:2014+AMD1:2020 CSV Final Version（印刷页=PDF 页）；Ed 4.1（AMD1:2020）主要新增 8.11/表 11 近场磁场、将宽电压双测规则改为相对最高额定电压 ≥25%（仅 CE 与暂降）并将表 8 CS 免测门槛由 <3 m 缩至 <1 m。",
+      "driveRef": "IEC_60601-1-2_2020-FV.pdf",
+      "reviewStatus": "verified"
     },
     {
       "id": "gb9706-1-2020",
@@ -49,7 +49,7 @@
       "publishDate": "2020-04-09",
       "effectiveDate": "2023-05-01",
       "summary": "所有医用电气设备的顶层通用标准。YY 9706.102—2021 作为其补充并列标准，共同定义“基本安全”与“基本性能”的判定基础。",
-      "keyNote": "YY 9706.102—2021 第 1.3.1 条明确：本部分是 GB 9706.1 的补充。",
+      "keyNote": "YY 9706.102—2021 第 1.3.1 条明确：本部分是 GB 9706.1 的补充。（注：当前临时库未附 GB 9706.1—2020 封面原件，代号、题名及 IEC 60601-1:2012 MOD 由 YY 9706.102/111/112 第 2 章佐证，发布/实施日期建议后续补传封面原件复核。）",
       "driveRef": "规范性引用（YY 9706.102—2021 第 2 章）",
       "reviewStatus": "verified"
     },
@@ -57,7 +57,7 @@
       "id": "yy9706-111-2021",
       "code": "YY 9706.111—2021",
       "shortName": "家庭护理环境并列标准",
-      "title": "医用电气设备 第 1-11 部分：在家庭护理环境中使用的医用电气设备和医用电气系统的要求",
+      "title": "医用电气设备 第 1-11 部分：基本安全和基本性能的通用要求 并列标准：在家庭护理环境中使用的医用电气设备和医用电气系统的要求",
       "layer": "environment",
       "region": "CN",
       "baseIec": "IEC 60601-1-11:2015 (MOD)",
@@ -65,16 +65,16 @@
       "statusLabel": "现行强制",
       "publishDate": "2021-03-09",
       "effectiveDate": "2023-05-01",
-      "summary": "补充规范家庭护理场景下 ME 设备的环境与 EMC 加严要求（如更严酷的射频场强与电网适应性），与 YY 9706.102—2021 协同适用。",
-      "keyNote": "v1 纳入全景定位，具体条款细项计划在 v2 从 Drive 原件逐页提取。",
+      "summary": "在 YY 9706.102—2021 基础上规定家庭护理环境的供电网适应性（第 4.1 条：85%–110% / 生命支持 80%–110%，12/24 V 直流跌落 30 s）并强制发射按 GB 4824 归为 B 类（第 12 条）；本版未新增独立射频抗扰度场强表。",
+      "keyNote": "已核对 CMDE 原件（印刷第 2、3、18 页 / PDF 第 5、6、21 页）：第 2 章括号内注 GB 4824—2019（CISPR 11:2015, IDT）；因修改采用时以 YY 9706.102 代替 IEC 60601-1-2:2014，抗扰度仍按 YY 9706.102 执行（不同于国际 Ed 4.1 家庭护理 10 V/m）。",
       "driveRef": "24_CMDE_YY9706.111-2021_家庭护理环境要求.pdf",
-      "reviewStatus": "draft"
+      "reviewStatus": "verified"
     },
     {
       "id": "yy9706-112-2021",
       "code": "YY 9706.112—2021",
       "shortName": "急救医疗环境（EMS）并列标准",
-      "title": "医用电气设备 第 1-12 部分：预期在紧急医疗服务环境中使用的医用电气设备和医用电气系统的要求",
+      "title": "医用电气设备 第 1-12 部分：基本安全和基本性能的通用要求 并列标准：预期在紧急医疗服务环境中使用的医用电气设备和医用电气系统的要求",
       "layer": "environment",
       "region": "CN",
       "baseIec": "IEC 60601-1-12:2014 (MOD)",
@@ -82,10 +82,10 @@
       "statusLabel": "现行强制",
       "publishDate": "2021-03-09",
       "effectiveDate": "2023-05-01",
-      "summary": "针对救护车、院前急救、转运等严酷电磁环境提出附加 EMC 抗扰度要求，优先于通用并列要求。",
-      "keyNote": "v1 纳入全景定位，具体条款细项计划在 v2 从 Drive 原件逐页提取。",
+      "summary": "在 YY 9706.102—2021 基础上规定 EMS 环境供电要求（第 4.1 条，含机载 HB 6167.18）、强制按 GB 4824 归为 B 类发射，以及机载设备电磁辐射要求（第 11 条：EUROCAE ED-14G / RTCA DO-160G 第 21 篇或 HB 6167.23 M 类）；第 11 条注 2 明确抗扰度仍见 YY 9706.102。",
+      "keyNote": "已核对 CMDE 原件（印刷第 2、3、14 页 / PDF 第 5、6、17 页）：本版以 YY 9706.102 代替 IEC 60601-1-2:2014，未单独增加射频抗扰度等级；IEC 60601-1-2 Ed 4.1 第 8.1 条则要求 EMS 满足家庭护理等级及 8.11。",
       "driveRef": "25_CMDE_YY9706.112-2021_急救医疗服务环境要求.pdf",
-      "reviewStatus": "draft"
+      "reviewStatus": "verified"
     },
     {
       "id": "gb4824-2013",
@@ -97,10 +97,10 @@
       "baseIec": "CISPR 11:2010 (IDT)",
       "status": "active_recommend_new",
       "statusLabel": "被引用版（另有 2019/2025 新版）",
-      "publishDate": "2013-12-17",
-      "effectiveDate": "2014-07-01",
+      "publishDate": "2013-12-31",
+      "effectiveDate": "2015-01-13",
       "summary": "YY 9706.102—2021 第 2 章不注日期引用的射频发射基础标准（原文注 2013 版），定义 1 组/2 组、A 类/B 类设备的传导与辐射骚扰限值与 3 m/10 m 测量方法。",
-      "keyNote": "因 YY 9706.102—2021 第 2 章对 GB 4824 为不注日期引用，实际注册检测需关注最新版 GB 4824 的现行过渡要求。",
+      "keyNote": "因 YY 9706.102—2021 第 2 章对 GB 4824 为不注日期引用（且 YY 9706.111/.112 第 2 章已括号注 GB 4824—2019），实际注册检测需关注最新版 GB 4824（含 GB 4824—2025，原版待补）的现行过渡要求。",
       "driveRef": "22_CMDE_GB4824-2013_工科医射频骚扰限值.pdf",
       "reviewStatus": "verified"
     },
@@ -151,7 +151,7 @@
       "publishDate": "2018-06-07",
       "effectiveDate": "2019-01-01",
       "summary": "规定静电放电发生器（150 pF / 330 Ω）、0.8 ns 波形、接触/空气放电电极以及台式/落地式试验布置（GRP/HCP/VCP 与 2×470 kΩ 泄放电阻）。",
-      "keyNote": "v1 已完成第 5–7 章及图 1–图 4 尺寸核对，并 1:1 映射至 3D ESD 互动实验台。",
+      "keyNote": "v1 已完成第 5–8 章及图 1–图 5 尺寸核对，并映射至 3D ESD 互动实验台（台式图 4 / 落地式图 5）。",
       "driveRef": "02_CMDE_GB_T17626.2-2018_静电放电ESD.pdf",
       "reviewStatus": "verified"
     },
@@ -164,7 +164,7 @@
       "region": "CN",
       "baseIec": "IEC 61000-4-3:2010 (IDT)",
       "status": "active_recommend_new",
-      "statusLabel": "被引用版（另有 2023 新版）",
+      "statusLabel": "被引用版（另有 2023 新版，待补原件）",
       "publishDate": "2016-12-13",
       "effectiveDate": "2017-07-01",
       "summary": "规定半电波/全电波暗室内均匀域（UFA 1.5 m × 1.5 m）校准、天线布置（3 m 测距）、水平/垂直极化照射与 80% AM 调制扫描方法。",
@@ -196,13 +196,13 @@
       "title": "电磁兼容 试验和测量技术 浪涌（冲击）抗扰度试验",
       "layer": "basic-immunity",
       "region": "CN",
-      "baseIec": "IEC 61000-4-5:2005/2014 (IDT)",
+      "baseIec": "IEC 61000-4-5:2005 (IDT)",
       "status": "active_recommend_new",
       "statusLabel": "被引用版（另有 2019 新版）",
       "publishDate": "2008-05-20",
       "effectiveDate": "2009-01-01",
       "summary": "模拟雷击感应或大功率电网开关瞬态产生的高能量微秒级浪涌冲击（1.2/50 μs 电压波、8/20 μs 电流波）。",
-      "keyNote": "YY 9706.102—2021 第 2 章不注日期引用；IEC 60601-1-2 Ed 4.1 引用 IEC 61000-4-5:2014+A1:2017。",
+      "keyNote": "YY 9706.102—2021 第 2 章为不注日期引用（原文括号内将 2008 版误印为对应 IEC 61000-4-5:2014）；IEC 60601-1-2 Ed 4.1 引用 IEC 61000-4-5:2014+A1:2017。",
       "driveRef": "17_CMDE_GB_T17626.5-2008_浪涌Surge.pdf",
       "reviewStatus": "verified"
     },
@@ -233,8 +233,8 @@
       "baseIec": "IEC 61000-4-8:2001 (IDT)",
       "status": "active",
       "statusLabel": "现行引用",
-      "publishDate": "2006-12-19",
-      "effectiveDate": "2007-09-01",
+      "publishDate": "2006-12-01",
+      "effectiveDate": "2007-07-01",
       "summary": "使用感应线圈在 X/Y/Z 三轴向产生 50 Hz / 60 Hz 稳定磁场，评估含磁敏器件（霍尔传感器、CRT、磁耦合器件）设备的抗扰能力。",
       "keyNote": "YY 9706.102—2021 要求 3 A/m，而 IEC 60601-1-2 Ed 4.1 显著加严至 30 A/m。",
       "driveRef": "19_CMDE_GB_T17626.8-2006_工频磁场PFMF.pdf",
@@ -269,8 +269,8 @@
       "statusLabel": "国际现行（对应国标 GB/T 17626.39—2023）",
       "publishDate": "2017-03",
       "effectiveDate": "2017-03",
-      "summary": "IEC 60601-1-2 Ed 4.1 第 8.11 条新增引用的近场磁场抗扰度方法，使用 120 mm / 100 mm 发射环在 50±3 mm 距离测试 30 kHz、134.2 kHz、13.56 MHz（对应 RFID、无线充电、电磁炉）。",
-      "keyNote": "YY 9706.102—2021 尚未包含此项；出口欧美注册项目必须关注。",
+      "summary": "IEC 60601-1-2 Ed 4.1 第 8.11 条/表 11 新增引用的近场磁场方法，覆盖 30 kHz（仅家庭护理）、134.2 kHz、13.56 MHz（对应电磁炉、RFID 与电动车无线充电替代试验）；具体环径（120 mm / 100 mm）与 50±3 mm 测距待原版核定。",
+      "keyNote": "YY 9706.102—2021 尚未包含此项；出口欧美按 Ed 4.1 注册项目须按第 8.11 条四步流程评估。",
       "driveRef": "14_AbsoluteEMC_IEC60601-1-2_Ed4.1_IEC61000-4-39_Proximity_MagFields.pdf",
       "reviewStatus": "draft"
     }

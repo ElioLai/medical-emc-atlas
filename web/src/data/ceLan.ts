@@ -2,7 +2,10 @@ import type { LabSceneConfig } from '../types/emc';
 
 // Supplementary CE teaching view. Keep the previously reviewed dual-track
 // records and their evidence separate. See docs/ce-lan.md for the source map.
-export const lanDate = '2026-12-27';
+// Note: CISPR 11:2024 Table 7 and cited clauses verified (2026-12-28). Keep
+// reviewStatus 'draft' until official GB 4824—2025 and CISPR 32:2015+AMD1:2019
+// are checked (CISPR 16-2-1 Fig H.1 omits ±0.08 m and AE spacing limit).
+export const lanDate = '2026-12-28';
 export const lanSources = {
   'GB 4824—2025': 'https://std.samr.gov.cn/gb/search/gbDetailed?id=301E0388CB72788DE06397BE0A0AE1B4',
   'CISPR 11:2024': 'https://webstore.iec.ch/en/publication/66118',

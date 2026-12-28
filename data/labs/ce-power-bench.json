@@ -3,7 +3,11 @@
   "title": "屏蔽室传导发射与电源质量测试台（CE / 谐波 / 闪烁）",
   "shortTitle": "传导发射与电源质量（CE/谐波）",
   "subtitle": "依据 GB 4824（CISPR 11）、GB 17625.1、GB/T 17625.2 与 YY 9706.102—2021 表 1 布置比例建模",
-  "relatedTestIds": ["ce", "harmonics", "flicker"],
+  "relatedTestIds": [
+    "ce",
+    "harmonics",
+    "flicker"
+  ],
   "modes": [
     {
       "id": "ce",
@@ -23,13 +27,13 @@
       "id": "ce-vcp-dist",
       "label": "距金属垂直参考面（VCP）0.4 m",
       "clause": "GB 4824 / CISPR 11 传导测量布置",
-      "detail": "台式 EUT 背面（或侧面）与屏蔽室金属墙面（≥ 2 m × 2 m 垂直耦合面）保持 0.4 m 距离，固定设备对地分布电容。"
+      "detail": "台式 EUT 背面（与木桌后沿齐平）距屏蔽室金属墙面（≥ 2 m × 2 m 垂直参考地平面）保持 0.4 m 距离（采用水平参考地平面布置时，改为底面距地板 0.4 m），以固定设备对地分布电容。"
     },
     {
       "id": "ce-lisn-dist",
       "label": "EUT 距人工电源网络（LISN）0.8 m",
       "clause": "GB 4824 / GB/T 6113.102—2018",
-      "detail": "EUT 与放置于金属参考地（GRP）上的 LISN 水平距离为 0.8 m；超出 0.8 m 的电源线按 0.3–0.4 m 折叠成无感蛇形束。"
+      "detail": "EUT 边界与放置于金属参考地（GRP）上的 LISN 最近表面距离 ≥ 0.8 m（参考间距 0.8 m）；固定电源线超过 1 m 时，多余部分按 0.3–0.4 m 往返折叠成无感蛇形束，使总有效长度不超过 1 m。"
     },
     {
       "id": "ce-mount-h",

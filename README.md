@@ -9,7 +9,7 @@
 ## 浏览实验室和查表
 
 - **CE 网口传导发射**在「测试目录」中与「CE 电源口传导发射」并列。选择网口查看网线、非对称人工网络、通信对端和接收机。点「表 7 限值」可切换 A 类与 B 类、输入频率或拖动游标。规则页可搜「信号口」「网口」「AAN」或「ISN」。网址或离线文件地址加 `#ce-lan` 可直达演示。
-- **网口适用性**按端口用途、预期线缆和产品引用的标准版本评估。GB 4824—2025 补充内容标为「待核原版」。[出处、条款与核对范围](docs/ce-lan.md)列出限值和方法的来源，原有 13 项测试的核对状态保持不变。
+- **网口适用性**按端口用途、预期线缆和产品引用的标准版本评估。`CISPR 11:2024` 表 7 及引用条款已对照 IEC CMV 原版核实，GB 4824—2025 中文原版与 CISPR 32 原版仍标为「待核原版」。[出处、条款与核对范围](docs/ce-lan.md)列出限值和方法的来源。
 - **EFT 和 CS 接线**可用 `#eft` 和 `#cs` 直达。EFT 的黑色信号线从辅助设备穿夹接到 EUT，青色同轴线从发生器接到夹板。CS 双端口示例中，两只 CDN 落在参考地平面上，0.10 m 绝缘垫支撑 EUT。L2 显示的 0.20 m 是机壳投影到 CDN 的水平净距。参见[布置与核对记录](docs/immunity-wiring.md)。
 - 进入实验室时先看动画。点左上「测试目录」切换测试，点右下「组件解说」查看当前组件的作用、核对状态、条款和实时演示参数。桌面端可以同时打开两栏，再点相同按钮或按 `Esc` 收起。
 - 在 EFT、CS 或 CE 电源口的播放栏点「模拟手接线」（手机上为「模拟手」）。紫色斜纹标出金属箔，EUT 铭牌标出样品主机。可切换标准和连接对象，点接线节点放大，点「返回试验布置」回到原视角。**接线待确认 · 非比例**，此示意仅供讨论，不能据此搭台。
@@ -41,18 +41,21 @@ medical-emc-atlas/
 │   ├── standards.json         # 标准台账（四档状态、采标关系、Drive 引用）
 │   ├── relations.json         # 跨标准层级与引用关系图谱
 │   ├── test-items.json        # 13 项核心 EMC 规则、适用条件、例外边界、L1–L3 分层教学
-│   └── labs/                  # 3D 实验室数据驱动配置（组件解说、尺寸标尺、条款出处）
-│       ├── chamber-3m.json    # 3m 半电波暗室（RE / RS）
-│       └── esd-bench.json     # ESD 静电放电测试台（GB/T 17626.2—2018 图 4）
+│   └── labs/                        # 3D 实验室数据驱动配置（组件解说、尺寸标尺、条款出处）
+│       ├── chamber-3m.json          # 3m 半电波暗室（RE / RE-HF / RS / 无线近场）
+│       ├── esd-bench.json           # ESD 静电放电测试台（GB/T 17626.2—2018 图 4/5）
+│       ├── ce-power-bench.json      # 屏蔽室传导发射与电源质量（CE / 谐波 / 闪烁）
+│       ├── conducted-immunity-bench.json # 传导抗扰度综合台（EFT / Surge / CS / Dips）
+│       └── magnetic-lab.json        # 磁场抗扰度（PFMF / 近场磁场）
 ├── scripts/
-│   ├── clean_watermark.py     # CMDE 扫描版 PDF 红通道一键去红章预处理工具
-│   └── validate_data.mjs      # 数据完整性、条款溯源与防 OCR 错乱校验脚本
-└── web/                       # Vite + React + TypeScript + Vanilla CSS + Three.js
+│   ├── clean_watermark.py           # CMDE 扫描版 PDF 红通道一键去红章预处理工具
+│   └── validate_data.mjs            # 数据完整性、条款溯源与防 OCR 错乱校验脚本
+└── web/                             # Vite + React + TypeScript + Vanilla CSS + Three.js
 ```
 
 ### 如何低成本扩展（v2+）
-1. **新增一份标准（如 `YY 9706.111` 细项或 `GB/T 18268` IVD）**：只需在 `data/standards.json` 新增一条元数据，在 `data/relations.json` 加一条引用边，在 `data/test-items.json` 更新对应规则并运行 `node scripts/validate_data.mjs`。
-2. **新增一个 3D 互动实验场景（如传导发射 CE / LISN 或浪涌 Surge）**：
+1. **新增一份标准（如 `GB/T 18268` IVD 或新换版基础标准）**：只需在 `data/standards.json` 新增一条元数据，在 `data/relations.json` 加一条引用边，在 `data/test-items.json` 更新对应规则并运行 `node scripts/validate_data.mjs`。
+2. **新增一个 3D 互动实验场景（如专用患者耦合或现场大型设备布置）**：
    - 在 `data/labs/` 新增场景 JSON 配置；
    - 在 `web/src/components/labs/` 新增对应 Three.js 构建模块并注册到 `sceneRegistry.ts`；
    - 在 `data/test-items.json` 中把对应测试项的 `labSceneId` 指向新场景即可自动打通联动！

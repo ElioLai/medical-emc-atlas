@@ -105,8 +105,8 @@ export function LanNotice() {
     <span className="badge badge-draft"><Clock size={12}/>{t(['待核原版', 'Original pending'])}</span>
     <span>GB 4824—2025 · CISPR 11:2024</span>
     <small>{t([
-      '国标于 2026-03-01 实施。此补充按公开目录与 CISPR 资料整理，未逐页核对国标原版。注册检测需确认产品适用标准及过渡安排。',
-      'GB effective 2026-03-01. Based on catalogue records and CISPR material. The GB original remains to be checked. Confirm product requirements and transitions for submissions.',
+      '国标于 2026-03-01 实施。CISPR 11:2024（表 7 及相关条款）已对照 IEC CMV 原版核实，GB 4824—2025 国标中文原版与 CISPR 32:2015+AMD1:2019 原版待核。注册检测需确认产品适用标准及过渡安排。',
+      'GB effective 2026-03-01. CISPR 11:2024 (Table 7 and cited clauses) verified against the IEC CMV original. The official Chinese GB 4824—2025 and CISPR 32:2015+AMD1:2019 originals remain pending. Confirm product requirements and transitions for submissions.',
     ])}</small>
   </span>;
 }
