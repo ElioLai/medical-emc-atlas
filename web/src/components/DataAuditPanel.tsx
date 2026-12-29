@@ -38,7 +38,7 @@ export function DataAuditPanel() {
           <div className="metric-label">{tr("结构化规则条目（双轨）")}</div>
           <div className="metric-value">{TEST_ITEMS.length * 2}</div>
           <div style={{ fontSize: '0.78rem', color: 'var(--verified-fg)' }}>
-            {tr("已核对")} {verifiedRules} {tr("条（按源记录实时统计）")}
+            {tr("已核对")} {verifiedRules} {tr("条（并列标准等级与适用性已核原版）")}
           </div>
         </div>
         <div className="metric-card">

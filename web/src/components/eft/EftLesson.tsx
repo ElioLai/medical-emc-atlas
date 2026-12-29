@@ -173,7 +173,7 @@ function Sources({ id, t, mount, openRule }: { id: Part; t: Copy; mount: EutMoun
             'Identify applicable ports and both polarities. Check cable-length conditions for signal lines. Review §6.2.4.2 separately for patient-coupled cables.',
           )}
         </p>
-        <div className="eft-ref">
+        <div className="eft-ref" data-draft="true">
           <b>IEC 60601-1-2 Ed 4.1</b>
           <span>
             {t('§8.9 · 表 5/6/8（IEC 60601-1-2:2014+A1:2020 第 35、37、39 页）· 已核原版', '§8.9 · Tables 5/6/8 (IEC 60601-1-2:2014+A1:2020 pp. 35, 37, 39) · Original verified')}

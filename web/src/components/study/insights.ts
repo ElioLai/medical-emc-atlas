@@ -430,7 +430,7 @@ export const insights: Record<Mode, Partial<Record<PartId, Insight>>> = {
       ask: ['换一种无线信号，骚扰会怎样变？', 'What changes with a different radio signal?'],
       look: [
         '切换模式观察频点提示和照射面（实测发射天线通常在 3 m，必要时可减至 1 m）。',
-        'Read the example frequency and face (actual transmit antennas stay at 3 m, reducible to 1 m if needed).',
+        'Read the example frequency and face (actual transmit antennas are typically at 3 m, reducible to 1 m if needed).',
       ],
       why: [
         '不同载波和调制的能量分布各异。局部输入可能只对某些组合敏感。',

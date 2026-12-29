@@ -209,7 +209,7 @@
   "份": "entries",
   "结构化规则条目（双轨）": "Rules across both tracks",
   "已核对": "Checked",
-  "条（按源记录实时统计）": "(live count from source records)",
+  "条（并列标准等级与适用性已核原版）": "(collateral levels & applicability verified against originals)",
   "待完成原版逐项复核条目": "Awaiting source-original review",
   "按 data/test-items.json 中 reviewStatus 汇总": "Aggregated from reviewStatus in data/test-items.json",
   "已接入 3D 互动实验场景": "Interactive labs",
