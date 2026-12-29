@@ -1,4 +1,4 @@
-# Medical EMC Atlas v1.10.0
+# Medical EMC Atlas v1.10.1
 
 > [!IMPORTANT]
 > **[MIT + Commons Clause 1.0](LICENSE)**
@@ -12,6 +12,8 @@
 Explore medical electromagnetic compatibility through five interactive 3D labs, 13 test entries, a searchable comparison of YY 9706.102—2021 and IEC 60601-1-2 Ed 4.1, and a map of related standards.
 
 The English text is an unofficial study translation. Review badges describe the underlying source records. They do not certify the English wording. Consult the applicable standards for formal decisions. The animations illustrate concepts and do not calculate field strengths or timing.
+
+[Changelog](CHANGELOG.md) · v1.10.1 corrects EMC test parameters, applicability and clause references.
 
 ## Try it
 
