@@ -1,5 +1,10 @@
 # Medical EMC Atlas — 医疗 EMC 跨标准解析与 3D 互动学习平台（v1.10.0）
 
+> [!IMPORTANT]
+> **个人和企业内部均可免费使用。** 可以用它开展收费业务，例如检测并交付报告。未经书面授权，禁止出售原版或改版、收取下载或使用费，或将其功能打包进付费产品或服务。免费分享时请保留署名、项目链接和[完整许可](LICENSE)。
+>
+> **Free for personal and internal business use.** You may charge for your own work, such as testing and reports. Without written permission, you may not sell the original or modified versions, charge for downloads or access, or bundle their features into paid products or services. Keep attribution, the project URL and the [full license](LICENSE) when sharing for free.
+
 **[English · Fork, run and translate](README.en.md)** · 点击页首 **English / 中文** 即可切换语言。离线单文件也包含两种语言。
 
 聚焦现行核心医疗 EMC 标准体系（**`YY 9706.102—2021`** + **`IEC 60601-1-2 Ed 4.1`** + 配套现行基础/环境标准），通过**跨标准全景图、结构化规则与例外对照、Three.js 3D 互动实验室分层教学**帮助工程师与学习者快速掌握医疗器械 EMC 合规知识。

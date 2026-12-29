@@ -1,5 +1,10 @@
 # Medical EMC Atlas v1.10.0
 
+> [!IMPORTANT]
+> **Free for personal and internal business use.** You may charge for your own work, such as testing and reports. Without written permission, you may not sell the original or modified versions, charge for downloads or access, or bundle their features into paid products or services. Keep attribution, the project URL and the [full license](LICENSE) when sharing for free.
+>
+> **个人和企业内部均可免费使用。** 可以用它开展收费业务，例如检测并交付报告。未经书面授权，禁止出售原版或改版、收取下载或使用费，或将其功能打包进付费产品或服务。免费分享时请保留署名、项目链接和[完整许可](LICENSE)。
+
 [中文说明](README.md) · **English** and **中文** are available in the same build.
 
 Explore medical electromagnetic compatibility through five interactive 3D labs, 13 test entries, a searchable comparison of YY 9706.102—2021 and IEC 60601-1-2 Ed 4.1, and a map of related standards.
