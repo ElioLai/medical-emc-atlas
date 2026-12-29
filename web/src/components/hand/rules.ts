@@ -66,8 +66,8 @@ export function model(s: Option) {
       )
     : !patient
       ? t(
-          '仅覆盖正常使用中握持的位置。金属箔经 M 端接串联 RC，另一端接参考地。',
-          'Cover the area normally held. Wire the foil to M and the other end of the series RC network to the reference ground.'
+          '绝缘握持区仅覆盖正常使用中握持的位置，金属箔经 M 端接串联 RC，另一端接参考地。若整机为金属外壳（含涂漆金属，见 CISPR 11 §8.2.3），则无需贴箔，M 端直连金属体。',
+          'For insulating grips, cover only the area normally held and wire the foil to M and the series RC to reference ground. If the casing is entirely metal (including painted metal, CISPR 11 §8.2.3), omit foil and connect M directly to the metal body.'
         )
       : direct
         ? t(
@@ -112,8 +112,8 @@ export function model(s: Option) {
               )
             : patient
               ? t(
-                  '按 YY 保留患者电缆。手持端仅示意符合 CISPR 11 条件的设备，GB 版本待复核。',
-                  'The patient cable follows YY. The grip example assumes CISPR 11 applies. Confirm the applicable GB edition.'
+                  '按 YY 保留患者电缆（无意对地分布电容不宜大于 250 pF）。手持端仅示意符合 CISPR 11 条件的设备，GB 版本待复核。',
+                  'Keep the patient cable per YY (unintentional capacitance to earth should not exceed 250 pF). The grip example assumes CISPR 11 applies. Confirm the applicable GB edition.'
                 )
               : t(
                   '按 CISPR 11 的手持设备条件示意，GB 版本待复核。未画电源网络和接收机。',

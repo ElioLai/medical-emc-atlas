@@ -539,7 +539,7 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
   tagComponent(floorCabinetGroup, 'eut');
   turntableRoot.add(floorCabinetGroup);
 
-  const proxDistLabel = createLabLabel('无线近场距离 0.3 m (最高 28 V/m)', {
+  const proxDistLabel = createLabLabel('等效 0.3 m（测距 3/1 m · 最高 28 V/m）', {
     fg: '#b45309',
     border: '#d97706',
   });
@@ -710,7 +710,7 @@ export const buildChamber3m: LabSceneBuilder = (scene) => {
           primaryLabel: '近场照射面 / 形态',
           primaryValue: `${turntableDeg}° · ${isFloor ? '落地式' : '台式'}`,
           secondaryLabel: 'Ed 4.1 表 9 脉冲点',
-          secondaryValue: `0.3 m · ${pf}`,
+          secondaryValue: `等效 0.3 m · ${pf}`,
         };
       }
 

@@ -134,8 +134,8 @@ function Sources({ id, t, mount, openRule }: { id: Part; t: Copy; mount: EutMoun
       {id === 'ci-clamp' && (
         <p>
           {t(
-            '对照 GB/T 17626.4—2018 第 6.4 节。上方蓝线标的是被耦合的电缆，夹板的脉冲馈线在场景中省略。',
-            'Compare GB/T 17626.4—2018 §6.4. The blue trace marks the coupled cable. The lead driving the plates is omitted.',
+            '对照 GB/T 17626.4—2018 第 6.4 节。青色同轴线将发生器接到靠近 EUT 一端的夹板，蓝色箭头分两段追踪馈线与受扰信号线。',
+            'Compare GB/T 17626.4—2018 §6.4. The teal coax feeds the clamp end nearest the EUT, and the blue arrow traces the feed and disturbed signal cable in two segments.',
           )}
         </p>
       )}
@@ -176,13 +176,13 @@ function Sources({ id, t, mount, openRule }: { id: Part; t: Copy; mount: EutMoun
         <div className="eft-ref" data-draft="true">
           <b>IEC 60601-1-2 Ed 4.1</b>
           <span>
-            {t('§8.9 · 示例报告第 14、52 页 · 待核原版', '§8.9 · Example report pp. 14, 52 · Original pending')}
+            {t('§8.9 · 表 5/6/8（IEC 60601-1-2:2014+A1:2020 第 35、37、39 页）· 已核原版', '§8.9 · Tables 5/6/8 (IEC 60601-1-2:2014+A1:2020 pp. 35, 37, 39) · Original verified')}
           </span>
         </div>
         <p>
           {t(
-            '项目台账按示例报告列出 100 kHz。不能据此给全部设备或 YY 试验指定重复频率，需核对相应环境和端口表的脚注。',
-            'The project records 100 kHz from an example report. Check the relevant environment, port table and footnotes before using a repetition rate. Do not transfer it automatically to YY testing.',
+            'IEC 60601-1-2:2014+AMD1:2020 表 5/6/8 固定采用 100 kHz 重复频率；YY 9706.102 引用的 GB/T 17626.4 允许 5 kHz 或 100 kHz，切勿不加区分直接套用。',
+            'IEC 60601-1-2:2014+AMD1:2020 Tables 5, 6 and 8 fix the repetition rate at 100 kHz, whereas GB/T 17626.4 cited by YY 9706.102 allows 5 kHz or 100 kHz; verify the applicable edition and port table.',
           )}
         </p>
         <button type="button" className="eft-text" onClick={openRule}>
@@ -196,8 +196,8 @@ function Sources({ id, t, mount, openRule }: { id: Part; t: Copy; mount: EutMoun
         </summary>
         <p>
           {t(
-            '依据 IEC 基础方法公开预览的定义、目录和图题，以及项目原有数据编写。示意图为教学重绘。未重核 YY 与 IEC 医疗标准原版。下列版本入口需联网。',
-            'Based on definitions, contents and figure captions in the IEC method preview and existing project records. Diagrams are illustrative. Medical originals have not been rechecked. Edition links require a connection.',
+            '已对照 IEC 61000-4-4:2012、GB/T 17626.4—2018、YY 9706.102—2021 与 IEC 60601-1-2:2014+AMD1:2020 CSV 原版核验定义、图号与布置尺寸（图号页码按 IEC 版）；图示仅作示意，医疗适用性需结合对应并列/专用标准核定。下列版本入口需联网。',
+            'Definitions, figure numbers and setup dimensions verified against full IEC 61000-4-4:2012, GB/T 17626.4—2018, YY 9706.102—2021 and IEC 60601-1-2:2014+AMD1:2020 CSV originals (page numbers follow IEC). Diagrams are illustrative; confirm medical applicability against collateral and particular standards. Edition links require a connection.',
           )}
         </p>
         {links.map(([title, href]) => (

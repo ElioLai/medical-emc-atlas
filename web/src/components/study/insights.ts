@@ -429,8 +429,8 @@ export const insights: Record<Mode, Partial<Record<PartId, Insight>>> = {
       concept: 'envelope',
       ask: ['换一种无线信号，骚扰会怎样变？', 'What changes with a different radio signal?'],
       look: [
-        '天线靠近设备时，观察频点提示和照射面。',
-        'Read the example frequency and face as the antenna moves closer.',
+        '切换模式观察频点提示和照射面（实测发射天线通常在 3 m，必要时可减至 1 m）。',
+        'Read the example frequency and face (actual transmit antennas are typically at 3 m, reducible to 1 m if needed).',
       ],
       why: [
         '不同载波和调制的能量分布各异。局部输入可能只对某些组合敏感。',
@@ -467,7 +467,7 @@ export const insights: Record<Mode, Partial<Record<PartId, Insight>>> = {
     },
     mast: {
       concept: 'wavelength',
-      ask: ['天线移近，哪些地方要重新确认？', 'What needs checking when the antenna moves closer?'],
+      ask: ['若为达到高场强而缩短测距（如减至 1 m），哪些地方要重新确认？', 'What needs checking if test distance is reduced (e.g. to 1 m)?'],
       look: [
         '观察天线相对面板的位置，再比较两种安装形态。',
         'Inspect antenna position relative to the panel in each mounting example.',
@@ -481,8 +481,8 @@ export const insights: Record<Mode, Partial<Record<PartId, Insight>>> = {
         'Use the reference point defined by the applicable method. Cycling is illustrative.',
       ],
       story: [
-        '近距离看一盏台灯，移动几厘米就会让桌角的明暗变化。天线移近后，要确认受照位置、距离和方向。不同频率的波长也会改变耦合。',
-        'Move a desk lamp a little and a close-up detail can fall into shadow. With the antenna nearby, verify location, separation and orientation. The wavelength also changes with frequency.',
+        '近距离看一盏台灯，移动几厘米就会让桌角的明暗变化。若为达到场强而缩短天线测距（表 9 允许从 3 m 减至 1 m，0.3 m 则是换算假设间距），要确认受照位置、距离和方向。不同频率的波长也会改变耦合。',
+        'Move a desk lamp slightly and nearby shadows shift. If antenna distance is reduced to achieve the level (Table 9 allows 3 m down to 1 m; 0.3 m is the assumed source separation), verify location, separation and orientation. Wavelength also changes with frequency.',
       ],
     },
   },

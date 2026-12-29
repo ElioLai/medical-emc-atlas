@@ -50,7 +50,7 @@ export const principles: Record<Concept, Principle> = {
     ],
     a: ['原频率', 'Base frequency'],
     b: ['频率加倍', 'Double frequency'],
-    first: ['固定长度的接缝只占较小一段波长。', 'The fixed seam spans a small fraction of a wavelength.'],
+    first: ['固定长度的接缝只占较短比例（示例约半波长）。', 'The fixed seam spans a smaller fraction (about half a wavelength here).'],
     second: [
       '波长减半。同一条缝占据的波长比例翻倍。',
       'The wavelength halves. The seam spans twice the fraction.',
